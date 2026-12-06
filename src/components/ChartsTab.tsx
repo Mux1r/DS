@@ -111,6 +111,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   // 開場白複製後短暫換字，比跳 alert 不擾人
   const [copied, setCopied] = useState(false);
   // 進度面板兼標籤篩選列，預設展開；收起來的狀態記在這台裝置
+  const [showDone, setShowDone] = useState(false); // 已匯出的收在最下面，點開才顯示
   const [showProgress, setShowProgress] = useState(() => localStorage.getItem('charts_progress') !== 'off');
   // null = 一般模式；Set = 匯出勾選模式，內含被勾起來的紀錄 id
   const [picking, setPicking] = useState<Set<string> | null>(null);
@@ -169,7 +170,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
       selected: () => (picking ? [...picking] : []),
       records: () => records.map(r => ({
         id: r.id, mrn: r.mrn, name: r.name, tags: [...r.tags], note: r.note, createdAt: r.createdAt,
-        caselogDone: !!r.caselogDone, epaDone: !!r.epaDone, epaReview: { ...r.epaReview },
+        caselogDone: !!r.caselogDone, epaDone: !!r.epaDone, epaReview: { ...r.epaReview }, todo: { ...r.todo },
       })),
       setTags: (patch: TagPatch[]) => {
         const { next, report } = applyTagPatch(records, library, patch);
@@ -187,6 +188,23 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         const { next, report } = applyEpaReview(records, forms);
         onChange(next);
         return report;
+      },
+      // 待辦：[{ id, which: 'caselog'|'epa', todo: '缺指導教師' }]，todo 給空字串就是清掉
+      setTodo: (list: { id: string; which: 'caselog' | 'epa'; todo: string }[]) => {
+        if (!Array.isArray(list)) throw new Error('list 必須是陣列');
+        const byId = new Map<string, { which: 'caselog' | 'epa'; todo: string }[]>();
+        for (const x of list) {
+          if (x?.which !== 'caselog' && x?.which !== 'epa') throw new Error("which 必須是 'caselog' 或 'epa'");
+          byId.set(x.id, [...(byId.get(x.id) ?? []), { which: x.which, todo: String(x.todo ?? '').trim() }]);
+        }
+        const unknownIds = [...byId.keys()].filter(id => !records.some(r => r.id === id));
+        onChange(records.map(r => {
+          if (!byId.has(r.id)) return r;
+          const todo = { ...r.todo };
+          byId.get(r.id)!.forEach(({ which, todo: t }) => { if (t) todo[which] = t; else delete todo[which]; });
+          return { ...r, todo };
+        }));
+        return { updated: byId.size - unknownIds.length, unknownIds };
       },
       // 填完 emyway 之後補上已匯出徽章 —— 不走複製按鈕的話沒別人會標
       markDone: (ids: string[], which: 'caselog' | 'epa', done = true) => {
@@ -245,6 +263,12 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
       return [r.mrn, r.name, r.note, ...r.tags].join(' ').toLowerCase().includes(q);
     })
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+  // 清單分三段：待辦（還缺資料，排最上面）→ 一般 → 已匯出（收在最下面）。內文空白的自動算待辦
+  const todoOf = (r: ChartRecord) => r.todo?.[kind] || (!r.note.trim() ? '缺病歷內文' : '');
+  const doneList = visible.filter(r => r[doneFlag]);
+  const todoList = visible.filter(r => !r[doneFlag] && todoOf(r));
+  const mainList = visible.filter(r => !r[doneFlag] && !todoOf(r));
 
   // 表單裡有沒有還沒存的東西：新增時看有沒有填過字，編輯時跟原紀錄比對
   const formDirty = () => {
@@ -546,6 +570,113 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
     </div>
   );
 
+  const renderRecord = (r: ChartRecord) =>
+          editingId === r.id ? (
+            <div key={r.id}>{renderForm()}</div>
+          ) : (
+            <div
+              key={r.id}
+              onClick={e => {
+                // 正在選取文字（想複製病歷內容）時放開滑鼠也會觸發 click，這裡不當成點擊
+                if (window.getSelection()?.toString()) return;
+                if (consumeLongPress()) return; // 剛長按標籤看全名，不是要打開這筆
+                if (picking) { togglePick(r.id); return; }
+                const box = e.currentTarget.getBoundingClientRect();
+                // 沒有內容可看的（note 是空的）整張卡都當左半邊處理，免得點了沒反應
+                if (r.note && e.clientX - box.left > box.width / 2) setPreviewId(previewId === r.id ? null : r.id);
+                else openEdit(r);
+              }}
+              className={`flex flex-wrap gap-2 p-2.5 border rounded-xl transition-colors cursor-pointer ${
+                picking?.has(r.id)
+                  ? accent.card
+                  : `bg-slate-50/60 dark:bg-slate-50 border-slate-150 ${accent.hover}`
+              }`}
+            >
+              {picking && (
+                <span
+                  className={`mt-0.5 flex items-center justify-center w-4 h-4 shrink-0 rounded border ${
+                    picking.has(r.id) ? accent.check : 'bg-white border-slate-300'
+                  }`}
+                >
+                  {picking.has(r.id) && <Check size={11} className="stroke-[3]" />}
+                </span>
+              )}
+              <div className="flex flex-col gap-1.5 min-w-0 flex-1 basis-64">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {r.mrn && (
+                    <span className="font-mono text-sm font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg select-all">
+                      {r.mrn}
+                    </span>
+                  )}
+                  {r.name && <span className="text-sm font-semibold text-slate-800">{r.name}</span>}
+                  {/* 已匯出徽章：點一下可取消標記（字級放外層，原因同篩選列） */}
+                  <span className="flex items-center gap-1 shrink-0 text-[0.715rem]">
+                    {(
+                      [
+                        ['caselog', 'caselogDone', 'CL', 'Case Log'],
+                        ['epa', 'epaDone', 'EPA', 'EPA 學習評量'],
+                      ] as const
+                    ).map(
+                      ([k, f, label, full]) =>
+                        r[f] && (
+                          <button
+                            key={f}
+                            type="button"
+                            title={`已匯出到 ${full}，點一下取消標記`}
+                            onClick={e => { e.stopPropagation(); unmark(r.id, f); }}
+                            className={`px-2.5 py-1 text-[0.715rem] font-bold leading-none border rounded-full cursor-pointer ${ACCENT[k].badge}`}
+                          >
+                            {label}
+                          </button>
+                        )
+                    )}
+                  </span>
+                  <span className="ml-auto flex items-center gap-1 shrink-0">
+                    {/* 預覽開關：右半邊點擊之外的另一個入口，鍵盤也按得到 */}
+                    {r.note && (
+                      <button
+                        type="button"
+                        title={previewId === r.id ? '收合病歷內容' : '預覽病歷內容'}
+                        onClick={e => { e.stopPropagation(); setPreviewId(previewId === r.id ? null : r.id); }}
+                        className="flex items-center text-slate-300 hover:text-slate-500 transition-colors cursor-pointer"
+                      >
+                        {previewId === r.id ? <EyeOff size={12} /> : <Eye size={12} />}
+                      </button>
+                    )}
+                    <span className="text-[0.715rem] text-slate-400 tabular-nums">
+                      {formatDate(r.createdAt)}
+                    </span>
+                  </span>
+                </div>
+                {todoOf(r) && !r[doneFlag] && (
+                  <p className="text-xs font-semibold text-rose-600">待補：{todoOf(r)}</p>
+                )}
+                {r.tags.length > 0 && (
+                  <div className="flex items-center gap-1 flex-wrap">
+                    {[...r.tags].sort(byTagOrder).map(t => (
+                      <span
+                        key={t}
+                        {...longPress(t)}
+                        title={fullName(t)}
+                        className={`px-1.5 py-0.5 text-[0.715rem] font-semibold rounded-full select-none [-webkit-touch-callout:none] ${
+                          epaCode(t) ? 'text-amber-800 bg-amber-100/70 dark:bg-amber-100' : 'text-slate-600 bg-slate-150/70 dark:bg-slate-150'
+                        }`}
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {/* 病歷內容：預設完全不顯示，點開才在右邊攤開；太長的用捲軸，免得把卡片撐爆 */}
+              {previewId === r.id && r.note && (
+                <div className="min-w-0 flex-1 basis-64 max-h-56 overflow-y-auto border-l border-slate-200 pl-2.5">
+                  <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{r.note}</p>
+                </div>
+              )}
+            </div>
+          );
+
   return (
     <div id="panel-charts" className="flex flex-col gap-2.5 bg-white rounded-xl p-3 border border-slate-150/80 shadow-xs">
       {/* 標題列：左邊一顆鈕切換 Case Log ⇄ EPA，右邊功能只用圖示（名稱放 title／aria-label） */}
@@ -668,110 +799,23 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           {records.length === 0 ? '尚無病歷紀錄，按「新增」開始。' : '沒有符合的紀錄。'}
         </p>
       ) : (
-        visible.map(r =>
-          editingId === r.id ? (
-            <div key={r.id}>{renderForm()}</div>
-          ) : (
-            <div
-              key={r.id}
-              onClick={e => {
-                // 正在選取文字（想複製病歷內容）時放開滑鼠也會觸發 click，這裡不當成點擊
-                if (window.getSelection()?.toString()) return;
-                if (consumeLongPress()) return; // 剛長按標籤看全名，不是要打開這筆
-                if (picking) { togglePick(r.id); return; }
-                const box = e.currentTarget.getBoundingClientRect();
-                // 沒有內容可看的（note 是空的）整張卡都當左半邊處理，免得點了沒反應
-                if (r.note && e.clientX - box.left > box.width / 2) setPreviewId(previewId === r.id ? null : r.id);
-                else openEdit(r);
-              }}
-              className={`flex flex-wrap gap-2 p-2.5 border rounded-xl transition-colors cursor-pointer ${
-                picking?.has(r.id)
-                  ? accent.card
-                  : `bg-slate-50/60 dark:bg-slate-50 border-slate-150 ${accent.hover}`
-              }`}
+        <>
+          {todoList.length > 0 && <span className="text-xs font-bold text-rose-600">待辦 {todoList.length}</span>}
+          {todoList.map(renderRecord)}
+          {todoList.length > 0 && mainList.length > 0 && <span className="text-xs font-bold text-slate-400">待登 {mainList.length}</span>}
+          {mainList.map(renderRecord)}
+          {doneList.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowDone(v => !v)}
+              aria-expanded={showDone}
+              className="self-start text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
             >
-              {picking && (
-                <span
-                  className={`mt-0.5 flex items-center justify-center w-4 h-4 shrink-0 rounded border ${
-                    picking.has(r.id) ? accent.check : 'bg-white border-slate-300'
-                  }`}
-                >
-                  {picking.has(r.id) && <Check size={11} className="stroke-[3]" />}
-                </span>
-              )}
-              <div className="flex flex-col gap-1.5 min-w-0 flex-1 basis-64">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {r.mrn && (
-                    <span className="font-mono text-sm font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg select-all">
-                      {r.mrn}
-                    </span>
-                  )}
-                  {r.name && <span className="text-sm font-semibold text-slate-800">{r.name}</span>}
-                  {/* 已匯出徽章：點一下可取消標記（字級放外層，原因同篩選列） */}
-                  <span className="flex items-center gap-1 shrink-0 text-[0.715rem]">
-                    {(
-                      [
-                        ['caselog', 'caselogDone', 'CL', 'Case Log'],
-                        ['epa', 'epaDone', 'EPA', 'EPA 學習評量'],
-                      ] as const
-                    ).map(
-                      ([k, f, label, full]) =>
-                        r[f] && (
-                          <button
-                            key={f}
-                            type="button"
-                            title={`已匯出到 ${full}，點一下取消標記`}
-                            onClick={e => { e.stopPropagation(); unmark(r.id, f); }}
-                            className={`px-2.5 py-1 text-[0.715rem] font-bold leading-none border rounded-full cursor-pointer ${ACCENT[k].badge}`}
-                          >
-                            {label}
-                          </button>
-                        )
-                    )}
-                  </span>
-                  <span className="ml-auto flex items-center gap-1 shrink-0">
-                    {/* 預覽開關：右半邊點擊之外的另一個入口，鍵盤也按得到 */}
-                    {r.note && (
-                      <button
-                        type="button"
-                        title={previewId === r.id ? '收合病歷內容' : '預覽病歷內容'}
-                        onClick={e => { e.stopPropagation(); setPreviewId(previewId === r.id ? null : r.id); }}
-                        className="flex items-center text-slate-300 hover:text-slate-500 transition-colors cursor-pointer"
-                      >
-                        {previewId === r.id ? <EyeOff size={12} /> : <Eye size={12} />}
-                      </button>
-                    )}
-                    <span className="text-[0.715rem] text-slate-400 tabular-nums">
-                      {formatDate(r.createdAt)}
-                    </span>
-                  </span>
-                </div>
-                {r.tags.length > 0 && (
-                  <div className="flex items-center gap-1 flex-wrap">
-                    {[...r.tags].sort(byTagOrder).map(t => (
-                      <span
-                        key={t}
-                        {...longPress(t)}
-                        title={fullName(t)}
-                        className={`px-1.5 py-0.5 text-[0.715rem] font-semibold rounded-full select-none [-webkit-touch-callout:none] ${
-                          epaCode(t) ? 'text-amber-800 bg-amber-100/70 dark:bg-amber-100' : 'text-slate-600 bg-slate-150/70 dark:bg-slate-150'
-                        }`}
-                      >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {/* 病歷內容：預設完全不顯示，點開才在右邊攤開；太長的用捲軸，免得把卡片撐爆 */}
-              {previewId === r.id && r.note && (
-                <div className="min-w-0 flex-1 basis-64 max-h-56 overflow-y-auto border-l border-slate-200 pl-2.5">
-                  <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{r.note}</p>
-                </div>
-              )}
-            </div>
-          )
-        )
+              已完成 {doneList.length} 筆 {showDone ? '▴' : '▾'}
+            </button>
+          )}
+          {showDone && doneList.map(renderRecord)}
+        </>
       )}
       {fullTip && (
         <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] z-50 max-w-[90vw] px-3 py-2 rounded-lg bg-[#33332d] text-white text-xs shadow-lg pointer-events-none">
