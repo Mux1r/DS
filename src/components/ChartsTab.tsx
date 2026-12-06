@@ -610,9 +610,6 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
       {/* 進度面板兼標籤篩選：還缺的排前面，達標的淡化，點一列只看那個標籤 */}
       {showProgress && progress.length > 0 && (
         <div className={`flex flex-col gap-1.5 border rounded-xl px-3 py-2 ${accent.bar}`}>
-          <span className={`text-xs font-semibold ${accent.barText}`}>
-            {lacking.length ? `還缺 ${lacking.length} 項（共 ${progress.length} 項）` : `${progress.length} 項全部達標`}
-          </span>
           {/* 字級放在外層：index.css 對 button 設了 font-size: inherit */}
           <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-2 gap-y-0.5 text-[11px]">
             {[...lacking, ...rest].map(({ t, n, wait, todo, goal }) => {
@@ -624,7 +621,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                   onClick={() => { if (consumeLongPress()) return; setTagFilter(on ? null : t); }}
                   {...longPress(t)}
                   aria-pressed={on}
-                  title={`${fullName(t)}：已登 ${n}${goal ? `／目標 ${goal}` : ''}${todo ? `，待登 ${todo}` : ''}${wait ? `，呈送中 ${wait}` : ''}（點一下篩選）`}
+                  title={fullName(t)}
                   className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-left transition-colors cursor-pointer select-none [-webkit-touch-callout:none] ${
                     on ? 'bg-white ring-1 ring-slate-300' : 'hover:bg-white/60'
                   } ${!on && n >= goal && !todo ? 'opacity-45' : ''}`}
