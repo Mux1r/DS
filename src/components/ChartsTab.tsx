@@ -53,6 +53,16 @@ const CASELOG_TARGET = new Map([['純音聽力', 10], ['鼓室圖', 10], ['內�
 const EPA_TARGET = 20;
 const FULL_NAME = new Map(CASELOG_FULL);
 const TAG_ORDER = new Map(CASELOG_FULL.map(([t], i) => [t, i]));
+// EPA 全名照 emyway 表單下拉選單的字樣（長按／hover 顯示用）
+const EPA_FULL: [string, string][] = [
+  ['EPA01 呼吸道', 'EPA01(Airway)-呼吸道評估與處置'], ['EPA02 異物', 'EPA02(FB)-耳鼻喉頭頸部異物評估與處置'],
+  ['EPA03 出血', 'EPA03(Bleeding)-耳鼻喉頭頸部出血評估與處置'], ['EPA04 眩暈', 'EPA04(Vertigo)-眩暈評估與處置'],
+  ['EPA05 感染', 'EPA05(Infection)-耳鼻喉頭頸部感染症評估與處置'], ['EPA06 頭頸腫塊', 'EPA06(H&N)-耳鼻喉頭頸部(含口腔)腫塊評估與處置'],
+  ['EPA07 耳與聽力', 'EPA07(Ear)-耳部與聽力疾病評估與處置'], ['EPA08 鼻與鼻竇', 'EPA08(Sinonasal)-鼻部與鼻竇疾病評估與處置'],
+  ['EPA09 咽喉', 'EPA09(Larynx)-咽喉部(音聲、語言、吞嚥)疾病評估與處置'], ['EPA10 睡眠呼吸', 'EPA10(SDB)-睡眠呼吸障礙評估與處置'],
+  ['EPA11 顏面整形', 'EPA11(Plasty)-顏面整形重建評估與處置'], ['EPA12 口頭報告', 'EPA12(Presentation)口頭報告'],
+];
+EPA_FULL.forEach(([t, full]) => FULL_NAME.set(t, full));
 const fullName = (t: string) => FULL_NAME.get(t) ?? t;
 // 排序：Case Log 照 emyway 順序 → EPA 照編號 → 自訂照字母
 const tagRank = (t: string) => TAG_ORDER.get(t) ?? (epaCode(t) ? 1000 : 2000);
@@ -206,19 +216,16 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
 
   // 進度：只算已匯出（徽章亮著）的筆數，跟 emyway 上實際登了幾筆一致；emyway 是算筆數不是算人數
   const doneFlag = isEpaTab ? 'epaDone' : 'caselogDone';
-  // EPA 改看 emyway 讀回來的審核狀態：老師評完才算數，呈送中另外標出來
-  const reviewed = (s: string) => records.flatMap(r => Object.entries(r.epaReview ?? {}).filter(([, v]) => v === s).map(([t]) => ({ r, t })));
-  const epaPending = isEpaTab ? reviewed('pending') : [];
-  const epaTodo = isEpaTab ? reviewed('todo') : [];
   // 列出這一側全部標籤（含自訂）。自訂標籤不是 emyway 項目，goal = 0 → 只顯示筆數、不畫進度條
-  // todo = 有這個標籤但還沒登錄的筆數（EPA：沒送出過、也沒有 emyway 狀態的）
+  // EPA 看 emyway 讀回來的審核狀態：done 算數、pending（等老師評）畫成淺色那段
+  // todo = 有這個標籤但還沒登錄的筆數（EPA 含過期被退回、要重送的）
   const progress = allTags.map(t => {
     const has = records.filter(r => r.tags.includes(t));
     return {
       t,
       n: isEpaTab ? has.filter(r => r.epaReview?.[t] === 'done').length : has.filter(r => r[doneFlag]).length,
-      wait: epaPending.filter(p => p.t === t).length,
-      todo: has.filter(r => !r[doneFlag] && !r.epaReview?.[t]).length,
+      wait: has.filter(r => r.epaReview?.[t] === 'pending').length,
+      todo: has.filter(r => !r[doneFlag] && (!r.epaReview?.[t] || r.epaReview[t] === 'todo')).length,
       goal: !PRESET_TAGS.includes(t) ? 0 : isEpaTab ? EPA_TARGET : CASELOG_TARGET.get(t) ?? 1,
     };
   });
@@ -605,7 +612,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         <div className={`flex flex-col gap-1.5 border rounded-xl px-3 py-2 ${accent.bar}`}>
           <span className={`text-xs font-semibold ${accent.barText}`}>
             {lacking.length ? `還缺 ${lacking.length} 項（共 ${progress.length} 項）` : `${progress.length} 項全部達標`}
-            <span className="ml-1.5 font-normal opacity-60">{isEpaTab ? '只算老師評完的（跑 /emyway 時更新）；+ 呈送中、待 = 還沒送' : '只算已匯出的；待 = 有標籤還沒登'}</span>
+            <span className="ml-1.5 font-normal opacity-60">{isEpaTab ? '深色 = 老師評完、淺色 = 等老師評；待 = 還沒送（含退回）' : '只算已匯出的；待 = 有標籤還沒登'}</span>
           </span>
           {/* 字級放在外層：index.css 對 button 設了 font-size: inherit */}
           <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-2 gap-y-0.5 text-[11px]">
@@ -623,31 +630,20 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                     on ? 'bg-white ring-1 ring-slate-300' : 'hover:bg-white/60'
                   } ${!on && n >= goal && !todo ? 'opacity-45' : ''}`}
                 >
-                  <span className="w-20 shrink-0 truncate text-slate-700">{t}</span>
+                  {/* EPA 字首在 EPA 分頁裡是多餘的，只留編號；全名靠長按／hover */}
+                  <span className="w-20 shrink-0 truncate text-slate-700">{t.replace(/^EPA/, '')}</span>
                   {goal > 0 ? (
-                    <span className="flex-1 h-1.5 bg-white rounded-full overflow-hidden" role="progressbar" aria-label={t} aria-valuenow={n} aria-valuemax={goal}>
-                      <span className={`block h-full ${accent.btn}`} style={{ width: `${Math.min(100, (n / goal) * 100)}%` }} />
+                    <span className="flex flex-1 h-1.5 bg-white rounded-full overflow-hidden" role="progressbar" aria-label={fullName(t)} aria-valuenow={n} aria-valuemax={goal}>
+                      <span className={`h-full ${accent.btn}`} style={{ width: `${Math.min(100, (n / goal) * 100)}%` }} />
+                      <span className={`h-full ${accent.btn} opacity-35`} style={{ width: `${Math.min(100, (wait / goal) * 100)}%` }} />
                     </span>
                   ) : <span className="flex-1" />}
                   <span className="shrink-0 text-right tabular-nums text-slate-500">{goal ? `${n}/${goal}` : n}</span>
-                  {wait > 0 && <span className="shrink-0 tabular-nums text-amber-700">+{wait}</span>}
                   {todo > 0 && <span className="shrink-0 tabular-nums text-rose-600">待{todo}</span>}
                 </button>
               );
             })}
           </div>
-          {([['呈送中（等老師評）', epaPending], ['待處理（過期退回或沒送出的暫存）', epaTodo]] as const).map(([label, list]) =>
-            list.length > 0 && (
-              <div key={label} className="flex flex-wrap items-center gap-1 text-[11px]">
-                <span className={`font-semibold ${accent.barText}`}>{label}</span>
-                {list.map(({ r, t }) => (
-                  <span key={r.id + t} className="px-1.5 py-0.5 rounded-full bg-white border border-amber-200 text-slate-600 tabular-nums">
-                    {r.mrn || r.name} {t}
-                  </span>
-                ))}
-              </div>
-            )
-          )}
         </div>
       )}
 
