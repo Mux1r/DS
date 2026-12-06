@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ChartRecord } from '../types';
-import { Plus, Trash2, Check, X, FileText, Tag, Pencil, Send, Eye, EyeOff, MessageSquare, ChartBar } from 'lucide-react';
+import { Plus, Trash2, Check, X, Tag, Pencil, Send, Eye, EyeOff, MessageSquare, ChartBar, ArrowLeftRight } from 'lucide-react';
 import { applyEpaReview, applyTagPatch, buildCaselogPrompt, buildEpaPrompt, buildNewRecords, buildOpeningLine, currentRank, epaCode, hasCaselogTag, hasEpaTag, EmywayForm, NewRecord, TagPatch } from '../emyway';
 import { formatDate } from '../utils';
 
@@ -548,64 +548,55 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
 
   return (
     <div id="panel-charts" className="flex flex-col gap-2.5 bg-white rounded-xl p-3 border border-slate-150/80 shadow-xs">
-      {/* 標題列：筆數 + 新增 */}
-      <div className="flex items-center gap-2">
-        <FileText size={13} className="text-indigo-500" />
-        <span className="text-sm font-bold text-slate-800">病歷紀錄</span>
-        <span className="text-xs text-slate-400 tabular-nums">{visible.length} / {records.length}</span>
+      {/* 標題列：左邊一顆鈕切換 Case Log ⇄ EPA，右邊功能只用圖示（名稱放 title／aria-label） */}
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => switchKind(isEpaTab ? 'caselog' : 'epa')}
+          title={`切換到 ${isEpaTab ? 'Case Log' : 'EPA'}`}
+          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold border rounded-lg transition-all active:scale-95 cursor-pointer ${accent.badge}`}
+        >
+          {isEpaTab ? 'EPA' : 'Case Log'} <ArrowLeftRight size={12} className="opacity-60" />
+        </button>
         <button
           type="button"
           onClick={copyOpening}
-          title={`複製要跟 Claude 說的那句話（${isEpaTab ? 'EPA' : 'Case Log'}）`}
-          className="ml-auto flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-lg transition-all active:scale-95 cursor-pointer"
+          title={`複製開場白（要跟 Claude 說的那句話，${isEpaTab ? 'EPA' : 'Case Log'}）`}
+          aria-label="複製開場白"
+          className="ml-auto flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer text-slate-500 hover:bg-slate-100"
         >
-          {copied ? <><Check size={11} className="stroke-[3]" /> 已複製</> : <><MessageSquare size={11} /> 開場白</>}
+          {copied ? <Check size={15} className="stroke-[3]" /> : <MessageSquare size={15} />}
         </button>
         <button
           type="button"
           onClick={() => { if (showProgress) setTagFilter(null); localStorage.setItem('charts_progress', showProgress ? 'off' : 'on'); setShowProgress(!showProgress); }}
           aria-expanded={showProgress}
-          title={`${isEpaTab ? 'EPA' : 'Case Log'} 各項進度；點項目可篩選清單`}
-          className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer ${
-            showProgress ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'
-          }`}
+          title="進度（點項目可篩選清單）"
+          aria-label="進度"
+          className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer ${showProgress ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'}`}
         >
-          <ChartBar size={11} /> 進度
+          <ChartBar size={15} />
         </button>
         <button
           type="button"
           onClick={() => (picking ? setPicking(null) : startPicking())}
-          className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer ${
-            picking ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'
-          }`}
+          title={picking ? '取消匯出' : '匯出'}
+          aria-label={picking ? '取消匯出' : '匯出'}
+          className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer ${picking ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'}`}
         >
-          {picking ? <><X size={11} className="stroke-[3]" /> 取消</> : <><Send size={11} /> 匯出</>}
+          {picking ? <X size={15} className="stroke-[3]" /> : <Send size={15} />}
         </button>
         {!picking && (
           <button
             type="button"
             onClick={openNew}
-            className={`flex items-center gap-1 px-2.5 py-1.5 ${accent.btn} text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer`}
+            title="新增"
+            aria-label="新增"
+            className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer ${accent.btn} text-white`}
           >
-            <Plus size={11} className="stroke-[3]" /> 新增
+            <Plus size={16} className="stroke-[3]" />
           </button>
         )}
-      </div>
-
-      {/* 兩個工作視角：清單與標籤篩選列只留該類，還沒上標籤的兩邊都看得到 */}
-      <div className="flex gap-1 p-0.5 bg-slate-100 rounded-lg">
-        {([['caselog', 'Case Log'], ['epa', 'EPA']] as const).map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => switchKind(k)}
-            className={`flex-1 px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer ${
-              kind === k ? ACCENT[k].tab : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
       </div>
 
       {/* 進度面板兼標籤篩選：還缺的排前面，達標的淡化，點一列只看那個標籤 */}
