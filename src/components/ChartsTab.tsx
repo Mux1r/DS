@@ -657,9 +657,25 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                     </span>
                   </span>
                 </div>
-                {r.memo && <p className="text-xs text-slate-500 truncate" title={r.memo}>註記：{r.memo}</p>}
+                {listTab !== 'todo' && r.memo && <p className="text-xs text-slate-500 truncate" title={r.memo}>註記：{r.memo}</p>}
                 {todoOf(r) && !r[doneFlag] && (
                   <p className="text-xs font-semibold text-rose-600">待補：{todoOf(r)}</p>
+                )}
+                {/* 待辦分頁直接在卡片上回覆，寫進註記；Claude 下一輪讀註記補齊，不用逐筆再問 */}
+                {listTab === 'todo' && (
+                  <textarea
+                    key={r.memo ?? ''}
+                    defaultValue={r.memo ?? ''}
+                    onClick={e => e.stopPropagation()}
+                    onBlur={e => {
+                      const v = e.target.value.trim();
+                      if (v !== (r.memo ?? '').trim()) onChange(records.map(x => (x.id === r.id ? { ...x, memo: v } : x)));
+                    }}
+                    rows={2}
+                    aria-label={`回覆待補（註記）：${r.mrn || r.name}`}
+                    placeholder="回覆寫這裡（存進註記）：老師是誰、我有沒有參與、要不要拆份…"
+                    className="w-full text-sm px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed cursor-text"
+                  />
                 )}
                 {r.tags.length > 0 && (
                   <div className="flex items-center gap-1 flex-wrap">
