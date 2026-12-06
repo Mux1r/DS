@@ -623,7 +623,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                   aria-pressed={on}
                   title={fullName(t)}
                   className={`flex items-center gap-1.5 px-1.5 py-1 rounded-md text-left transition-colors cursor-pointer select-none [-webkit-touch-callout:none] ${
-                    on ? 'bg-white ring-1 ring-slate-300' : 'hover:bg-white/60'
+                    on ? 'bg-white ring-1 ring-slate-300' : 'hover:bg-black/5'
                   } ${!on && n >= goal && !todo ? 'opacity-45' : ''}`}
                 >
                   {/* EPA 字首在 EPA 分頁裡是多餘的，只留編號；全名靠長按／hover */}
@@ -637,7 +637,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                       </>
                     )}
                     <span className="absolute inset-y-0 right-1 flex items-center">
-                      <span className="px-1 rounded bg-white/85 text-[11px] font-bold leading-4 tabular-nums text-slate-700">
+                      <span className="px-1 rounded bg-white text-[11px] font-bold leading-4 tabular-nums text-slate-700">
                         {goal ? `${n}/${goal}` : n}
                         {todo > 0 && <span className="ml-1 text-rose-600">待{todo}</span>}
                       </span>
