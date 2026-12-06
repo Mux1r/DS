@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ChartRecord } from '../types';
-import { Plus, Trash2, Check, X, Tag, Pencil, Send, Eye, EyeOff, MessageSquare, ChartBar, ArrowLeftRight } from 'lucide-react';
+import { Plus, Trash2, Check, X, Tag, Pencil, Send, Eye, EyeOff, MessageSquare, ChartBar } from 'lucide-react';
 import { applyEpaReview, applyTagPatch, buildCaselogPrompt, buildEpaPrompt, buildNewRecords, buildOpeningLine, currentRank, epaCode, hasCaselogTag, hasEpaTag, EmywayForm, NewRecord, TagPatch } from '../emyway';
 import { formatDate } from '../utils';
 
@@ -111,7 +111,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   // 開場白複製後短暫換字，比跳 alert 不擾人
   const [copied, setCopied] = useState(false);
   // 進度面板兼標籤篩選列，預設展開；收起來的狀態記在這台裝置
-  const [showDone, setShowDone] = useState(false); // 已匯出的收在最下面，點開才顯示
+  const [listTab, setListTab] = useState<'main' | 'todo' | 'done'>('main'); // 清單分頁：待登／待辦／已完成
   const [showProgress, setShowProgress] = useState(() => localStorage.getItem('charts_progress') !== 'off');
   // null = 一般模式；Set = 匯出勾選模式，內含被勾起來的紀錄 id
   const [picking, setPicking] = useState<Set<string> | null>(null);
@@ -691,14 +691,20 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
     <div id="panel-charts" className="flex flex-col gap-2.5 bg-white rounded-xl p-3 border border-slate-150/80 shadow-xs">
       {/* 標題列：左邊一顆鈕切換 Case Log ⇄ EPA，右邊功能只用圖示（名稱放 title／aria-label） */}
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => switchKind(isEpaTab ? 'caselog' : 'epa')}
-          title={`切換到 ${isEpaTab ? 'Case Log' : 'EPA'}`}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold border rounded-lg transition-all active:scale-95 cursor-pointer ${accent.badge}`}
-        >
-          {isEpaTab ? 'EPA' : 'Case Log'} <ArrowLeftRight size={12} className="opacity-60" />
-        </button>
+        <div role="tablist" className="flex gap-0.5 p-0.5 bg-slate-100 rounded-lg">
+          {(['caselog', 'epa'] as const).map(k => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={kind === k}
+              onClick={() => switchKind(k)}
+              className={`px-3 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${kind === k ? ACCENT[k].tab : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              {k === 'epa' ? 'EPA' : 'Case Log'}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           onClick={copyOpening}
@@ -810,21 +816,21 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         </p>
       ) : (
         <>
-          {todoList.length > 0 && <span className="text-xs font-bold text-rose-600">待辦 {todoList.length}</span>}
-          {todoList.map(renderRecord)}
-          {todoList.length > 0 && mainList.length > 0 && <span className="text-xs font-bold text-slate-400">待登 {mainList.length}</span>}
-          {mainList.map(renderRecord)}
-          {doneList.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowDone(v => !v)}
-              aria-expanded={showDone}
-              className="self-start text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
-            >
-              已完成 {doneList.length} 筆 {showDone ? '▴' : '▾'}
-            </button>
-          )}
-          {showDone && doneList.map(renderRecord)}
+          <div role="tablist" className="flex gap-0.5 p-0.5 bg-slate-100 rounded-lg self-start">
+            {([['main', '待登', mainList], ['todo', '待辦', todoList], ['done', '已完成', doneList]] as const).map(([k, label, list]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={listTab === k}
+                onClick={() => setListTab(k)}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${listTab === k ? accent.tab : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                {label} <span className={k === 'todo' && list.length ? 'text-rose-600' : 'opacity-60'}>{list.length}</span>
+              </button>
+            ))}
+          </div>
+          {(listTab === 'main' ? mainList : listTab === 'todo' ? todoList : doneList).map(renderRecord)}
         </>
       )}
       {fullTip && (
