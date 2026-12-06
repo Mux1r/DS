@@ -132,6 +132,11 @@
 html {
   font-size: 14px; /* Scale down rem base: monospace CJK renders visually larger than proportional fonts */
 }
+/* 電腦螢幕看起來太小（使用者要 110~120%），寬螢幕把 rem 基準放大到 16px ≈ 114%。
+   字級和間距都用 rem，所以整體等比放大；手機維持 14px。 */
+@media (min-width: 1024px) {
+  html { font-size: 16px; }
+}
 
 html, body {
   width: 100%;

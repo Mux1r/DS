@@ -101,7 +101,7 @@ export default function Tour({ steps, isDarkMode, onClose }: Props) {
         style={cardStyle}
       >
         <div>
-          <p className="text-[11px] font-bold opacity-60">
+          <p className="text-[0.786rem] font-bold opacity-60">
             {index + 1} / {steps.length}
           </p>
           <h3 id="tour-title" className="text-base font-bold mt-0.5">{step.title}</h3>

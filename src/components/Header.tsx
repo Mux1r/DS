@@ -156,7 +156,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-slate-800 truncate">{user.displayName || user.email}</p>
-                    <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                    <p className="flex items-center gap-1.5 text-[0.786rem] text-slate-500">
                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${syncStatus.error ? 'bg-rose-500' : syncStatus.isSyncing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
                       {syncStatus.error ? '同步失敗，請檢查網路' : syncStatus.isSyncing ? '同步中…' : '值班資料已存到雲端'}
                     </p>
@@ -177,7 +177,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 >
                   <CalendarDays size={16} className="text-indigo-600" />
                   <span className="block text-sm font-bold mt-3 text-slate-800">值班管理</span>
-                  <span className="block text-[11px] mt-1 text-slate-500">切換、修改、刪除</span>
+                  <span className="block text-[0.786rem] mt-1 text-slate-500">切換、修改、刪除</span>
                 </button>
                 <button
                   type="button"
@@ -187,7 +187,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 >
                   <Star size={16} className={`text-amber-600 ${favorites.length ? 'fill-current' : ''}`} />
                   <span className="block text-sm font-bold mt-3 text-slate-800">收藏病人</span>
-                  <span className="block text-[11px] mt-1 text-slate-500">{favorites.length ? `${favorites.length} 位追蹤中` : '後續追蹤用'}</span>
+                  <span className="block text-[0.786rem] mt-1 text-slate-500">{favorites.length ? `${favorites.length} 位追蹤中` : '後續追蹤用'}</span>
                 </button>
                 <button
                   type="button"
@@ -197,7 +197,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 >
                   {copiedHandover ? <Check size={16} className="text-emerald-600 stroke-[3] shrink-0" /> : <ClipboardCopy size={16} className="text-rose-600 shrink-0" />}
                   <span className="text-sm font-bold text-slate-800">{copiedHandover ? '已複製交班簡報' : '複製交班簡報'}</span>
-                  <span className="ml-auto text-[11px] text-slate-500">LINE 格式</span>
+                  <span className="ml-auto text-[0.786rem] text-slate-500">LINE 格式</span>
                 </button>
               </div>
 
@@ -235,7 +235,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-slate-800">重新整理</p>
-                    <p className="text-[11px] text-slate-500 truncate">畫面怪怪的或想抓最新版本時用</p>
+                    <p className="text-[0.786rem] text-slate-500 truncate">畫面怪怪的或想抓最新版本時用</p>
                   </div>
                   <button
                     type="button"
@@ -268,7 +268,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 </button>
               </div>
 
-              <p className="text-center text-[10px] pt-1 text-slate-500 font-mono">Clinical Shift v{version} · 僅供個人值班紀錄使用</p>
+              <p className="text-center text-[0.715rem] pt-1 text-slate-500 font-mono">Clinical Shift v{version} · 僅供個人值班紀錄使用</p>
             </div>
           </div>
         </div>

@@ -38,7 +38,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
         type="button"
         id="tab-btn-new-patients"
         onClick={() => onTabChange('new')}
-        className={`relative flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 md:px-3 rounded-lg border border-transparent transition-all text-xs md:text-[13px] font-bold cursor-pointer select-none ${
+        className={`relative flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 md:px-3 rounded-lg border border-transparent transition-all text-xs md:text-[0.929rem] font-bold cursor-pointer select-none ${
           activeTab === 'new'
             ? 'text-white'
             : 'text-slate-600 hover:text-indigo-600 hover:bg-white/60 dark:hover:bg-slate-150'
@@ -47,7 +47,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
         <Users size={13} className="stroke-[2.5] shrink-0" />
         <span className="hidden sm:inline">新病人</span>
         <span className="sm:hidden">新病人</span>
-        <span className={`px-1 py-0.5 rounded-md font-extrabold text-[10px] font-mono leading-none shrink-0 ${
+        <span className={`px-1 py-0.5 rounded-md font-extrabold text-[0.715rem] font-mono leading-none shrink-0 ${
           activeTab === 'new'
             ? 'bg-white/20 text-white'
             : 'bg-indigo-150 text-indigo-700 border border-indigo-100/30 dark:bg-indigo-150 dark:text-indigo-950 dark:border-indigo-300/30'
@@ -61,7 +61,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
         type="button"
         id="tab-btn-general-orders"
         onClick={() => onTabChange('orders')}
-        className={`relative flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 md:px-3 rounded-lg border border-transparent transition-all text-xs md:text-[13px] font-bold cursor-pointer select-none ${
+        className={`relative flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 md:px-3 rounded-lg border border-transparent transition-all text-xs md:text-[0.929rem] font-bold cursor-pointer select-none ${
           activeTab === 'orders'
             ? 'text-white'
             : 'text-slate-600 hover:text-amber-600 hover:bg-white/60 dark:hover:bg-slate-150'
@@ -70,7 +70,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
         <ListTodo size={13} className="stroke-[2.5] shrink-0" />
         <span className="hidden sm:inline">醫囑</span>
         <span className="sm:hidden">醫囑</span>
-        <span className={`px-1 py-0.5 rounded-md font-extrabold text-[10px] font-mono leading-none shrink-0 ${
+        <span className={`px-1 py-0.5 rounded-md font-extrabold text-[0.715rem] font-mono leading-none shrink-0 ${
           activeTab === 'orders'
             ? 'bg-white/25 text-white'
             : 'bg-amber-150 text-amber-700 border border-amber-100/30 dark:bg-amber-150 dark:text-amber-950 dark:border-amber-300/30'
@@ -84,7 +84,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
         type="button"
         id="tab-btn-handovers"
         onClick={() => onTabChange('handovers')}
-        className={`relative flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 md:px-3 rounded-lg border border-transparent transition-all text-xs md:text-[13px] font-bold cursor-pointer select-none ${
+        className={`relative flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 md:px-3 rounded-lg border border-transparent transition-all text-xs md:text-[0.929rem] font-bold cursor-pointer select-none ${
           activeTab === 'handovers'
             ? 'text-white'
             : 'text-slate-600 hover:text-rose-600 hover:bg-white/60 dark:hover:bg-slate-150'
@@ -93,7 +93,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
         <Clipboard size={13} className="stroke-[2.5] shrink-0" />
         <span className="hidden sm:inline">交班</span>
         <span className="sm:hidden">交班</span>
-        <span className={`px-1 py-0.5 rounded-md font-extrabold text-[10px] font-mono leading-none shrink-0 ${
+        <span className={`px-1 py-0.5 rounded-md font-extrabold text-[0.715rem] font-mono leading-none shrink-0 ${
           activeTab === 'handovers'
             ? 'bg-white/20 text-white'
             : 'bg-rose-150 text-rose-700 border border-rose-100/30 dark:bg-rose-150 dark:text-rose-950 dark:border-rose-300/30'

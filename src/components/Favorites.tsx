@@ -64,7 +64,7 @@ function Modal({ isDarkMode, title, subtitle, onClose, children }: {
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
           <div>
             <h3 className="text-sm font-bold">{title}</h3>
-            <p className="text-[11px] mt-0.5 opacity-60">{subtitle}</p>
+            <p className="text-[0.786rem] mt-0.5 opacity-60">{subtitle}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
             <X size={16} />
@@ -143,7 +143,7 @@ export function FavoritesManager({ isDarkMode, favorites, onChange, onClose }: {
                   <span className="font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg select-all">{f.mrn}</span>
                   {f.bed && <span className="font-mono text-xs opacity-70">{f.bed}</span>}
                   {f.diagnosis && <span className="text-xs font-semibold">{f.diagnosis}</span>}
-                  <span className="ml-auto text-[10px] opacity-50 tabular-nums">{formatDate(f.createdAt)}</span>
+                  <span className="ml-auto text-[0.715rem] opacity-50 tabular-nums">{formatDate(f.createdAt)}</span>
                 </div>
                 {f.note && <p className="text-xs leading-relaxed whitespace-pre-wrap opacity-80">{f.note}</p>}
               </div>

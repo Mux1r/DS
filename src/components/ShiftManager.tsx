@@ -53,7 +53,7 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
           <div>
             <h3 id="shift-manager-title" className="text-sm font-bold">值班管理</h3>
-            <p className="text-[11px] mt-0.5 opacity-60">點一班切換過去；鉛筆修改日期</p>
+            <p className="text-[0.786rem] mt-0.5 opacity-60">點一班切換過去；鉛筆修改日期</p>
           </div>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
             <X size={16} />
@@ -71,15 +71,15 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
                 <div key={s.id} className="p-3 rounded-2xl border border-indigo-200 bg-indigo-50 space-y-2.5">
                   <div className="grid grid-cols-2 gap-2">
                     <label className="space-y-1">
-                      <span className="block text-[11px] font-semibold opacity-70">開始</span>
+                      <span className="block text-[0.786rem] font-semibold opacity-70">開始</span>
                       <input type="date" value={start} onChange={e => setStart(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
                     </label>
                     <label className="space-y-1">
-                      <span className="block text-[11px] font-semibold opacity-70">結束</span>
+                      <span className="block text-[0.786rem] font-semibold opacity-70">結束</span>
                       <input type="date" value={end} min={start} onChange={e => setEnd(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
                     </label>
                   </div>
-                  {!valid && <p role="alert" className="text-[11px] text-rose-600">結束日不能早於開始日</p>}
+                  {!valid && <p role="alert" className="text-[0.786rem] text-rose-600">結束日不能早於開始日</p>}
                   <div className="flex justify-end gap-2 text-xs font-bold">
                     <button type="button" onClick={() => setEditingId(null)} className="px-3 h-8 rounded-xl opacity-70 hover:opacity-100 cursor-pointer">取消</button>
                     <button type="button" onClick={save} disabled={!valid} className="flex items-center gap-1 px-3.5 h-8 rounded-xl bg-[#60788c] text-white disabled:opacity-40 cursor-pointer">
@@ -112,7 +112,7 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
                 <button type="button" onClick={() => onSelect(s.id)} className="flex-1 flex items-center gap-2.5 px-2.5 py-3 text-left cursor-pointer" title="切換到這班">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${isSelected ? 'bg-indigo-500' : 'bg-slate-300'}`} />
                   <span className={`font-semibold ${isSelected ? 'text-indigo-700' : ''}`}>{label(s)}</span>
-                  {isSelected && <span className="text-[10px] font-bold text-indigo-600">目前</span>}
+                  {isSelected && <span className="text-[0.715rem] font-bold text-indigo-600">目前</span>}
                 </button>
                 <button type="button" onClick={() => beginEdit(s)} aria-label={`修改 ${label(s)} 的日期`} className="w-9 h-9 flex items-center justify-center rounded-xl opacity-50 hover:opacity-100 hover:bg-indigo-100 cursor-pointer">
                   <Pencil size={14} />
@@ -133,27 +133,27 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
                 {findState === 'loading' ? '從雲端尋找中…' : '找回不見的值班'}
               </button>
             )}
-            {findState === 'error' && <p role="alert" className="text-[11px] text-center text-rose-600">要連上網路才能找，請確認網路後再試一次</p>}
+            {findState === 'error' && <p role="alert" className="text-[0.786rem] text-center text-rose-600">要連上網路才能找，請確認網路後再試一次</p>}
             {findState === 'done' && lost.length === 0 && (
               <p className="py-2 text-center text-xs opacity-60">雲端沒有不在清單裡的值班資料</p>
             )}
             {findState === 'done' && lost.length > 0 && (
               <>
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-[11px] font-semibold opacity-70">雲端還有這些班的資料</span>
+                  <span className="text-[0.786rem] font-semibold opacity-70">雲端還有這些班的資料</span>
                   {lost.length > 1 && (
-                    <button type="button" onClick={() => restore(lost.map(x => x.id))} className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">全部加回</button>
+                    <button type="button" onClick={() => restore(lost.map(x => x.id))} className="text-[0.786rem] font-bold text-indigo-600 hover:underline cursor-pointer">全部加回</button>
                   )}
                 </div>
                 <div className="space-y-1 max-h-48 overflow-y-auto">
                   {lost.map(x => (
                     <div key={x.id} className="flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900">
-                      <span className="flex-1 font-semibold">{dateLabel(x.id)} <span className="text-[11px] font-normal opacity-70">· {x.count} 筆</span></span>
+                      <span className="flex-1 font-semibold">{dateLabel(x.id)} <span className="text-[0.786rem] font-normal opacity-70">· {x.count} 筆</span></span>
                       <button type="button" onClick={() => restore([x.id])} className="px-3 h-8 rounded-xl bg-[#60788c] text-white text-xs font-bold cursor-pointer hover:brightness-110">加回</button>
                     </div>
                   ))}
                 </div>
-                <p className="text-[10px] opacity-60 px-1">加回後結束日先設成同一天，可用鉛筆修改</p>
+                <p className="text-[0.715rem] opacity-60 px-1">加回後結束日先設成同一天，可用鉛筆修改</p>
               </>
             )}
           </div>

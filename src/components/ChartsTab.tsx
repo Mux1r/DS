@@ -422,12 +422,12 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5">
               <Tag size={11} className="text-slate-400" />
-              <span className="text-[11px] font-semibold text-slate-500">標籤</span>
-              <span className="text-[11px] text-slate-400 tabular-nums">已選 {form.tags.length}</span>
+              <span className="text-[0.786rem] font-semibold text-slate-500">標籤</span>
+              <span className="text-[0.786rem] text-slate-400 tabular-nums">已選 {form.tags.length}</span>
               <button
                 type="button"
                 onClick={() => setManageTags(v => !v)}
-                className={`ml-auto flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                className={`ml-auto flex items-center gap-1 px-2 py-0.5 text-[0.786rem] font-semibold rounded-lg transition-colors cursor-pointer ${
                   manageTags ? 'bg-slate-200 text-slate-700' : 'text-slate-400 hover:bg-slate-100'
                 }`}
               >
@@ -443,7 +443,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                     key={k}
                     type="button"
                     onClick={() => setFormTagKind(k)}
-                    className={`flex-1 flex items-center justify-center gap-1 px-2 py-1 text-[11px] font-bold rounded-md transition-colors cursor-pointer ${
+                    className={`flex-1 flex items-center justify-center gap-1 px-2 py-1 text-[0.786rem] font-bold rounded-md transition-colors cursor-pointer ${
                       formTagKind === k ? ACCENT[k].tab : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
@@ -457,13 +457,13 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
             <div className="flex flex-col gap-2 max-h-52 overflow-y-auto p-2 bg-white border border-slate-200 rounded-lg">
               {groups.map(([g, ts]) => (
                 <div key={g} className="flex flex-wrap items-center gap-1">
-                  <span className="w-full text-[10px] font-semibold text-slate-400">{g}</span>
+                  <span className="w-full text-[0.715rem] font-semibold text-slate-400">{g}</span>
                   {ts.map(t => {
                     const on = form.tags.includes(t);
                     return (
                       <span
                         key={t}
-                        className={`flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full border transition-colors select-none [-webkit-touch-callout:none] ${
+                        className={`flex items-center gap-1 px-2 py-0.5 text-[0.715rem] font-semibold rounded-full border transition-colors select-none [-webkit-touch-callout:none] ${
                           on ? formAccent.chipOn : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
@@ -603,7 +603,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
       {showProgress && progress.length > 0 && (
         <div className={`flex flex-col gap-1.5 border rounded-xl px-3 py-2 ${accent.bar}`}>
           {/* 字級放在外層：index.css 對 button 設了 font-size: inherit */}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-2 gap-y-1 text-[13px]">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-2 gap-y-1 text-[0.929rem]">
             {[...lacking, ...rest].map(({ t, n, wait, todo, goal }) => {
               const on = tagFilter === t;
               return (
@@ -629,7 +629,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                       </>
                     )}
                     <span className="absolute inset-y-0 right-1 flex items-center">
-                      <span className="px-1 rounded bg-white text-[11px] font-bold leading-4 tabular-nums text-slate-700">
+                      <span className="px-1 rounded bg-white text-[0.786rem] font-bold leading-4 tabular-nums text-slate-700">
                         {goal ? `${n}/${goal}` : n}
                         {todo > 0 && <span className="ml-1 text-rose-600">待{todo}</span>}
                       </span>
@@ -708,7 +708,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                   )}
                   {r.name && <span className="text-sm font-semibold text-slate-800">{r.name}</span>}
                   {/* 已匯出徽章：點一下可取消標記（字級放外層，原因同篩選列） */}
-                  <span className="flex items-center gap-1 shrink-0 text-[10px]">
+                  <span className="flex items-center gap-1 shrink-0 text-[0.715rem]">
                     {(
                       [
                         ['caselog', 'caselogDone', 'CL', 'Case Log'],
@@ -722,7 +722,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                             type="button"
                             title={`已匯出到 ${full}，點一下取消標記`}
                             onClick={e => { e.stopPropagation(); unmark(r.id, f); }}
-                            className={`px-2.5 py-1 text-[10px] font-bold leading-none border rounded-full cursor-pointer ${ACCENT[k].badge}`}
+                            className={`px-2.5 py-1 text-[0.715rem] font-bold leading-none border rounded-full cursor-pointer ${ACCENT[k].badge}`}
                           >
                             {label}
                           </button>
@@ -741,7 +741,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                         {previewId === r.id ? <EyeOff size={12} /> : <Eye size={12} />}
                       </button>
                     )}
-                    <span className="text-[10px] text-slate-400 tabular-nums">
+                    <span className="text-[0.715rem] text-slate-400 tabular-nums">
                       {formatDate(r.createdAt)}
                     </span>
                   </span>
@@ -753,7 +753,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                         key={t}
                         {...longPress(t)}
                         title={fullName(t)}
-                        className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-full select-none [-webkit-touch-callout:none] ${
+                        className={`px-1.5 py-0.5 text-[0.715rem] font-semibold rounded-full select-none [-webkit-touch-callout:none] ${
                           epaCode(t) ? 'text-amber-800 bg-amber-100/70 dark:bg-amber-100' : 'text-slate-600 bg-slate-150/70 dark:bg-slate-150'
                         }`}
                       >

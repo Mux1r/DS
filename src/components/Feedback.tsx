@@ -94,7 +94,7 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
           <div>
             <h3 id="feedback-title" className="text-sm font-bold">意見回報</h3>
-            <p className="text-[11px] mt-0.5 opacity-60">遇到錯誤或有建議都可以寫在這裡</p>
+            <p className="text-[0.786rem] mt-0.5 opacity-60">遇到錯誤或有建議都可以寫在這裡</p>
           </div>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
             <X size={16} />
@@ -113,7 +113,7 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
               placeholder="例如：交班分頁按「新增」之後，視窗沒有跳出來。電腦上可以直接貼上截圖。"
               className="w-full rounded-xl border border-black/10 dark:border-white/10 p-3 text-sm leading-relaxed resize-none outline-none focus:ring-2 focus:ring-[#60788c]/40 bg-transparent"
             />
-            <span className="block text-right text-[10px] opacity-50">{message.length}/{MAX_LEN}</span>
+            <span className="block text-right text-[0.715rem] opacity-50">{message.length}/{MAX_LEN}</span>
           </label>
           {image ? (
             <div className="relative">
@@ -130,7 +130,7 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
             </label>
           )}
           {error && <p role="alert" className="text-rose-600 font-medium">{error}</p>}
-          <p className="text-[10px] leading-relaxed opacity-60">
+          <p className="text-[0.715rem] leading-relaxed opacity-60">
             會一起送出目前的版本號和瀏覽器類型，方便找問題{user?.email ? `；也會附上 ${user.email} 方便回覆` : ''}。請不要寫病人的姓名或病歷號，截圖裡也不要有。
           </p>
         </div>
