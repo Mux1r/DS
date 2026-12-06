@@ -612,7 +612,6 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         <div className={`flex flex-col gap-1.5 border rounded-xl px-3 py-2 ${accent.bar}`}>
           <span className={`text-xs font-semibold ${accent.barText}`}>
             {lacking.length ? `還缺 ${lacking.length} 項（共 ${progress.length} 項）` : `${progress.length} 項全部達標`}
-            <span className="ml-1.5 font-normal opacity-60">{isEpaTab ? '深色 = 老師評完、淺色 = 等老師評；待 = 還沒送（含退回）' : '只算已匯出的；待 = 有標籤還沒登'}</span>
           </span>
           {/* 字級放在外層：index.css 對 button 設了 font-size: inherit */}
           <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-2 gap-y-0.5 text-[11px]">
