@@ -5,8 +5,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ChartRecord } from '../types';
-import { Plus, Trash2, Check, X, FileText, Tag, Pencil, Send, Eye, EyeOff, MessageSquare } from 'lucide-react';
-import { applyTagPatch, buildCaselogPrompt, buildEpaPrompt, buildNewRecords, buildOpeningLine, currentRank, epaCode, hasCaselogTag, hasEpaTag, NewRecord, TagPatch } from '../emyway';
+import { Plus, Trash2, Check, X, FileText, Tag, Pencil, Send, Eye, EyeOff, MessageSquare, ChartBar } from 'lucide-react';
+import { applyEpaReview, applyTagPatch, buildCaselogPrompt, buildEpaPrompt, buildNewRecords, buildOpeningLine, currentRank, epaCode, hasCaselogTag, hasEpaTag, EmywayForm, NewRecord, TagPatch } from '../emyway';
 import { formatDate } from '../utils';
 
 interface ChartsTabProps {
@@ -47,6 +47,10 @@ const CASELOG_FULL: [string, string][] = [
   ['顏面整形重建', '專科醫師考試指定教科書中有關耳鼻喉頭頸顏面微整及整形重建之相關處置及手術'],
   ['喉切除', '喉部分或全切除術'], ['口腔癌複合切除', '口腔癌複合切除術'], ['喉氣管重建', '喉氣管重建手術'], ['語言治療', '語言檢查及治療'],
 ];
+// 進度面板的目標數：Case Log 照 emyway 總覽頁的 target_value（2026-12-06 讀的），沒列的都是 1。
+// shortcut: emyway 改目標數時要手動更新這裡；EPA 用 20 是從 emyway「一份 = 5%」反推的，不是官方寫明的數字。
+const CASELOG_TARGET = new Map([['純音聽力', 10], ['鼓室圖', 10], ['內視鏡', 10], ['鼻填塞', 5], ['ABR', 5], ['前庭功能', 10], ['眼振圖', 3]]);
+const EPA_TARGET = 20;
 const FULL_NAME = new Map(CASELOG_FULL);
 const TAG_ORDER = new Map(CASELOG_FULL.map(([t], i) => [t, i]));
 const fullName = (t: string) => FULL_NAME.get(t) ?? t;
@@ -95,6 +99,8 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   const [manageTags, setManageTags] = useState(false);
   // 開場白複製後短暫換字，比跳 alert 不擾人
   const [copied, setCopied] = useState(false);
+  // 進度面板兼標籤篩選列，預設展開；收起來的狀態記在這台裝置
+  const [showProgress, setShowProgress] = useState(() => localStorage.getItem('charts_progress') !== 'off');
   // null = 一般模式；Set = 匯出勾選模式，內含被勾起來的紀錄 id
   const [picking, setPicking] = useState<Set<string> | null>(null);
   // 兩個工作視角，各自對應一種 emyway 表單
@@ -152,7 +158,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
       selected: () => (picking ? [...picking] : []),
       records: () => records.map(r => ({
         id: r.id, mrn: r.mrn, name: r.name, tags: [...r.tags], note: r.note, createdAt: r.createdAt,
-        caselogDone: !!r.caselogDone, epaDone: !!r.epaDone,
+        caselogDone: !!r.caselogDone, epaDone: !!r.epaDone, epaReview: { ...r.epaReview },
       })),
       setTags: (patch: TagPatch[]) => {
         const { next, report } = applyTagPatch(records, library, patch);
@@ -163,6 +169,12 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
       addRecords: (list: NewRecord[]) => {
         const { next, report } = buildNewRecords(records, library, list);
         if (report.added.length) onChange(next);
+        return report;
+      },
+      // emyway EPA 表單的審核狀態整批覆寫（emyway-scripts/emyway_status.js 用）
+      setEpaReview: (forms: EmywayForm[]) => {
+        const { next, report } = applyEpaReview(records, forms);
+        onChange(next);
         return report;
       },
       // 填完 emyway 之後補上已匯出徽章 —— 不走複製按鈕的話沒別人會標
@@ -191,6 +203,27 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
     ...PRESET_GROUPS.map(([g, ts]) => [g, ts.filter(t => library.includes(t) && inFormSide(t)).sort(byTagOrder)] as [string, string[]]),
     ['自訂', library.filter(t => !PRESET_TAGS.includes(t) && inFormSide(t)).sort(byTagOrder)] as [string, string[]],
   ].filter(([g, ts]) => ts.length > 0 || (g === '自訂' && !isEpaForm));
+
+  // 進度：只算已匯出（徽章亮著）的筆數，跟 emyway 上實際登了幾筆一致；emyway 是算筆數不是算人數
+  const doneFlag = isEpaTab ? 'epaDone' : 'caselogDone';
+  // EPA 改看 emyway 讀回來的審核狀態：老師評完才算數，呈送中另外標出來
+  const reviewed = (s: string) => records.flatMap(r => Object.entries(r.epaReview ?? {}).filter(([, v]) => v === s).map(([t]) => ({ r, t })));
+  const epaPending = isEpaTab ? reviewed('pending') : [];
+  const epaTodo = isEpaTab ? reviewed('todo') : [];
+  // 列出這一側全部標籤（含自訂）。自訂標籤不是 emyway 項目，goal = 0 → 只顯示筆數、不畫進度條
+  // todo = 有這個標籤但還沒登錄的筆數（EPA：沒送出過、也沒有 emyway 狀態的）
+  const progress = allTags.map(t => {
+    const has = records.filter(r => r.tags.includes(t));
+    return {
+      t,
+      n: isEpaTab ? has.filter(r => r.epaReview?.[t] === 'done').length : has.filter(r => r[doneFlag]).length,
+      wait: epaPending.filter(p => p.t === t).length,
+      todo: has.filter(r => !r[doneFlag] && !r.epaReview?.[t]).length,
+      goal: !PRESET_TAGS.includes(t) ? 0 : isEpaTab ? EPA_TARGET : CASELOG_TARGET.get(t) ?? 1,
+    };
+  });
+  const lacking = progress.filter(p => p.n < p.goal);
+  const rest = progress.filter(p => p.n >= p.goal);
 
   // 還沒上任何標籤的紀錄兩個 tab 都看得到，免得剛記完的病人找不到
   const inKind = (r: ChartRecord) => (!r.tags.length ? true : isEpaTab ? hasEpaTag(r) : hasCaselogTag(r));
@@ -522,6 +555,17 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         </button>
         <button
           type="button"
+          onClick={() => { if (showProgress) setTagFilter(null); localStorage.setItem('charts_progress', showProgress ? 'off' : 'on'); setShowProgress(!showProgress); }}
+          aria-expanded={showProgress}
+          title={`${isEpaTab ? 'EPA' : 'Case Log'} 各項進度；點項目可篩選清單`}
+          className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer ${
+            showProgress ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'
+          }`}
+        >
+          <ChartBar size={11} /> 進度
+        </button>
+        <button
+          type="button"
           onClick={() => (picking ? setPicking(null) : startPicking())}
           className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer ${
             picking ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'
@@ -556,6 +600,57 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         ))}
       </div>
 
+      {/* 進度面板兼標籤篩選：還缺的排前面，達標的淡化，點一列只看那個標籤 */}
+      {showProgress && progress.length > 0 && (
+        <div className={`flex flex-col gap-1.5 border rounded-xl px-3 py-2 ${accent.bar}`}>
+          <span className={`text-xs font-semibold ${accent.barText}`}>
+            {lacking.length ? `還缺 ${lacking.length} 項（共 ${progress.length} 項）` : `${progress.length} 項全部達標`}
+            <span className="ml-1.5 font-normal opacity-60">{isEpaTab ? '只算老師評完的（跑 /emyway 時更新）；+ 呈送中、待 = 還沒送' : '只算已匯出的；待 = 有標籤還沒登'}</span>
+          </span>
+          {/* 字級放在外層：index.css 對 button 設了 font-size: inherit */}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-2 gap-y-0.5 text-[11px]">
+            {[...lacking, ...rest].map(({ t, n, wait, todo, goal }) => {
+              const on = tagFilter === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => { if (consumeLongPress()) return; setTagFilter(on ? null : t); }}
+                  {...longPress(t)}
+                  aria-pressed={on}
+                  title={`${fullName(t)}：已登 ${n}${goal ? `／目標 ${goal}` : ''}${todo ? `，待登 ${todo}` : ''}${wait ? `，呈送中 ${wait}` : ''}（點一下篩選）`}
+                  className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-left transition-colors cursor-pointer select-none [-webkit-touch-callout:none] ${
+                    on ? 'bg-white ring-1 ring-slate-300' : 'hover:bg-white/60'
+                  } ${!on && n >= goal && !todo ? 'opacity-45' : ''}`}
+                >
+                  <span className="w-20 shrink-0 truncate text-slate-700">{t}</span>
+                  {goal > 0 ? (
+                    <span className="flex-1 h-1.5 bg-white rounded-full overflow-hidden" role="progressbar" aria-label={t} aria-valuenow={n} aria-valuemax={goal}>
+                      <span className={`block h-full ${accent.btn}`} style={{ width: `${Math.min(100, (n / goal) * 100)}%` }} />
+                    </span>
+                  ) : <span className="flex-1" />}
+                  <span className="shrink-0 text-right tabular-nums text-slate-500">{goal ? `${n}/${goal}` : n}</span>
+                  {wait > 0 && <span className="shrink-0 tabular-nums text-amber-700">+{wait}</span>}
+                  {todo > 0 && <span className="shrink-0 tabular-nums text-rose-600">待{todo}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {([['呈送中（等老師評）', epaPending], ['待處理（過期退回或沒送出的暫存）', epaTodo]] as const).map(([label, list]) =>
+            list.length > 0 && (
+              <div key={label} className="flex flex-wrap items-center gap-1 text-[11px]">
+                <span className={`font-semibold ${accent.barText}`}>{label}</span>
+                {list.map(({ r, t }) => (
+                  <span key={r.id + t} className="px-1.5 py-0.5 rounded-full bg-white border border-amber-200 text-slate-600 tabular-nums">
+                    {r.mrn || r.name} {t}
+                  </span>
+                ))}
+              </div>
+            )
+          )}
+        </div>
+      )}
+
       {/* 匯出模式：把勾選的病歷整理成給 Claude 的指令包，複製到剪貼簿 */}
       {picking && (
         <div className={`flex items-center gap-1.5 border rounded-xl px-3 py-2 ${accent.bar}`}>
@@ -574,31 +669,6 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         </div>
       )}
 
-      {/* 標籤篩選（全部標籤都列，附各標籤人數，多的排前面，沒人的淡化）*/}
-      {allTags.length > 0 && (
-        // 字級放在外層：index.css 對 button 設了 font-size: inherit，button 自己的 text-[10px] 會被蓋掉
-        <div className="flex items-center gap-1 flex-wrap text-[10px]">
-          {allTags.map(t => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => { if (consumeLongPress()) return; setTagFilter(tagFilter === t ? null : t); }}
-              {...longPress(t)}
-              title={`${fullName(t)}：${countOf(t)} 人`}
-              className={`flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full border transition-colors cursor-pointer select-none [-webkit-touch-callout:none] ${
-                tagFilter === t
-                  ? accent.chipOn
-                  : countOf(t) === 0
-                    ? 'bg-white text-slate-400 border-slate-150 hover:bg-slate-50'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              {t}
-              <span className={`tabular-nums ${tagFilter === t ? 'text-white/70' : 'text-slate-400'}`}>{countOf(t)}</span>
-            </button>
-          ))}
-        </div>
-      )}
 
       {editingId === 'new' && renderForm()}
 

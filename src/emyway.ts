@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { ChartRecord } from './types';
+import { ChartRecord, EpaReview } from './types';
 import { formatDate } from './utils';
 
 // ponytail: 規則與腳本全文都住在 OneDrive 那份 README，這裡只產生「哪幾筆 + 標籤庫」——
@@ -170,6 +170,57 @@ export const currentRank = (now = new Date()): string => {
   const year = now.getFullYear() - (now.getMonth() < 7 ? 1 : 0);   // getMonth() 從 0 起算，7 = 八月
   return 'R' + Math.min(5, Math.max(1, year - 2026 + 1));
 };
+
+// ---- emyway EPA 審核狀態 ----
+
+export interface EmywayForm {
+  mrn: string;        // 表單上的病歷號欄（偶爾被填成姓名）
+  name: string;
+  epa: string;        // emyway 的 EPA 值，口頭報告是 '97'
+  status: EpaReview;
+  date: string;
+}
+
+export interface ReviewReport {
+  matched: number;
+  unmatched: EmywayForm[];                                   // DS 找不到這個病人
+  tagMismatch: (EmywayForm & { dsTags: string[] })[];         // 找到病人，但 DS 上沒有這個 EPA 標籤
+}
+
+const RANK: Record<EpaReview, number> = { todo: 0, pending: 1, done: 2 };
+
+/**
+ * 用 emyway 表單清單整批重算每筆的 epaReview（舊的全部清掉，免得退回／刪掉的表單殘留）。
+ * 對病人：病歷號只比數字（DS 上有打成 '5035572=' 的），對不到再拿表單的病歷號欄或姓名欄比 DS 姓名。
+ * 同一筆同一個 EPA 有多份表單時取最前面的狀態（done > pending > todo）。
+ */
+export function applyEpaReview(records: ChartRecord[], forms: EmywayForm[]): { next: ChartRecord[]; report: ReviewReport } {
+  if (!Array.isArray(forms)) throw new Error('forms 必須是陣列');
+  const digits = (s: string) => String(s ?? '').replace(/\D/g, '');
+  const report: ReviewReport = { matched: 0, unmatched: [], tagMismatch: [] };
+  const want = new Map<string, Record<string, EpaReview>>();
+
+  for (const f of forms) {
+    if (!(f?.status in RANK)) throw new Error(`不認得的狀態：${f?.status}`);
+    const d = digits(f.mrn);
+    const r =
+      (d && records.find(x => digits(x.mrn) === d)) ||
+      records.find(x => x.name && (x.name === String(f.mrn).trim() || x.name === String(f.name).trim()));
+    if (!r) { report.unmatched.push(f); continue; }
+    const tag = r.tags.find(t => epaCode(t) === String(f.epa));
+    if (!tag) { report.tagMismatch.push({ ...f, dsTags: r.tags.filter(t => epaCode(t)) }); continue; }
+    const m = want.get(r.id) ?? {};
+    if (!(tag in m) || RANK[f.status] > RANK[m[tag]]) m[tag] = f.status;
+    want.set(r.id, m);
+    report.matched++;
+  }
+
+  const next = records.map(r => {
+    const { epaReview, ...rest } = r;
+    return want.has(r.id) ? { ...rest, epaReview: want.get(r.id)! } : rest;
+  });
+  return { next, report };
+}
 
 // ---- 從 emyway 匯回 DS ----
 

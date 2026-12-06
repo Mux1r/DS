@@ -50,7 +50,12 @@ export interface ChartRecord {
   createdAt: string;
   caselogDone?: boolean; // 已匯出到 emyway Case Log
   epaDone?: boolean;     // 已匯出到 emyway EPA 學習評量
+  // emyway 上這筆各 EPA 表單的審核狀態，key 是 EPA 標籤；由 emyway-scripts/emyway_status.js 整批覆寫
+  epaReview?: Record<string, EpaReview>;
 }
+
+// done = 老師評完；pending = 呈送中等老師評；todo = 在「待處理」（過期被退回或還沒送出的暫存）
+export type EpaReview = 'done' | 'pending' | 'todo';
 
 // 收藏病人：要後續追蹤的，跨值班保存（不綁 shift）
 export interface FavoritePatient {
