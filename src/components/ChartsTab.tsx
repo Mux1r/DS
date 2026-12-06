@@ -86,16 +86,17 @@ const ACCENT = {
     count: 'text-indigo-500',
   },
   epa: {
-    tab: 'bg-white text-amber-700 shadow-xs',
-    chipOn: 'bg-amber-700 text-white border-amber-700',
-    btn: 'bg-amber-700 hover:bg-amber-800',
-    bar: 'bg-amber-50 border-amber-200',
+    // 跟值班列表的醫囑同一組琥珀色（bg-amber-500 / amber-50 / amber-150）
+    tab: 'bg-white text-amber-600 shadow-xs',
+    chipOn: 'bg-amber-500 text-white border-amber-500',
+    btn: 'bg-amber-500 hover:bg-amber-600',
+    bar: 'bg-amber-50 border-amber-150',
     barText: 'text-amber-900',
     card: 'bg-amber-50/70 border-amber-300',
     hover: 'hover:border-amber-200',
-    check: 'bg-amber-700 border-amber-700 text-white',
+    check: 'bg-amber-500 border-amber-500 text-white',
     badge: 'text-amber-800 bg-amber-50 border-amber-200',
-    count: 'text-amber-600',
+    count: 'text-amber-500',
   },
 } as const;
 
@@ -655,7 +656,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         <div className={`flex items-center gap-1.5 border rounded-xl px-3 py-2 ${accent.bar}`}>
           <span className={`text-xs font-semibold tabular-nums ${accent.barText}`}>已選 {picking.size} 筆</span>
           {isEpaTab && (
-            <span className="text-xs text-amber-700/70 tabular-nums">年資 {currentRank()}</span>
+            <span className="text-xs text-amber-600/70 tabular-nums">年資 {currentRank()}</span>
           )}
           <button
             type="button"
