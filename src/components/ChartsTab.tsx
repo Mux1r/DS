@@ -611,7 +611,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
       {showProgress && progress.length > 0 && (
         <div className={`flex flex-col gap-1.5 border rounded-xl px-3 py-2 ${accent.bar}`}>
           {/* 字級放在外層：index.css 對 button 設了 font-size: inherit */}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-2 gap-y-0.5 text-[11px]">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-2 gap-y-1 text-[13px]">
             {[...lacking, ...rest].map(({ t, n, wait, todo, goal }) => {
               const on = tagFilter === t;
               return (
@@ -622,20 +622,27 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                   {...longPress(t)}
                   aria-pressed={on}
                   title={fullName(t)}
-                  className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-left transition-colors cursor-pointer select-none [-webkit-touch-callout:none] ${
+                  className={`flex items-center gap-1.5 px-1.5 py-1 rounded-md text-left transition-colors cursor-pointer select-none [-webkit-touch-callout:none] ${
                     on ? 'bg-white ring-1 ring-slate-300' : 'hover:bg-white/60'
                   } ${!on && n >= goal && !todo ? 'opacity-45' : ''}`}
                 >
                   {/* EPA 字首在 EPA 分頁裡是多餘的，只留編號；全名靠長按／hover */}
-                  <span className="w-20 shrink-0 truncate text-slate-700">{t.replace(/^EPA/, '')}</span>
-                  {goal > 0 ? (
-                    <span className="flex flex-1 h-1.5 bg-white rounded-full overflow-hidden" role="progressbar" aria-label={fullName(t)} aria-valuenow={n} aria-valuemax={goal}>
-                      <span className={`h-full ${accent.btn}`} style={{ width: `${Math.min(100, (n / goal) * 100)}%` }} />
-                      <span className={`h-full ${accent.btn} opacity-35`} style={{ width: `${Math.min(100, (wait / goal) * 100)}%` }} />
+                  <span className="w-[5.5rem] shrink-0 truncate font-semibold text-slate-700">{t.replace(/^EPA/, '')}</span>
+                  {/* 數字寫在進度條裡；白底小膠囊讓字壓在深色段上也看得清楚 */}
+                  <span className="relative flex flex-1 h-5 bg-white rounded-md overflow-hidden" role="progressbar" aria-label={fullName(t)} aria-valuenow={n} aria-valuemax={goal || undefined}>
+                    {goal > 0 && (
+                      <>
+                        <span className={`h-full ${accent.btn}`} style={{ width: `${Math.min(100, (n / goal) * 100)}%` }} />
+                        <span className={`h-full ${accent.btn} opacity-35`} style={{ width: `${Math.min(100, (wait / goal) * 100)}%` }} />
+                      </>
+                    )}
+                    <span className="absolute inset-y-0 right-1 flex items-center">
+                      <span className="px-1 rounded bg-white/85 text-[11px] font-bold leading-4 tabular-nums text-slate-700">
+                        {goal ? `${n}/${goal}` : n}
+                        {todo > 0 && <span className="ml-1 text-rose-600">待{todo}</span>}
+                      </span>
                     </span>
-                  ) : <span className="flex-1" />}
-                  <span className="shrink-0 text-right tabular-nums text-slate-500">{goal ? `${n}/${goal}` : n}</span>
-                  {todo > 0 && <span className="shrink-0 tabular-nums text-rose-600">待{todo}</span>}
+                  </span>
                 </button>
               );
             })}
