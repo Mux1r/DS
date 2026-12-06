@@ -47,6 +47,7 @@ export interface ChartRecord {
   name: string;
   tags: string[];   // 自訂標籤（檢查、疾病…）
   note: string;     // 病歷紀錄
+  memo?: string;    // 註記：自己的想法、特殊經過；Claude 寫 EPA 心得時會參考，不會照抄成病歷事實
   createdAt: string;
   caselogDone?: boolean; // 已匯出到 emyway Case Log
   epaDone?: boolean;     // 已匯出到 emyway EPA 學習評量

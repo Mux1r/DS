@@ -99,6 +99,7 @@ const body = (records: ChartRecord[], isEpa: boolean) =>
         head(r, i),
         `目前標籤：${mine.join('、') || '(無)'}`,
         `另一側標籤（不要動，回寫時原樣帶回）：${other.join('、') || '(無)'}`,
+        ...(r.memo ? [`註記（使用者自己的想法／經過，寫心得時參考）：${r.memo}`] : []),
         `病歷紀錄：\n${r.note.trim() || '(空)'}`,
       ].join('\n');
     })

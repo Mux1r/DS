@@ -68,7 +68,7 @@ const fullName = (t: string) => FULL_NAME.get(t) ?? t;
 const tagRank = (t: string) => TAG_ORDER.get(t) ?? (epaCode(t) ? 1000 : 2000);
 const byTagOrder = (a: string, b: string) => tagRank(a) - tagRank(b) || a.localeCompare(b);
 
-const EMPTY = { mrn: '', name: '', tags: [] as string[], note: '' };
+const EMPTY = { mrn: '', name: '', tags: [] as string[], note: '', memo: '' };
 
 // Case Log 靛藍、EPA 琥珀 —— 一眼看得出現在在哪一種表單上。
 // class 必須寫死字面值，Tailwind 不會生成拼接出來的名稱。
@@ -169,7 +169,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
       // 沒進勾選模式時回空陣列，腳本那邊會退回「這個 tab 還沒匯出過的全部」
       selected: () => (picking ? [...picking] : []),
       records: () => records.map(r => ({
-        id: r.id, mrn: r.mrn, name: r.name, tags: [...r.tags], note: r.note, createdAt: r.createdAt,
+        id: r.id, mrn: r.mrn, name: r.name, tags: [...r.tags], note: r.note, memo: r.memo ?? '', createdAt: r.createdAt,
         caselogDone: !!r.caselogDone, epaDone: !!r.epaDone, epaReview: { ...r.epaReview }, todo: { ...r.todo },
       })),
       setTags: (patch: TagPatch[]) => {
@@ -274,10 +274,10 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   const formDirty = () => {
     if (editingId === null) return false;
     const mrn = form.mrn.trim(), name = form.name.trim(), note = form.note.trim();
-    if (editingId === 'new') return !!(mrn || name || note || form.tags.length);
+    if (editingId === 'new') return !!(mrn || name || note || form.memo.trim() || form.tags.length);
     const r = records.find(x => x.id === editingId);
     if (!r) return false;
-    return mrn !== r.mrn.trim() || name !== r.name.trim() || note !== r.note.trim()
+    return mrn !== r.mrn.trim() || name !== r.name.trim() || note !== r.note.trim() || form.memo.trim() !== (r.memo ?? '').trim()
       || form.tags.length !== r.tags.length || form.tags.some(t => !r.tags.includes(t));
   };
   // 誤觸「新增」或點到別筆紀錄時，先確認要不要丟掉編輯中的內容
@@ -292,7 +292,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   };
   const openEdit = (r: ChartRecord) => {
     if (r.id !== editingId && !confirmDiscard()) return;
-    setForm({ mrn: r.mrn, name: r.name, tags: [...r.tags], note: r.note });
+    setForm({ mrn: r.mrn, name: r.name, tags: [...r.tags], note: r.note, memo: r.memo ?? '' });
     setFormTagKind(kind);
     setEditingId(r.id);
   };
@@ -324,7 +324,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   };
 
   const save = () => {
-    const base = { mrn: form.mrn.trim(), name: form.name.trim(), tags: form.tags, note: form.note };
+    const base = { mrn: form.mrn.trim(), name: form.name.trim(), tags: form.tags, note: form.note, memo: form.memo.trim() };
     if (!base.mrn && !base.name) return;
     if (editingId === 'new') {
       // 病歷不綁值班，建立當下直接寫入日期
@@ -536,6 +536,15 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
             placeholder="病歷紀錄…"
             className="w-full flex-1 min-h-40 text-sm px-2.5 py-2 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-none leading-relaxed"
           />
+          {/* 註記：病歷裡沒有的個人想法、特殊經過、自己做了哪一段；Claude 寫 EPA 心得時會用 */}
+          <textarea
+            value={form.memo}
+            onChange={e => setForm({ ...form, memo: e.target.value })}
+            rows={2}
+            aria-label="註記"
+            placeholder="註記：自己的想法、特殊經過、這台我做了哪一段…"
+            className="w-full mt-2 text-sm px-2.5 py-2 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed"
+          />
         </div>
       </div>
 
@@ -648,6 +657,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                     </span>
                   </span>
                 </div>
+                {r.memo && <p className="text-xs text-slate-500 truncate" title={r.memo}>註記：{r.memo}</p>}
                 {todoOf(r) && !r[doneFlag] && (
                   <p className="text-xs font-semibold text-rose-600">待補：{todoOf(r)}</p>
                 )}
