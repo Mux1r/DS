@@ -70,6 +70,17 @@ const byTagOrder = (a: string, b: string) => tagRank(a) - tagRank(b) || a.locale
 
 const EMPTY = { mrn: '', name: '', tags: [] as string[], note: '', memo: '' };
 
+// 沒填病歷號／姓名時，從貼上的病歷內文找「病歷號: 12345678 姓名: OOO」（全形冒號、冒號前後空白都接受）
+const fromNote = (note: string) => ({
+  mrn: note.match(/病歷號\s*[:：]\s*(\d+)/)?.[1] ?? '',
+  name: note.match(/姓名\s*[:：]\s*([^\s:：,，、;；]+)/)?.[1] ?? '',
+});
+// 欄位有填用欄位，沒填才用內文解析出來的
+const idOf = (r: { mrn: string; name: string; note: string }) => {
+  const p = fromNote(r.note);
+  return { mrn: r.mrn.trim() || p.mrn, name: r.name.trim() || p.name };
+};
+
 // Case Log 靛藍、EPA 琥珀 —— 一眼看得出現在在哪一種表單上。
 // class 必須寫死字面值，Tailwind 不會生成拼接出來的名稱。
 const ACCENT = {
@@ -110,6 +121,8 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   const [manageTags, setManageTags] = useState(false);
   // 開場白複製後短暫換字，比跳 alert 不擾人
   const [copied, setCopied] = useState(false);
+  // 卡片上點病歷號／姓名複製後，該筆短暫顯示「已複製」
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   // 進度面板兼標籤篩選列，預設展開；收起來的狀態記在這台裝置
   const [listTab, setListTab] = useState<'main' | 'todo' | 'done'>('main'); // 清單分頁：待登／待辦／已完成
   const [showProgress, setShowProgress] = useState(() => localStorage.getItem('charts_progress') !== 'off');
@@ -260,7 +273,8 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
       if (!inKind(r)) return false;
       if (tagFilter && !r.tags.includes(tagFilter)) return false;
       if (!q) return true;
-      return [r.mrn, r.name, r.note, ...r.tags].join(' ').toLowerCase().includes(q);
+      const id = idOf(r);
+      return [id.mrn, id.name, r.note, ...r.tags].join(' ').toLowerCase().includes(q);
     })
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
@@ -324,7 +338,8 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   };
 
   const save = () => {
-    const base = { mrn: form.mrn.trim(), name: form.name.trim(), tags: form.tags, note: form.note, memo: form.memo.trim() };
+    // 病歷號／姓名空白就從病歷內文補上，存進紀錄（搜尋、匯出 emyway 都用得到）
+    const base = { ...idOf(form), tags: form.tags, note: form.note, memo: form.memo.trim() };
     if (!base.mrn && !base.name) return;
     if (editingId === 'new') {
       // 病歷不綁值班，建立當下直接寫入日期
@@ -569,7 +584,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           <button
             type="button"
             onClick={save}
-            disabled={!form.mrn.trim() && !form.name.trim()}
+            disabled={!idOf(form).mrn && !idOf(form).name}
             className={`flex items-center gap-1 px-3 py-1.5 text-xs font-bold ${accent.btn} disabled:opacity-40 text-white rounded-lg transition-all cursor-pointer`}
           >
             <Check size={12} className="stroke-[3]" /> 儲存
@@ -579,8 +594,17 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
     </div>
   );
 
-  const renderRecord = (r: ChartRecord) =>
-          editingId === r.id ? (
+  // 點病歷號／姓名：複製病歷號（沒有病歷號才複製姓名）
+  const copyId = async (r: ChartRecord) => {
+    const id = idOf(r);
+    if (!(await copy(id.mrn || id.name))) return;
+    setCopiedId(r.id);
+    window.setTimeout(() => setCopiedId(c => (c === r.id ? null : c)), 1200);
+  };
+
+  const renderRecord = (r: ChartRecord) => {
+    const id = idOf(r);
+    return editingId === r.id ? (
             <div key={r.id}>{renderForm()}</div>
           ) : (
             <div
@@ -612,12 +636,22 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               )}
               <div className="flex flex-col gap-1.5 min-w-0 flex-1 basis-64">
                 <div className="flex items-center gap-2 flex-wrap">
-                  {r.mrn && (
-                    <span className="font-mono text-sm font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg select-all">
-                      {r.mrn}
-                    </span>
+                  {(id.mrn || id.name) && (
+                    <button
+                      type="button"
+                      title={`點一下複製${id.mrn ? '病歷號' : '姓名'}${(!r.mrn.trim() && id.mrn) || (!r.name.trim() && id.name) ? '（取自病歷內文）' : ''}`}
+                      onClick={e => { e.stopPropagation(); if (!picking) copyId(r); else togglePick(r.id); }}
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      {id.mrn && (
+                        <span className="font-mono text-sm font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg">
+                          {id.mrn}
+                        </span>
+                      )}
+                      {id.name && <span className="text-sm font-semibold text-slate-800">{id.name}</span>}
+                      {copiedId === r.id && <span className="flex items-center gap-0.5 text-[0.715rem] font-semibold text-emerald-600"><Check size={11} className="stroke-[3]" />已複製</span>}
+                    </button>
                   )}
-                  {r.name && <span className="text-sm font-semibold text-slate-800">{r.name}</span>}
                   {/* 已匯出徽章：點一下可取消標記（字級放外層，原因同篩選列） */}
                   <span className="flex items-center gap-1 shrink-0 text-[0.715rem]">
                     {(
@@ -672,7 +706,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                       if (v !== (r.memo ?? '').trim()) onChange(records.map(x => (x.id === r.id ? { ...x, memo: v } : x)));
                     }}
                     rows={2}
-                    aria-label={`回覆待補（註記）：${r.mrn || r.name}`}
+                    aria-label={`回覆待補（註記）：${id.mrn || id.name}`}
                     placeholder="回覆寫這裡（存進註記）：老師是誰、我有沒有參與、要不要拆份…"
                     className="w-full text-sm px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed cursor-text"
                   />
@@ -702,6 +736,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               )}
             </div>
           );
+  };
 
   return (
     <div id="panel-charts" className="flex flex-col gap-2.5 bg-white rounded-xl p-3 border border-slate-150/80 shadow-xs">
