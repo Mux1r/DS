@@ -11,6 +11,8 @@ import Tour, { TourStep } from './Tour';
 import Feedback from './Feedback';
 import ShiftManager from './ShiftManager';
 import { FavoritesManager } from './Favorites';
+import { HisSettingsModal } from './HisModals';
+import { loadHisConfig } from '../services/hisService';
 import { version } from '@/package.json';
 import {
   ClipboardCopy,
@@ -23,6 +25,7 @@ import {
   HelpCircle,
   MessageSquareWarning,
   Star,
+  Building2,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -74,6 +77,10 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isShiftSectionOpen, setIsShiftSectionOpen] = useState(false);
+  const [isHisSettingsOpen, setIsHisSettingsOpen] = useState(false);
+  const [hisHostLabel, setHisHostLabel] = useState(() => {
+    try { return new URL(loadHisConfig().baseUrl).host; } catch { return loadHisConfig().baseUrl; }
+  });
 
   // Live digital clock
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -87,13 +94,14 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isFeedbackOpen) setIsFeedbackOpen(false);
+      else if (isHisSettingsOpen) setIsHisSettingsOpen(false);
       else if (isFavoritesOpen) setIsFavoritesOpen(false);
       else if (isShiftSectionOpen) setIsShiftSectionOpen(false);
       else if (isSidebarOpen && !isTourOpen) setIsSidebarOpen(false);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isFeedbackOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
+  }, [isFeedbackOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
 
   const formatLocalDate = (d: Date) => {
     const options: Intl.DateTimeFormatOptions = { 
@@ -199,6 +207,16 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   <span className="text-sm font-bold text-slate-800">{copiedHandover ? '已複製交班簡報' : '複製交班簡報'}</span>
                   <span className="ml-auto text-[0.786rem] text-slate-500">LINE 格式</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setIsHisSettingsOpen(true)}
+                  aria-haspopup="dialog"
+                  className={`col-span-2 flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left cursor-pointer active:scale-[0.98] ${GLASS} ${GLASS_HOVER}`}
+                >
+                  <Building2 size={16} className="text-indigo-600 shrink-0" />
+                  <span className="text-sm font-bold text-slate-800">院內 HIS 串接設定</span>
+                  <span className="ml-auto text-[0.75rem] font-mono text-slate-500 truncate max-w-[11rem]">{hisHostLabel}</span>
+                </button>
               </div>
 
               {/* 外觀、重新整理：一組分隔列表 */}
@@ -289,6 +307,15 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
       )}
       {isFavoritesOpen && (
         <FavoritesManager isDarkMode={isDarkMode} favorites={favorites} onChange={onFavoritesChange} onClose={() => setIsFavoritesOpen(false)} />
+      )}
+      {isHisSettingsOpen && (
+        <HisSettingsModal
+          isDarkMode={isDarkMode}
+          onClose={() => setIsHisSettingsOpen(false)}
+          onSaved={cfg => {
+            try { setHisHostLabel(new URL(cfg.baseUrl).host); } catch { setHisHostLabel(cfg.baseUrl); }
+          }}
+        />
       )}
       {isFeedbackOpen && <Feedback user={user} isDarkMode={isDarkMode} onClose={() => setIsFeedbackOpen(false)} />}
       {isTourOpen && <Tour steps={TOUR_STEPS} isDarkMode={isDarkMode} onClose={() => setIsTourOpen(false)} />}

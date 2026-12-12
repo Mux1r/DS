@@ -1,0 +1,1103 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect, useState } from 'react';
+import {
+  X,
+  Check,
+  RefreshCw,
+  Settings,
+  Building2,
+  ClipboardCopy,
+  FilePlus2,
+  AlertCircle,
+  FlaskConical,
+  Pill,
+  FileText,
+  Stethoscope,
+} from 'lucide-react';
+import {
+  DEFAULT_HIS_CONFIG,
+  HisConfig,
+  HisDivision,
+  HisDoctor,
+  HisInpatient,
+  HisOrSurgery,
+  HisPatientDetail,
+  fetchHisDivDoctors,
+  fetchHisInpatients,
+  fetchHisMeta,
+  fetchHisOrSurgeries,
+  fetchHisPatientDetail,
+  formatDetailSummary,
+  formatSurgeryNote,
+  loadHisConfig,
+  saveHisConfig,
+  suggestCaselogTags,
+  testHisConnection,
+} from '../services/hisService';
+import { ChartRecord, NewPatient } from '../types';
+
+const panelClass = (dark: boolean) =>
+  dark
+    ? 'bg-[#2c2c27] border-white/10 text-[#eaeade]'
+    : 'bg-[#fafaf9] border-[#e8e8e3] text-[#33332d]';
+
+const fieldClass =
+  'w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-300';
+
+function HisModalShell({
+  isDarkMode,
+  title,
+  subtitle,
+  onClose,
+  headerRight,
+  maxWidth = 'max-w-lg',
+  children,
+}: {
+  isDarkMode: boolean;
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  headerRight?: React.ReactNode;
+  maxWidth?: string;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[190] flex items-start justify-center px-3 sm:px-4 pt-[calc(env(safe-area-inset-top)+5vh)] pb-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
+      <div
+        className={`relative w-full ${maxWidth} max-h-[88vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-scale-up ${panelClass(isDarkMode)}`}
+      >
+        <div className="px-5 py-4 border-b border-inherit flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold flex items-center gap-1.5">
+              <Building2 size={15} className="text-indigo-600 shrink-0" />
+              <span className="truncate">{title}</span>
+            </h3>
+            {subtitle && <p className="text-[0.75rem] mt-0.5 opacity-60 truncate">{subtitle}</p>}
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            {headerRight}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="關閉"
+              className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+        <div className="p-4 overflow-y-auto flex-1">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== 1. 院內 HIS 設定 Modal ====================
+export function HisSettingsModal({
+  isDarkMode,
+  onClose,
+  onSaved,
+}: {
+  isDarkMode: boolean;
+  onClose: () => void;
+  onSaved?: (cfg: HisConfig) => void;
+}) {
+  const [cfg, setCfg] = useState<HisConfig>(() => loadHisConfig());
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const handleTest = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const res = await testHisConnection(cfg.baseUrl, cfg.pin);
+      setTestResult({
+        ok: true,
+        msg: `連線成功！後端：${res.server || 'ORSERVER'}${res.requirePin ? '（已啟用 PIN）' : ''}`,
+      });
+    } catch (e: any) {
+      setTestResult({ ok: false, msg: e?.message || '連線失敗' });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const handleSave = () => {
+    const next: HisConfig = {
+      ...cfg,
+      baseUrl: cfg.baseUrl.trim().replace(/\/+$/, '') || DEFAULT_HIS_CONFIG.baseUrl,
+      division: cfg.division.trim() || DEFAULT_HIS_CONFIG.division,
+    };
+    saveHisConfig(next);
+    onSaved?.(next);
+    onClose();
+  };
+
+  return (
+    <HisModalShell
+      isDarkMode={isDarkMode}
+      title="院內 HIS 串接設定"
+      subtitle="需先開啟 Tailscale（不需 Exit Node）"
+      onClose={onClose}
+      maxWidth="max-w-md"
+    >
+      <div className="space-y-3 text-xs">
+        <label className="block space-y-1">
+          <span className="font-bold">院內 API 網址（Tailscale Serve HTTPS）</span>
+          <input
+            type="url"
+            value={cfg.baseUrl}
+            onChange={e => setCfg({ ...cfg, baseUrl: e.target.value })}
+            placeholder="https://wpb265.tail54a813.ts.net"
+            className={`${fieldClass} font-mono`}
+          />
+          <span className="block text-[0.715rem] opacity-60">
+            院內本機瀏覽器若走公司 Proxy 無法連 .ts.net，可暫改為 http://localhost:8080
+          </span>
+        </label>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="block space-y-1">
+            <span className="font-bold">預設科別代碼</span>
+            <input
+              type="text"
+              value={cfg.division}
+              onChange={e => setCfg({ ...cfg, division: e.target.value })}
+              placeholder="330"
+              className={`${fieldClass} font-mono`}
+            />
+            <span className="block text-[0.715rem] opacity-60">耳鼻喉科 = 330</span>
+          </label>
+          <label className="block space-y-1">
+            <span className="font-bold">PIN 碼（選填）</span>
+            <input
+              type="password"
+              value={cfg.pin}
+              onChange={e => setCfg({ ...cfg, pin: e.target.value })}
+              placeholder="未設定請留空"
+              className={`${fieldClass} font-mono`}
+            />
+          </label>
+        </div>
+
+        {testResult && (
+          <div
+            className={`px-3 py-2 rounded-xl text-xs font-medium flex items-start gap-2 ${
+              testResult.ok
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-rose-50 text-rose-700 border border-rose-200'
+            }`}
+          >
+            {testResult.ok ? <Check size={14} className="shrink-0 mt-0.5" /> : <AlertCircle size={14} className="shrink-0 mt-0.5" />}
+            <span>{testResult.msg}</span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between pt-2">
+          <button
+            type="button"
+            onClick={handleTest}
+            disabled={testing}
+            className="flex items-center gap-1.5 px-3 h-9 rounded-xl border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw size={13} className={testing ? 'animate-spin' : ''} />
+            {testing ? '測試中…' : '測試連線'}
+          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 h-9 rounded-xl font-bold opacity-70 hover:opacity-100 cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="flex items-center gap-1 px-4 h-9 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer"
+            >
+              <Check size={14} className="stroke-[3]" /> 儲存
+            </button>
+          </div>
+        </div>
+      </div>
+    </HisModalShell>
+  );
+}
+
+// ==================== 2. OR 手術排程匯入（ChartsTab P1） ====================
+function fmtIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function HisOrImportModal({
+  isDarkMode,
+  existingRecords,
+  library,
+  onImport,
+  onClose,
+}: {
+  isDarkMode: boolean;
+  existingRecords: ChartRecord[];
+  library: string[];
+  onImport: (newRecords: ChartRecord[]) => void;
+  onClose: () => void;
+}) {
+  const [cfg, setCfg] = useState<HisConfig>(() => loadHisConfig());
+  const [showSettings, setShowSettings] = useState(false);
+  const [divisions, setDivisions] = useState<HisDivision[]>([]);
+  const [division, setDivision] = useState(cfg.division || '330');
+  const [d1, setD1] = useState(() => fmtIsoDate(new Date()));
+  const [d2, setD2] = useState(() => fmtIsoDate(new Date()));
+  const [drFilter, setDrFilter] = useState('');
+  const [rows, setRows] = useState<HisOrSurgery[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [queried, setQueried] = useState(false);
+
+  const rowKey = (r: HisOrSurgery, idx: number) => `${r.ord_no || idx}|${r.chart}|${r.opr_dat}`;
+  const isAlreadyInCharts = (r: HisOrSurgery) =>
+    existingRecords.some(rec => rec.mrn.trim() === r.chart.trim() && (!r.opr_dat || rec.note.includes(r.opr_dat)));
+
+  const loadSurgeries = async (targetCfg = cfg, targetDiv = division, start = d1, end = d2) => {
+    setLoading(true);
+    setError('');
+    try {
+      const list = await fetchHisOrSurgeries(
+        targetCfg.baseUrl,
+        { mode: 'div', q: targetDiv, d1: start, d2: end },
+        targetCfg.pin
+      );
+      // 排除已取消 (tc1 === '9') 排在後面或標示，預設不勾已取消或已匯入
+      setRows(list);
+      setQueried(true);
+      const autoPick = new Set<string>();
+      list.forEach((r, idx) => {
+        if (r.tc1 !== '9' && !isAlreadyInCharts(r)) {
+          autoPick.add(rowKey(r, idx));
+        }
+      });
+      setSelected(autoPick);
+    } catch (e: any) {
+      setError(e?.message || '查詢失敗');
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchHisMeta(cfg.baseUrl, cfg.pin)
+      .then(m => setDivisions(m.divisions || []))
+      .catch(() => {});
+    loadSurgeries();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setQuickRange = (daysBack: number) => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - daysBack);
+    const s = fmtIsoDate(start);
+    const e = fmtIsoDate(end);
+    setD1(s);
+    setD2(e);
+    loadSurgeries(cfg, division, s, e);
+  };
+
+  const doctorsInList = Array.from(new Set(rows.map(r => r.emp_nam).filter(Boolean))).sort();
+  const visibleRows = rows
+    .map((r, idx) => ({ r, key: rowKey(r, idx) }))
+    .filter(({ r }) => !drFilter || r.emp_nam === drFilter);
+
+  const toggle = (k: string) =>
+    setSelected(prev => {
+      const next = new Set(prev);
+      next.has(k) ? next.delete(k) : next.add(k);
+      return next;
+    });
+
+  const handleConfirmImport = () => {
+    const picked = visibleRows.filter(({ key }) => selected.has(key));
+    if (!picked.length) return;
+    const now = Date.now();
+    const created: ChartRecord[] = picked.map(({ r }, idx) => ({
+      id: `chart-his-${now}-${idx}`,
+      mrn: (r.chart || '').trim(),
+      name: (r.nam || '').trim(),
+      tags: suggestCaselogTags(r.sub, r.obj, library),
+      note: formatSurgeryNote(r),
+      createdAt: new Date(now + idx).toISOString(),
+    }));
+    onImport(created);
+    onClose();
+  };
+
+  return (
+    <>
+      <HisModalShell
+        isDarkMode={isDarkMode}
+        title="從院內 OR 匯入手術紀錄"
+        subtitle="勾選後帶入病歷號、姓名、診斷/術式與建議 Case Log 標籤"
+        onClose={onClose}
+        maxWidth="max-w-2xl"
+        headerRight={
+          <button
+            type="button"
+            onClick={() => setShowSettings(true)}
+            title="院內 HIS 設定"
+            className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer"
+          >
+            <Settings size={15} />
+          </button>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          {/* 篩選列 */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex gap-1">
+              {[
+                ['今天', 0],
+                ['近3天', 2],
+                ['近7天', 6],
+              ].map(([label, days]) => (
+                <button
+                  key={label as string}
+                  type="button"
+                  onClick={() => setQuickRange(days as number)}
+                  className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100 cursor-pointer"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <input
+              type="date"
+              value={d1}
+              onChange={e => setD1(e.target.value)}
+              className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
+            />
+            <span className="opacity-50">~</span>
+            <input
+              type="date"
+              value={d2}
+              onChange={e => setD2(e.target.value)}
+              className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
+            />
+            {divisions.length > 0 ? (
+              <select
+                value={division}
+                onChange={e => setDivision(e.target.value)}
+                className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white text-xs"
+              >
+                {divisions.map(dv => (
+                  <option key={dv.code} value={dv.code}>
+                    {dv.code} {dv.shortName}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                value={division}
+                onChange={e => setDivision(e.target.value)}
+                placeholder="科別代碼"
+                className="w-20 px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => loadSurgeries()}
+              disabled={loading}
+              className="flex items-center gap-1 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
+              查詢
+            </button>
+          </div>
+
+          {doctorsInList.length > 1 && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="opacity-60 font-semibold">主治篩選：</span>
+              <button
+                type="button"
+                onClick={() => setDrFilter('')}
+                className={`px-2 py-0.5 rounded-full border cursor-pointer ${
+                  !drFilter ? 'bg-indigo-600 text-white border-indigo-600' : 'border-black/15 opacity-70'
+                }`}
+              >
+                全部 ({rows.length})
+              </button>
+              {doctorsInList.map(dr => (
+                <button
+                  key={dr}
+                  type="button"
+                  onClick={() => setDrFilter(dr)}
+                  className={`px-2 py-0.5 rounded-full border cursor-pointer ${
+                    drFilter === dr ? 'bg-indigo-600 text-white border-indigo-600' : 'border-black/15 opacity-70'
+                  }`}
+                >
+                  {dr}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {error && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
+              <AlertCircle size={15} className="shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {loading ? (
+            <p className="py-8 text-center opacity-60">正在連線院內 OR 伺服器查詢手術排程…</p>
+          ) : queried && visibleRows.length === 0 ? (
+            <p className="py-8 text-center opacity-60">此日期區間查無手術資料。</p>
+          ) : (
+            <div className="space-y-1.5 max-h-[48vh] overflow-y-auto pr-1">
+              {visibleRows.map(({ r, key }) => {
+                const checked = selected.has(key);
+                const dup = isAlreadyInCharts(r);
+                const suggested = suggestCaselogTags(r.sub, r.obj, library);
+                return (
+                  <label
+                    key={key}
+                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                      checked
+                        ? 'bg-indigo-50/70 border-indigo-300'
+                        : 'border-black/10 dark:border-white/10 hover:bg-black/5'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggle(key)}
+                      className="mt-1 accent-indigo-600"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono font-bold text-indigo-700">{r.chart}</span>
+                        <span className="font-bold">{r.nam}</span>
+                        {r.emp_nam && <span className="opacity-70">VS {r.emp_nam}</span>}
+                        {r.opr_dat && <span className="font-mono text-[0.715rem] opacity-60">{r.opr_dat}</span>}
+                        {r.opr_room && <span className="text-[0.715rem] opacity-60">{r.opr_room}房</span>}
+                        {r.tc1 === '9' && (
+                          <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[0.68rem] font-bold">取消</span>
+                        )}
+                        {dup && (
+                          <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[0.68rem] font-bold">已匯入過</span>
+                        )}
+                      </div>
+                      {r.sub && <p className="opacity-80"><span className="font-semibold">診斷：</span>{r.sub}</p>}
+                      {r.obj && <p className="opacity-80"><span className="font-semibold">術式：</span>{r.obj}</p>}
+                      {suggested.length > 0 && (
+                        <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                          <span className="text-[0.68rem] opacity-50">預選標籤：</span>
+                          {suggested.map(t => (
+                            <span
+                              key={t}
+                              className="px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[0.68rem] font-semibold"
+                            >
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 底部動作列 */}
+          <div className="flex items-center justify-between pt-2 border-t border-black/10 dark:border-white/10">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelected(new Set(visibleRows.map(v => v.key)))}
+                className="font-semibold opacity-70 hover:opacity-100 cursor-pointer"
+              >
+                全選
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelected(new Set())}
+                className="font-semibold opacity-70 hover:opacity-100 cursor-pointer"
+              >
+                全不選
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3 h-9 rounded-xl font-bold opacity-70 hover:opacity-100 cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmImport}
+                disabled={visibleRows.filter(v => selected.has(v.key)).length === 0}
+                className="flex items-center gap-1 px-4 h-9 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
+              >
+                <Check size={14} className="stroke-[3]" />
+                匯入選取 ({visibleRows.filter(v => selected.has(v.key)).length})
+              </button>
+            </div>
+          </div>
+        </div>
+      </HisModalShell>
+
+      {showSettings && (
+        <HisSettingsModal
+          isDarkMode={isDarkMode}
+          onClose={() => setShowSettings(false)}
+          onSaved={next => {
+            setCfg(next);
+            setDivision(next.division);
+            loadSurgeries(next, next.division, d1, d2);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+// ==================== 3. 院內住院病患匯入（NewPatientTab P2） ====================
+export function HisInpatientImportModal({
+  isDarkMode,
+  existingBeds,
+  onImport,
+  onClose,
+}: {
+  isDarkMode: boolean;
+  existingBeds: string[];
+  onImport: (items: NewPatient[]) => void;
+  onClose: () => void;
+}) {
+  const [cfg, setCfg] = useState<HisConfig>(() => loadHisConfig());
+  const [showSettings, setShowSettings] = useState(false);
+  const [divisions, setDivisions] = useState<HisDivision[]>([]);
+  const [doctors, setDoctors] = useState<HisDoctor[]>([]);
+  const [division, setDivision] = useState(cfg.division || '330');
+  const [doctorCode, setDoctorCode] = useState(cfg.doctorCode || '');
+  const [onlyToday, setOnlyToday] = useState(true);
+  const [patients, setPatients] = useState<HisInpatient[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const todayIso = fmtIsoDate(new Date());
+  const existingBedSet = new Set(existingBeds.map(b => b.trim().toUpperCase()));
+
+  const loadPatients = async (targetCfg = cfg, targetDiv = division, targetDr = doctorCode) => {
+    setLoading(true);
+    setError('');
+    try {
+      const list = await fetchHisInpatients(targetCfg.baseUrl, targetDiv, targetDr, targetCfg.pin);
+      setPatients(list);
+      const autoPick = new Set<string>();
+      list.forEach(p => {
+        const isToday = p.admissionDate === todayIso;
+        const bedExists = existingBedSet.has((p.bedNumber || '').trim().toUpperCase());
+        if (isToday && !bedExists) autoPick.add(p.chartNumber);
+      });
+      setSelected(autoPick);
+    } catch (e: any) {
+      setError(e?.message || '查詢失敗');
+      setPatients([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchHisMeta(cfg.baseUrl, cfg.pin).then(m => setDivisions(m.divisions || [])).catch(() => {});
+    fetchHisDivDoctors(cfg.baseUrl, division, cfg.pin).then(setDoctors).catch(() => {});
+    loadPatients();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const visible = patients.filter(p => !onlyToday || p.admissionDate === todayIso);
+
+  const toggle = (chart: string) =>
+    setSelected(prev => {
+      const next = new Set(prev);
+      next.has(chart) ? next.delete(chart) : next.add(chart);
+      return next;
+    });
+
+  const handleImport = () => {
+    const picked = visible.filter(p => selected.has(p.chartNumber));
+    if (!picked.length) return;
+    const now = Date.now();
+    const created: NewPatient[] = picked.map((p, idx) => ({
+      id: `p-his-${now}-${idx}`,
+      bed: (p.bedNumber || '').trim(),
+      name: (p.name || '').trim(),
+      diagnosis: (p.fallbackDiagnosis || '').trim() || '待確認',
+      note: `病歷號：${p.chartNumber}${p.doctorName ? ` / VS ${p.doctorName}` : ''}${p.admissionDate ? ` / 入院 ${p.admissionDate}` : ''}`,
+      orderDone: false,
+      visited: false,
+      chartDone: false,
+      createdAt: new Date(now + idx).toISOString(),
+    }));
+    onImport(created);
+    onClose();
+  };
+
+  return (
+    <>
+      <HisModalShell
+        isDarkMode={isDarkMode}
+        title="從院內帶入住院新病人"
+        subtitle="依入院日或本科住院清單勾選帶入（不覆蓋現有紀錄）"
+        onClose={onClose}
+        maxWidth="max-w-xl"
+        headerRight={
+          <button
+            type="button"
+            onClick={() => setShowSettings(true)}
+            title="院內 HIS 設定"
+            className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer"
+          >
+            <Settings size={15} />
+          </button>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex gap-1 p-0.5 bg-black/5 dark:bg-white/10 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setOnlyToday(true)}
+                className={`px-2.5 py-1 rounded-md font-bold cursor-pointer ${
+                  onlyToday ? 'bg-white text-indigo-700 shadow-xs' : 'opacity-70'
+                }`}
+              >
+                今日入院 ({patients.filter(p => p.admissionDate === todayIso).length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlyToday(false)}
+                className={`px-2.5 py-1 rounded-md font-bold cursor-pointer ${
+                  !onlyToday ? 'bg-white text-indigo-700 shadow-xs' : 'opacity-70'
+                }`}
+              >
+                全部在院 ({patients.length})
+              </button>
+            </div>
+
+            {divisions.length > 0 ? (
+              <select
+                value={division}
+                onChange={e => {
+                  const nextDiv = e.target.value;
+                  setDivision(nextDiv);
+                  setDoctorCode('');
+                  fetchHisDivDoctors(cfg.baseUrl, nextDiv, cfg.pin).then(setDoctors).catch(() => setDoctors([]));
+                  loadPatients(cfg, nextDiv, '');
+                }}
+                className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white text-xs"
+              >
+                {divisions.map(dv => (
+                  <option key={dv.code} value={dv.code}>
+                    {dv.code} {dv.shortName}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                value={division}
+                onChange={e => setDivision(e.target.value)}
+                className="w-16 px-2 py-1 rounded-lg border border-black/15 bg-white font-mono text-xs"
+              />
+            )}
+
+            {doctors.length > 0 && (
+              <select
+                value={doctorCode}
+                onChange={e => {
+                  setDoctorCode(e.target.value);
+                  loadPatients(cfg, division, e.target.value);
+                }}
+                className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white text-xs"
+              >
+                <option value="">全部 VS</option>
+                {doctors.map(d => (
+                  <option key={d.code} value={d.code}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <button
+              type="button"
+              onClick={() => loadPatients()}
+              disabled={loading}
+              className="ml-auto flex items-center gap-1 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
+              重新查詢
+            </button>
+          </div>
+
+          {error && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
+              <AlertCircle size={15} className="shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {loading ? (
+            <p className="py-8 text-center opacity-60">正在連線院內 MO 伺服器讀取住院清單…</p>
+          ) : visible.length === 0 ? (
+            <p className="py-8 text-center opacity-60">
+              {onlyToday ? '今日尚無本科新入院病患，可切換「全部在院」查看。' : '查無在院病患。'}
+            </p>
+          ) : (
+            <div className="space-y-1.5 max-h-[48vh] overflow-y-auto pr-1">
+              {visible.map(p => {
+                const checked = selected.has(p.chartNumber);
+                const exists = existingBedSet.has((p.bedNumber || '').trim().toUpperCase());
+                return (
+                  <label
+                    key={p.chartNumber}
+                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                      checked
+                        ? 'bg-indigo-50/70 border-indigo-300'
+                        : 'border-black/10 dark:border-white/10 hover:bg-black/5'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggle(p.chartNumber)}
+                      className="mt-1 accent-indigo-600"
+                    />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono font-bold text-indigo-700">{p.bedNumber}</span>
+                        <span className="font-bold">{p.name}</span>
+                        <span className="font-mono text-[0.715rem] opacity-60">{p.chartNumber}</span>
+                        {p.doctorName && <span className="text-[0.715rem] opacity-70">VS {p.doctorName}</span>}
+                        <span className="ml-auto font-mono text-[0.715rem] opacity-50">{p.admissionDate}</span>
+                        {exists && (
+                          <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[0.68rem] font-bold">本班已有</span>
+                        )}
+                      </div>
+                      {p.fallbackDiagnosis && <p className="opacity-80">{p.fallbackDiagnosis}</p>}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-black/10 dark:border-white/10">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 h-9 rounded-xl font-bold opacity-70 hover:opacity-100 cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={handleImport}
+              disabled={visible.filter(p => selected.has(p.chartNumber)).length === 0}
+              className="flex items-center gap-1 px-4 h-9 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
+            >
+              <Check size={14} className="stroke-[3]" />
+              匯入新病人 ({visible.filter(p => selected.has(p.chartNumber)).length})
+            </button>
+          </div>
+        </div>
+      </HisModalShell>
+
+      {showSettings && (
+        <HisSettingsModal
+          isDarkMode={isDarkMode}
+          onClose={() => setShowSettings(false)}
+          onSaved={next => {
+            setCfg(next);
+            setDivision(next.division);
+            loadPatients(next, next.division, '');
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+// ==================== 4. 院內病患報告查詢 Modal（Favorites / ChartsTab） ====================
+export function HisPatientReportModal({
+  isDarkMode,
+  mrn,
+  patientLabel,
+  onAppendNote,
+  onClose,
+}: {
+  isDarkMode: boolean;
+  mrn: string;
+  patientLabel?: string;
+  onAppendNote?: (summary: string) => void;
+  onClose: () => void;
+}) {
+  const [cfg, setCfg] = useState<HisConfig>(() => loadHisConfig());
+  const [showSettings, setShowSettings] = useState(false);
+  const [tab, setTab] = useState<'summary' | 'exams' | 'labs' | 'meds'>('exams');
+  const [detail, setDetail] = useState<HisPatientDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const load = async (targetCfg = cfg) => {
+    setLoading(true);
+    setError('');
+    try {
+      const d = await fetchHisPatientDetail(targetCfg.baseUrl, mrn, { division: targetCfg.division }, targetCfg.pin);
+      setDetail(d);
+    } catch (e: any) {
+      setError(e?.message || '查詢失敗');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mrn]);
+
+  const handleCopy = async () => {
+    if (!detail) return;
+    try {
+      await navigator.clipboard.writeText(formatDetailSummary(detail));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <>
+      <HisModalShell
+        isDarkMode={isDarkMode}
+        title={`院內報告查詢 · ${mrn}`}
+        subtitle={patientLabel || '檢驗數值、檢查／病理報告與現行用藥'}
+        onClose={onClose}
+        maxWidth="max-w-2xl"
+        headerRight={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => load()}
+              disabled={loading}
+              title="重新整理"
+              className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer"
+            >
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSettings(true)}
+              title="院內 HIS 設定"
+              className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer"
+            >
+              <Settings size={15} />
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          {error && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
+              <AlertCircle size={15} className="shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {loading ? (
+            <p className="py-10 text-center opacity-60">正在從院內系統讀取診斷、用藥、檢驗與檢查報告…</p>
+          ) : detail ? (
+            <>
+              <div className="flex items-center gap-1 p-0.5 bg-black/5 dark:bg-white/10 rounded-xl">
+                {(
+                  [
+                    ['exams', `檢查/病理 (${detail.examinations.length})`, FileText],
+                    ['labs', `檢驗 (${detail.labTests.length})`, FlaskConical],
+                    ['meds', `用藥 (${detail.medications.length})`, Pill],
+                    ['summary', '診斷問題', Stethoscope],
+                  ] as const
+                ).map(([k, label, Icon]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setTab(k)}
+                    className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg font-bold cursor-pointer ${
+                      tab === k ? 'bg-white text-indigo-700 shadow-xs' : 'opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <Icon size={12} />
+                    <span className="truncate">{label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="max-h-[50vh] overflow-y-auto space-y-2 pr-1">
+                {tab === 'summary' && (
+                  <div className="p-3 rounded-xl border border-black/10 dark:border-white/10 space-y-2">
+                    <p className="font-bold opacity-70">診斷 / 問題清單</p>
+                    <p className="whitespace-pre-wrap leading-relaxed">
+                      {detail.diagnosis || '（此病患目前無在院問題清單診斷）'}
+                    </p>
+                  </div>
+                )}
+
+                {tab === 'exams' && (
+                  detail.examinations.length === 0 ? (
+                    <p className="py-6 text-center opacity-60">近 180 天查無檢查／病理報告。</p>
+                  ) : (
+                    detail.examinations.map(ex => (
+                      <div key={ex.id} className="p-3 rounded-xl border border-black/10 dark:border-white/10 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-indigo-700">{ex.name}</span>
+                          <span className="font-mono text-[0.715rem] opacity-60">{ex.orderedDate}</span>
+                        </div>
+                        {ex.finding ? (
+                          <p className="whitespace-pre-wrap leading-relaxed opacity-85 font-mono text-[0.75rem]">
+                            {ex.finding}
+                          </p>
+                        ) : (
+                          <p className="italic opacity-50">（尚無報告全文）</p>
+                        )}
+                      </div>
+                    ))
+                  )
+                )}
+
+                {tab === 'labs' && (
+                  detail.labTests.length === 0 ? (
+                    <p className="py-6 text-center opacity-60">近 90 天查無檢驗數值（已出院病患可能無 id_no 快取）。</p>
+                  ) : (
+                    <div className="divide-y divide-black/10 dark:divide-white/10 border border-black/10 dark:border-white/10 rounded-xl overflow-hidden">
+                      {detail.labTests.map(l => (
+                        <div key={l.id} className="flex items-center gap-2 px-3 py-1.5">
+                          <span className="font-mono text-[0.715rem] opacity-50 w-20 shrink-0">{l.orderedDate}</span>
+                          <span className="font-semibold flex-1 truncate">{l.name}</span>
+                          <span
+                            className={`font-mono font-bold ${
+                              l.flag === 'H'
+                                ? 'text-rose-600'
+                                : l.flag === 'L'
+                                ? 'text-sky-600'
+                                : l.isAbnormal
+                                ? 'text-amber-600'
+                                : ''
+                            }`}
+                          >
+                            {l.value} {l.unit}
+                            {l.flag ? ` (${l.flag})` : ''}
+                          </span>
+                          {l.referenceRange && (
+                            <span className="font-mono text-[0.68rem] opacity-50 hidden sm:inline">
+                              [{l.referenceRange}]
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+
+                {tab === 'meds' && (
+                  detail.medications.length === 0 ? (
+                    <p className="py-6 text-center opacity-60">查無現行住院用藥。</p>
+                  ) : (
+                    <div className="divide-y divide-black/10 dark:divide-white/10 border border-black/10 dark:border-white/10 rounded-xl overflow-hidden">
+                      {detail.medications.map(m => (
+                        <div key={m.id} className="px-3 py-2 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-bold truncate">{m.name}</p>
+                            <p className="opacity-65">
+                              {m.dosage} · {m.frequency} · {m.route}
+                            </p>
+                          </div>
+                          <span className="font-mono text-[0.715rem] opacity-50 shrink-0">{m.startDate}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-black/10 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="flex items-center gap-1 px-3 h-9 rounded-xl border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 cursor-pointer"
+                >
+                  {copied ? <Check size={13} className="text-emerald-600 stroke-[3]" /> : <ClipboardCopy size={13} />}
+                  {copied ? '已複製摘要' : '複製摘要'}
+                </button>
+                {onAppendNote && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAppendNote(formatDetailSummary(detail));
+                      onClose();
+                    }}
+                    className="flex items-center gap-1 px-3.5 h-9 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer"
+                  >
+                    <FilePlus2 size={13} />
+                    附加到筆記
+                  </button>
+                )}
+              </div>
+            </>
+          ) : null}
+        </div>
+      </HisModalShell>
+
+      {showSettings && (
+        <HisSettingsModal
+          isDarkMode={isDarkMode}
+          onClose={() => setShowSettings(false)}
+          onSaved={next => {
+            setCfg(next);
+            load(next);
+          }}
+        />
+      )}
+    </>
+  );
+}

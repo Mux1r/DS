@@ -16,6 +16,7 @@ import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favori
 import Header from './components/Header';
 import StatsBanner from './components/StatsBanner';
 import ChartsTab from './components/ChartsTab';
+import { HisInpatientImportModal } from './components/HisModals';
 
 // Icons for clinical cockpit
 import {
@@ -48,7 +49,8 @@ import {
   Hash,
   GripVertical,
   Eye,
-  EyeOff
+  EyeOff,
+  Building2
 } from 'lucide-react';
 
 // 本機開發專用預覽：網址加 ?preview 跳過登入、塞假資料。user 維持 null，所有 Firebase 讀寫本來就會跳過。
@@ -121,6 +123,7 @@ export default function App() {
 
   // Toggles for inline quick-add forms in each column - now placed at the bottom!
   const [showAddPatient, setShowAddPatient] = useState(false);
+  const [showHisInpatientImport, setShowHisInpatientImport] = useState(false);
   const [showAddOrder, setShowAddOrder] = useState(false);
   const [showAddHandover, setShowAddHandover] = useState(false);
 
@@ -1824,7 +1827,7 @@ export default function App() {
 
         {/* 病歷模式：跨值班的病歷號 / 標籤 / 紀錄 */}
         {appMode === 'charts' && (
-          <ChartsTab records={chartRecords} onChange={setChartRecords} tags={chartTags} onTagsChange={setChartTags} search={searchQuery} />
+          <ChartsTab records={chartRecords} onChange={setChartRecords} tags={chartTags} onTagsChange={setChartTags} search={searchQuery} isDarkMode={isDarkMode} />
         )}
 
         {/* Fused Clinically Essential Metrics & Navigation Tab Switcher */}
@@ -1906,6 +1909,18 @@ export default function App() {
                 title={isPatientEditMode ? '結束編輯' : '編輯排序與刪除'}
               >
                 <Pencil size={12} strokeWidth={2.5} />
+              </button>
+              {/* Divider */}
+              <div className="w-px h-3.5 bg-slate-200 shrink-0" />
+              {/* Group 4: import from HIS */}
+              <button
+                type="button"
+                onClick={() => setShowHisInpatientImport(true)}
+                className="flex items-center gap-1 h-6 px-1.5 rounded text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all shrink-0 cursor-pointer"
+                title="從院內 HIS 帶入住院新病人"
+              >
+                <Building2 size={12} strokeWidth={2.5} />
+                <span className="text-[0.715rem] font-bold leading-none">院內</span>
               </button>
             </div>
             {/* Floating Overflow Add Button with dynamic hover scaling and layered drop-shadow */}
@@ -3373,6 +3388,14 @@ export default function App() {
 
         </div>
       </main>
+      {showHisInpatientImport && (
+        <HisInpatientImportModal
+          isDarkMode={isDarkMode}
+          existingBeds={newPatients.map(p => p.bed)}
+          onImport={added => setNewPatients(prev => [...added, ...prev])}
+          onClose={() => setShowHisInpatientImport(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,0 +1,322 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+export interface HisConfig {
+  baseUrl: string;
+  division: string;
+  doctorCode: string;
+  pin: string;
+}
+
+export interface HisDivision {
+  code: string;
+  shortName: string;
+  fullName: string;
+}
+
+export interface HisDoctor {
+  code: string;
+  name: string;
+}
+
+export interface HisOrSurgery {
+  opr_dat: string;
+  opr_room: string;
+  opr_seq: string;
+  time: string;
+  chart: string;
+  nam: string;
+  sex: string;
+  ward: string;
+  emp_nam: string;
+  pri_typ: string;
+  pri_code: string;
+  status: string;
+  tc1: string;
+  sub: string;
+  obj: string;
+  cmt: string;
+  consent: string;
+  ord_no: string;
+  ord_dat: string;
+}
+
+export interface HisInpatient {
+  chartNumber: string;
+  vsn: string;
+  idNo: string;
+  name: string;
+  bedNumber: string;
+  ward: string;
+  gender: 'Male' | 'Female' | 'Other';
+  age: number;
+  admissionDate: string;
+  doctorCode: string;
+  doctorName: string;
+  division: string;
+  fallbackDiagnosis: string;
+}
+
+export interface HisMedication {
+  id: string;
+  name: string;
+  dosage: string;
+  frequency: string;
+  route: string;
+  startDate: string;
+}
+
+export interface HisLabTest {
+  id: string;
+  name: string;
+  category: string;
+  orderedDate: string;
+  resultDate?: string;
+  value?: string;
+  unit?: string;
+  referenceRange?: string;
+  isAbnormal?: boolean;
+  flag?: string;
+}
+
+export interface HisExamination {
+  id: string;
+  name: string;
+  category?: string;
+  orderedDate: string;
+  reportDate?: string;
+  finding?: string;
+  status?: string;
+}
+
+export interface HisPatientDetail {
+  chartNumber: string;
+  diagnosis: string;
+  problems: string[];
+  medications: HisMedication[];
+  labTests: HisLabTest[];
+  examinations: HisExamination[];
+  elapsedMs?: number;
+}
+
+const STORAGE_KEY = 'ds_his_config';
+
+export const DEFAULT_HIS_CONFIG: HisConfig = {
+  baseUrl: 'https://wpb265.tail54a813.ts.net',
+  division: '330',
+  doctorCode: '',
+  pin: '',
+};
+
+export function loadHisConfig(): HisConfig {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_HIS_CONFIG };
+    const parsed = JSON.parse(raw);
+    return {
+      baseUrl: typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim()
+        ? parsed.baseUrl.trim().replace(/\/+$/, '')
+        : DEFAULT_HIS_CONFIG.baseUrl,
+      division: typeof parsed.division === 'string' && parsed.division.trim()
+        ? parsed.division.trim()
+        : DEFAULT_HIS_CONFIG.division,
+      doctorCode: typeof parsed.doctorCode === 'string' ? parsed.doctorCode.trim() : '',
+      pin: typeof parsed.pin === 'string' ? parsed.pin.trim() : '',
+    };
+  } catch {
+    return { ...DEFAULT_HIS_CONFIG };
+  }
+}
+
+export function saveHisConfig(cfg: HisConfig): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      ...cfg,
+      baseUrl: cfg.baseUrl.trim().replace(/\/+$/, ''),
+      division: cfg.division.trim() || DEFAULT_HIS_CONFIG.division,
+      doctorCode: cfg.doctorCode.trim(),
+      pin: cfg.pin.trim(),
+    }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function hisFetch<T>(
+  baseUrl: string,
+  path: string,
+  pin = '',
+  timeoutMs = 15000
+): Promise<T> {
+  const cleanBase = baseUrl.trim().replace(/\/+$/, '');
+  if (!cleanBase) throw new Error('請先設定院內 HIS API 網址');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const headers: Record<string, string> = {};
+    if (pin.trim()) headers['X-OR-PIN'] = pin.trim();
+    const res = await fetch(`${cleanBase}${path}`, { signal: controller.signal, headers });
+    const data = await res.json();
+    if (!res.ok) {
+      if (res.status === 401) throw new Error('PIN 碼驗證失敗，請檢查院內 HIS 設定');
+      throw new Error(data?.error || `HTTP ${res.status}`);
+    }
+    return data as T;
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('連線逾時，請確認 Tailscale 已開啟且院內電腦伺服器運行中');
+    }
+    if (err instanceof TypeError) {
+      throw new Error('無法連線至院內伺服器（請確認 Tailscale 已開啟並已啟用 HTTPS Serve）');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function testHisConnection(baseUrl: string, pin = ''): Promise<{ ok: boolean; requirePin: boolean; server?: string }> {
+  const auth = await hisFetch<{ ok: boolean; requirePin: boolean }>(baseUrl, '/api/auth', pin, 8000);
+  if (!auth.ok) throw new Error('PIN 碼錯誤');
+  const meta = await hisFetch<{ server?: string }>(baseUrl, '/api/meta', pin, 10000);
+  return { ...auth, server: meta.server };
+}
+
+export async function fetchHisMeta(baseUrl: string, pin = ''): Promise<{ divisions: HisDivision[]; doctors: HisDoctor[]; rooms: string[]; requirePin: boolean }> {
+  return hisFetch(baseUrl, '/api/meta', pin, 12000);
+}
+
+export async function fetchHisDivDoctors(baseUrl: string, division: string, pin = ''): Promise<HisDoctor[]> {
+  const data = await hisFetch<{ doctors: HisDoctor[] }>(
+    baseUrl,
+    `/api/div-doctors?div=${encodeURIComponent(division)}`,
+    pin,
+    10000
+  );
+  return data.doctors || [];
+}
+
+export async function fetchHisOrSurgeries(
+  baseUrl: string,
+  opts: { mode?: 'div' | 'dr' | 'chart' | 'room'; q: string; d1: string; d2: string },
+  pin = ''
+): Promise<HisOrSurgery[]> {
+  const qs = new URLSearchParams({
+    mode: opts.mode || 'div',
+    q: opts.q.trim(),
+    d1: opts.d1,
+    d2: opts.d2,
+  });
+  const data = await hisFetch<{ rows: HisOrSurgery[] }>(baseUrl, `/api/query?${qs.toString()}`, pin, 18000);
+  return data.rows || [];
+}
+
+export async function fetchHisInpatients(
+  baseUrl: string,
+  division: string,
+  doctorCode = '',
+  pin = ''
+): Promise<HisInpatient[]> {
+  const qs = new URLSearchParams({ div: division });
+  if (doctorCode.trim()) qs.set('dr', doctorCode.trim());
+  const data = await hisFetch<{ patients: HisInpatient[] }>(
+    baseUrl,
+    `/api/mo/patients?${qs.toString()}`,
+    pin,
+    18000
+  );
+  return data.patients || [];
+}
+
+export async function fetchHisPatientDetail(
+  baseUrl: string,
+  chartNumber: string,
+  opts?: { vsn?: string; idNo?: string; division?: string },
+  pin = ''
+): Promise<HisPatientDetail> {
+  const qs = new URLSearchParams({ chart: chartNumber.trim() });
+  if (opts?.vsn) qs.set('vsn', opts.vsn);
+  if (opts?.idNo) qs.set('id_no', opts.idNo);
+  if (opts?.division) qs.set('div', opts.division);
+  return hisFetch<HisPatientDetail>(baseUrl, `/api/mo/patient-detail?${qs.toString()}`, pin, 25000);
+}
+
+// 依手術診斷 / 術式關鍵字自動預選 emyway Case Log 標籤（只回傳存在於 library 的標籤）
+const CASELOG_RULES: [string, RegExp][] = [
+  ['鼻竇手術', /\b(fess|ess|sinus|ethmoid|maxillary|sphenoid|frontal\s+sinus|polypectomy)\b|鼻竇|篩竇|上頷竇/i],
+  ['鼻中隔成型', /\b(septoplasty|smr|turbinoplasty|turbinectomy|septomeatoplasty)\b|鼻中隔|鼻甲/i],
+  ['扁桃摘除', /\b(tonsillectomy|tonsillotomy|uppp|adenotonsillectomy)\b|扁桃/i],
+  ['鼓室成形', /\b(tympanoplasty|myringoplasty|ossiculoplasty)\b|鼓室成形|耳膜修補/i],
+  ['乳突切除', /\b(mastoidectomy|atticotomy)\b|乳突/i],
+  ['喉顯微', /\b(lms|mlms|microlaryng|laryngomicro|vocal\s+cord|vocal\s+fold)\b|喉顯微|聲帶/i],
+  ['氣切', /\b(tracheostomy|tracheotomy)\b|氣切|氣管切開/i],
+  ['中耳通氣管', /\b(v-?tube|ventilation\s+tube|grommet|tympanostomy)\b|通氣管/i],
+  ['鼓膜切開', /\b(myringotomy)\b|鼓膜切開/i],
+  ['鼻骨復位', /\b(nasal\s+bone|closed\s+reduction.*nasal)\b|鼻骨復位/i],
+  ['鼻填塞', /\b(nasal\s+packing|epistaxis)\b|鼻填塞/i],
+  ['食道氣管異物', /\b(foreign\s+body|esophagoscopy.*fb|bronchoscopy.*fb)\b|異物摘除|異物取出/i],
+  ['頭頸外傷', /\b(laceration|facial\s+trauma|neck\s+trauma)\b|外傷|撕裂傷/i],
+  ['雷射', /\b(laser|co2\s+laser)\b|雷射/i],
+  ['腮腺', /\b(parotidectomy|parotid)\b|腮腺/i],
+  ['顎下腺', /\b(submandibular)\b|顎下腺|頷下腺/i],
+  ['頸廓清', /\b(neck\s+dissection|mrnd|snd|rnd)\b|頸廓清|頸部淋巴結廓清/i],
+  ['頸部腫瘤', /\b(neck\s+mass|branchial|thyroglossal|lymph\s+node\s+excision)\b|頸部腫瘤|頸腫塊/i],
+  ['鼻竇腫瘤', /\b(inverted\s+papilloma|sinonasal\s+tumor|maxillectomy)\b|鼻竇腫瘤/i],
+  ['喉切除', /\b(laryngectomy)\b|喉切除/i],
+  ['口腔癌複合切除', /\b(wide\s+excision.*(tongue|buccal|oral|gingiva)|glossectomy|mandibulectomy|composite\s+resection)\b|口腔癌|舌切除/i],
+  ['喉氣管重建', /\b(laryngotracheal|tracheal\s+resection)\b|喉氣管重建/i],
+  ['囊腫切除', /\b(preauricular|cyst\s+excision|auricular\s+cyst|epidermal\s+cyst)\b|囊腫切除|耳前瘻管/i],
+  ['顏面整形重建', /\b(rhinoplasty|blepharoplasty|otoplasty|local\s+flap|free\s+flap)\b|顏面整形|重建/i],
+];
+
+export function suggestCaselogTags(sub: string, obj: string, library: string[]): string[] {
+  const text = `${sub || ''} ${obj || ''}`;
+  const libSet = new Set(library);
+  const matched: string[] = [];
+  for (const [tag, re] of CASELOG_RULES) {
+    if (libSet.has(tag) && re.test(text)) {
+      matched.push(tag);
+    }
+  }
+  return matched;
+}
+
+export function formatSurgeryNote(s: HisOrSurgery): string {
+  const lines: string[] = [];
+  if (s.opr_dat) lines.push(`手術日期：${s.opr_dat}${s.opr_room ? `（${s.opr_room} 刀房）` : ''}`);
+  if (s.emp_nam) lines.push(`主治醫師：${s.emp_nam}`);
+  if (s.sub) lines.push(`手術診斷：${s.sub}`);
+  if (s.obj) lines.push(`手術術式：${s.obj}`);
+  if (s.cmt) lines.push(`備註：${s.cmt}`);
+  return lines.join('\n');
+}
+
+export function formatDetailSummary(detail: HisPatientDetail): string {
+  const sections: string[] = [];
+  if (detail.diagnosis) {
+    sections.push(`【診斷】\n${detail.diagnosis}`);
+  }
+  if (detail.medications.length > 0) {
+    const meds = detail.medications
+      .slice(0, 12)
+      .map(m => `- ${m.name}${m.dosage ? ` ${m.dosage}` : ''}${m.frequency ? ` ${m.frequency}` : ''}${m.route ? ` (${m.route})` : ''}`);
+    sections.push(`【現行用藥】\n${meds.join('\n')}`);
+  }
+  const abnormalLabs = detail.labTests.filter(l => l.isAbnormal);
+  if (abnormalLabs.length > 0) {
+    const labs = abnormalLabs
+      .slice(0, 15)
+      .map(l => `- ${l.orderedDate} ${l.name}: ${l.value ?? ''}${l.unit ? ` ${l.unit}` : ''}${l.flag ? ` (${l.flag})` : ''}`);
+    sections.push(`【異常檢驗】\n${labs.join('\n')}`);
+  }
+  if (detail.examinations.length > 0) {
+    const exams = detail.examinations.slice(0, 6).map(e => {
+      const head = `• ${e.orderedDate} ${e.name}`;
+      return e.finding ? `${head}\n${e.finding}` : head;
+    });
+    sections.push(`【檢查/病理報告】\n${exams.join('\n\n')}`);
+  }
+  return sections.join('\n\n');
+}

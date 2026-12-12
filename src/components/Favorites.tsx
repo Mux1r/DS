@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { X, Star, Pencil, Trash2, Check, Plus } from 'lucide-react';
+import { X, Star, Pencil, Trash2, Check, Plus, FileSearch, Building2, RefreshCw } from 'lucide-react';
 import { FavoritePatient } from '../types';
 import { formatDate } from '../utils';
+import { fetchHisInpatients, fetchHisPatientDetail, loadHisConfig } from '../services/hisService';
+import { HisPatientReportModal } from './HisModals';
 
 const MAX_NOTE = 2000;
 const panelClass = (dark: boolean) =>
@@ -16,7 +18,32 @@ function DraftForm({ initial, submitLabel, onSubmit, onCancel }: {
 }) {
   const [d, setD] = useState(initial);
   const [error, setError] = useState('');
+  const [lookingUp, setLookingUp] = useState(false);
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => { setD({ ...d, [k]: e.target.value }); setError(''); };
+  const lookupHis = async () => {
+    const mrn = d.mrn.trim();
+    if (!mrn) return setError('請先輸入病歷號再從院內帶入');
+    setLookingUp(true);
+    setError('');
+    try {
+      const cfg = loadHisConfig();
+      const [inpatients, detail] = await Promise.all([
+        fetchHisInpatients(cfg.baseUrl, cfg.division, '', cfg.pin).catch(() => []),
+        fetchHisPatientDetail(cfg.baseUrl, mrn, { division: cfg.division }, cfg.pin),
+      ]);
+      const matched = inpatients.find(p => p.chartNumber.trim() === mrn);
+      const nextBed = matched?.bedNumber?.trim() || d.bed;
+      const nextDiag = detail.diagnosis?.trim() || matched?.fallbackDiagnosis?.trim() || d.diagnosis;
+      setD(prev => ({ ...prev, bed: nextBed, diagnosis: nextDiag }));
+      if (!matched && !detail.diagnosis?.trim()) {
+        setError('已查詢院內系統，但此病歷號目前無在院床號或診斷資料（仍可直接查檢查報告）');
+      }
+    } catch (e: any) {
+      setError(e?.message || '院內查詢失敗');
+    } finally {
+      setLookingUp(false);
+    }
+  };
   const submit = () => {
     const mrn = d.mrn.trim();
     if (!mrn) return setError('要填病歷號才能收藏');
@@ -27,7 +54,19 @@ function DraftForm({ initial, submitLabel, onSubmit, onCancel }: {
     <div className="space-y-2.5 text-xs">
       <label className="block space-y-1">
         <span className="font-bold">病歷號 <span className="text-rose-500">*</span></span>
-        <input autoFocus inputMode="numeric" value={d.mrn} onChange={set('mrn')} onKeyDown={e => e.key === 'Enter' && submit()} className={`${fieldClass} font-mono`} placeholder="必填" />
+        <div className="flex gap-1.5">
+          <input autoFocus inputMode="numeric" value={d.mrn} onChange={set('mrn')} onKeyDown={e => e.key === 'Enter' && submit()} className={`${fieldClass} font-mono flex-1`} placeholder="必填" />
+          <button
+            type="button"
+            onClick={lookupHis}
+            disabled={lookingUp}
+            title="從院內 HIS 自動帶入床號與診斷"
+            className="flex items-center gap-1 px-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold shrink-0 hover:bg-indigo-100 cursor-pointer disabled:opacity-50"
+          >
+            {lookingUp ? <RefreshCw size={12} className="animate-spin" /> : <Building2 size={12} />}
+            院內帶入
+          </button>
+        </div>
       </label>
       <div className="grid grid-cols-[96px_1fr] gap-2">
         <label className="block space-y-1">
@@ -94,6 +133,7 @@ export function FavoritesManager({ isDarkMode, favorites, onChange, onClose }: {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [reportFav, setReportFav] = useState<FavoritePatient | null>(null);
   const empty: Draft = { mrn: '', bed: '', diagnosis: '', note: '' };
 
   return (
@@ -148,6 +188,10 @@ export function FavoritesManager({ isDarkMode, favorites, onChange, onClose }: {
                 {f.note && <p className="text-xs leading-relaxed whitespace-pre-wrap opacity-80">{f.note}</p>}
               </div>
               <div className="flex flex-col gap-1 shrink-0">
+                <button type="button" onClick={() => setReportFav(f)} title="從院內查詢最新檢驗／檢查／病理報告" aria-label={`查詢 ${f.mrn} 院內報告`}
+                  className="w-8 h-8 flex items-center justify-center rounded-xl text-indigo-600 bg-indigo-50 hover:bg-indigo-100 cursor-pointer">
+                  <FileSearch size={13} />
+                </button>
                 <button type="button" onClick={() => { setEditingId(f.id); setAdding(false); setDeleteId(null); }} aria-label={`編輯 ${f.mrn}`}
                   className="w-8 h-8 flex items-center justify-center rounded-xl opacity-50 hover:opacity-100 hover:bg-indigo-100 cursor-pointer">
                   <Pencil size={13} />
@@ -161,6 +205,23 @@ export function FavoritesManager({ isDarkMode, favorites, onChange, onClose }: {
           );
         })}
       </div>
+      {reportFav && (
+        <HisPatientReportModal
+          isDarkMode={isDarkMode}
+          mrn={reportFav.mrn}
+          patientLabel={[reportFav.bed, reportFav.diagnosis].filter(Boolean).join(' · ') || undefined}
+          onAppendNote={summary => {
+            onChange(
+              favorites.map(x =>
+                x.id === reportFav.id
+                  ? { ...x, note: (x.note ? `${x.note}\n\n${summary}` : summary).slice(0, MAX_NOTE) }
+                  : x
+              )
+            );
+          }}
+          onClose={() => setReportFav(null)}
+        />
+      )}
     </Modal>
   );
 }

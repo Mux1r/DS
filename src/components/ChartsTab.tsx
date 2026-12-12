@@ -5,9 +5,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ChartRecord } from '../types';
-import { Plus, Trash2, Check, X, Tag, Pencil, Send, Eye, EyeOff, MessageSquare, ChartBar } from 'lucide-react';
+import { Plus, Trash2, Check, X, Tag, Pencil, Send, Eye, EyeOff, MessageSquare, ChartBar, Building2, FileSearch } from 'lucide-react';
 import { applyEpaReview, applyTagPatch, buildCaselogPrompt, buildEpaPrompt, buildNewRecords, buildOpeningLine, currentRank, epaCode, hasCaselogTag, hasEpaTag, EmywayForm, NewRecord, TagPatch } from '../emyway';
 import { formatDate } from '../utils';
+import { HisOrImportModal, HisPatientReportModal } from './HisModals';
 
 interface ChartsTabProps {
   records: ChartRecord[];
@@ -15,6 +16,7 @@ interface ChartsTabProps {
   tags: string[];              // 標籤庫（空 = 還沒動過，用下面的預設）
   onTagsChange: (next: string[]) => void;
   search: string;
+  isDarkMode?: boolean;
 }
 
 // ponytail: 預設標籤與分類寫死在程式碼；標籤庫本身仍存成一維陣列，
@@ -111,10 +113,12 @@ const ACCENT = {
   },
 } as const;
 
-export default function ChartsTab({ records, onChange, tags, onTagsChange, search }: ChartsTabProps) {
+export default function ChartsTab({ records, onChange, tags, onTagsChange, search, isDarkMode = false }: ChartsTabProps) {
   // 'new' = 正在新增；其他字串 = 正在編輯該筆
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY);
+  const [showHisOrImport, setShowHisOrImport] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ mrn: string; label?: string; appendToForm?: boolean } | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   // 卡片右半邊 = 只看不編輯：展開完整病歷內容（左半邊仍然是進編輯表單）
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -455,6 +459,17 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               autoComplete="off"
               className="flex-1 min-w-0 text-sm px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200"
             />
+            {idOf(form).mrn && (
+              <button
+                type="button"
+                onClick={() => setReportTarget({ mrn: idOf(form).mrn, label: idOf(form).name || undefined, appendToForm: true })}
+                title="從院內系統查詢此病患檢驗／檢查報告"
+                className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg shrink-0 cursor-pointer"
+              >
+                <FileSearch size={13} />
+                查報告
+              </button>
+            )}
           </div>
 
           {/* 標籤多選 */}
@@ -785,15 +800,26 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           {picking ? <X size={15} className="stroke-[3]" /> : <Send size={15} />}
         </button>
         {!picking && (
-          <button
-            type="button"
-            onClick={openNew}
-            title="新增"
-            aria-label="新增"
-            className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer ${accent.btn} text-white`}
-          >
-            <Plus size={16} className="stroke-[3]" />
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => setShowHisOrImport(true)}
+              title="從院內 OR 手術排程匯入"
+              aria-label="從院內 OR 匯入"
+              className="flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
+            >
+              <Building2 size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={openNew}
+              title="新增"
+              aria-label="新增"
+              className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer ${accent.btn} text-white`}
+            >
+              <Plus size={16} className="stroke-[3]" />
+            </button>
+          </>
         )}
       </div>
 
@@ -888,6 +914,28 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] z-50 max-w-[90vw] px-3 py-2 rounded-lg bg-[#33332d] text-white text-xs shadow-lg pointer-events-none">
           {fullTip}
         </div>
+      )}
+      {showHisOrImport && (
+        <HisOrImportModal
+          isDarkMode={isDarkMode}
+          existingRecords={records}
+          library={library}
+          onImport={added => onChange([...added, ...records])}
+          onClose={() => setShowHisOrImport(false)}
+        />
+      )}
+      {reportTarget && (
+        <HisPatientReportModal
+          isDarkMode={isDarkMode}
+          mrn={reportTarget.mrn}
+          patientLabel={reportTarget.label}
+          onAppendNote={
+            reportTarget.appendToForm
+              ? summary => setForm(f => ({ ...f, note: f.note.trim() ? `${f.note.trim()}\n\n${summary}` : summary }))
+              : undefined
+          }
+          onClose={() => setReportTarget(null)}
+        />
       )}
     </div>
   );
