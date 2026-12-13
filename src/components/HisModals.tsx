@@ -26,6 +26,7 @@ import {
   HisInpatient,
   HisOrSurgery,
   HisPatientDetail,
+  cleanMrnDigits,
   fetchHisDivDoctors,
   fetchHisInpatients,
   fetchHisMeta,
@@ -278,8 +279,14 @@ export function HisOrImportModal({
   const [queried, setQueried] = useState(false);
 
   const rowKey = (r: HisOrSurgery, idx: number) => `${r.ord_no || idx}|${r.chart}|${r.opr_dat}`;
-  const isAlreadyInCharts = (r: HisOrSurgery) =>
-    existingRecords.some(rec => rec.mrn.trim() === r.chart.trim() && (!r.opr_dat || rec.note.includes(r.opr_dat)));
+  const isAlreadyInCharts = (r: HisOrSurgery) => {
+    const chartDigits = cleanMrnDigits(r.chart);
+    return existingRecords.some(rec => {
+      const recDigits = cleanMrnDigits(rec.mrn);
+      const mrnMatch = chartDigits ? recDigits === chartDigits : rec.mrn.trim() === r.chart.trim();
+      return mrnMatch && (!r.opr_dat || rec.note.includes(r.opr_dat));
+    });
+  };
 
   const loadSurgeries = async (targetCfg = cfg, targetDiv = division, start = d1, end = d2) => {
     setLoading(true);
@@ -1010,31 +1017,34 @@ export function HisPatientReportModal({
                     <p className="py-6 text-center opacity-60">近 90 天查無檢驗數值（已出院病患可能無 id_no 快取）。</p>
                   ) : (
                     <div className="divide-y divide-black/10 dark:divide-white/10 border border-black/10 dark:border-white/10 rounded-xl overflow-hidden">
-                      {detail.labTests.map(l => (
-                        <div key={l.id} className="flex items-center gap-2 px-3 py-1.5">
-                          <span className="font-mono text-[0.715rem] opacity-50 w-20 shrink-0">{l.orderedDate}</span>
-                          <span className="font-semibold flex-1 truncate">{l.name}</span>
-                          <span
-                            className={`font-mono font-bold ${
-                              l.flag === 'H'
-                                ? 'text-rose-600'
-                                : l.flag === 'L'
-                                ? 'text-sky-600'
-                                : l.isAbnormal
-                                ? 'text-amber-600'
-                                : ''
-                            }`}
-                          >
-                            {l.value} {l.unit}
-                            {l.flag ? ` (${l.flag})` : ''}
-                          </span>
-                          {l.referenceRange && (
-                            <span className="font-mono text-[0.68rem] opacity-50 hidden sm:inline">
-                              [{l.referenceRange}]
+                      {detail.labTests.map(l => {
+                        const dir = l.abnormalDir || l.flag;
+                        return (
+                          <div key={l.id} className="flex items-center gap-2 px-3 py-1.5">
+                            <span className="font-mono text-[0.715rem] opacity-50 w-20 shrink-0">{l.orderedDate}</span>
+                            <span className="font-semibold flex-1 truncate">{l.name}</span>
+                            <span
+                              className={`font-mono font-bold ${
+                                dir === 'H'
+                                  ? 'text-rose-600'
+                                  : dir === 'L'
+                                  ? 'text-sky-600'
+                                  : l.isAbnormal
+                                  ? 'text-amber-600'
+                                  : ''
+                              }`}
+                            >
+                              {l.value} {l.unit}
+                              {dir ? ` (${dir})` : ''}
                             </span>
-                          )}
-                        </div>
-                      ))}
+                            {l.referenceRange && (
+                              <span className="font-mono text-[0.68rem] opacity-50 hidden sm:inline">
+                                [{l.referenceRange}]
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )
                 )}
@@ -1044,17 +1054,18 @@ export function HisPatientReportModal({
                     <p className="py-6 text-center opacity-60">查無現行住院用藥。</p>
                   ) : (
                     <div className="divide-y divide-black/10 dark:divide-white/10 border border-black/10 dark:border-white/10 rounded-xl overflow-hidden">
-                      {detail.medications.map(m => (
-                        <div key={m.id} className="px-3 py-2 flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="font-bold truncate">{m.name}</p>
-                            <p className="opacity-65">
-                              {m.dosage} · {m.frequency} · {m.route}
-                            </p>
+                      {detail.medications.map(m => {
+                        const meta = [m.dose || m.dosage, m.frequency, m.route].filter(Boolean).join(' · ');
+                        return (
+                          <div key={m.id} className="px-3 py-2 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-bold truncate">{m.name}</p>
+                              {meta && <p className="opacity-65">{meta}</p>}
+                            </div>
+                            <span className="font-mono text-[0.715rem] opacity-50 shrink-0">{m.startDate}</span>
                           </div>
-                          <span className="font-mono text-[0.715rem] opacity-50 shrink-0">{m.startDate}</span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )
                 )}

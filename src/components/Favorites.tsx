@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { X, Star, Pencil, Trash2, Check, Plus, FileSearch, Building2, RefreshCw } from 'lucide-react';
 import { FavoritePatient } from '../types';
 import { formatDate } from '../utils';
-import { fetchHisInpatients, fetchHisPatientDetail, loadHisConfig } from '../services/hisService';
+import { cleanMrnDigits, fetchHisInpatients, fetchHisPatientDetail, loadHisConfig } from '../services/hisService';
 import { HisPatientReportModal } from './HisModals';
 
 const MAX_NOTE = 2000;
@@ -21,17 +21,20 @@ function DraftForm({ initial, submitLabel, onSubmit, onCancel }: {
   const [lookingUp, setLookingUp] = useState(false);
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => { setD({ ...d, [k]: e.target.value }); setError(''); };
   const lookupHis = async () => {
-    const mrn = d.mrn.trim();
-    if (!mrn) return setError('請先輸入病歷號再從院內帶入');
+    const cleanMrn = cleanMrnDigits(d.mrn);
+    if (!cleanMrn) return setError('請先輸入有效數字病歷號再從院內帶入');
     setLookingUp(true);
     setError('');
     try {
       const cfg = loadHisConfig();
-      const [inpatients, detail] = await Promise.all([
-        fetchHisInpatients(cfg.baseUrl, cfg.division, '', cfg.pin).catch(() => []),
-        fetchHisPatientDetail(cfg.baseUrl, mrn, { division: cfg.division }, cfg.pin),
-      ]);
-      const matched = inpatients.find(p => p.chartNumber.trim() === mrn);
+      const inpatients = await fetchHisInpatients(cfg.baseUrl, cfg.division, '', cfg.pin);
+      const matched = inpatients.find(p => cleanMrnDigits(p.chartNumber) === cleanMrn);
+      const detail = await fetchHisPatientDetail(
+        cfg.baseUrl,
+        cleanMrn,
+        { vsn: matched?.vsn, idNo: matched?.idNo, division: cfg.division },
+        cfg.pin
+      );
       const nextBed = matched?.bedNumber?.trim() || d.bed;
       const nextDiag = detail.diagnosis?.trim() || matched?.fallbackDiagnosis?.trim() || d.diagnosis;
       setD(prev => ({ ...prev, bed: nextBed, diagnosis: nextDiag }));

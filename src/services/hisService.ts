@@ -62,7 +62,8 @@ export interface HisInpatient {
 export interface HisMedication {
   id: string;
   name: string;
-  dosage: string;
+  dose?: string;
+  dosage?: string; // legacy alias
   frequency: string;
   route: string;
   startDate: string;
@@ -78,7 +79,9 @@ export interface HisLabTest {
   unit?: string;
   referenceRange?: string;
   isAbnormal?: boolean;
-  flag?: string;
+  abnormalDir?: string; // 'H' | 'L' from MoClientCore.cs
+  flag?: string;        // legacy alias
+  status?: string;
 }
 
 export interface HisExamination {
@@ -213,6 +216,103 @@ export async function fetchHisOrSurgeries(
   return data.rows || [];
 }
 
+const INPATIENTS_CACHE_KEY = 'ds_his_inpatients_cache';
+const INPATIENTS_CACHE_TTL_MS = 15 * 60 * 1000;
+
+interface CachedInpatientsEntry {
+  baseUrl: string;
+  division: string;
+  fetchedAt: number;
+  patients: HisInpatient[];
+}
+
+let memoryInpatientsCache: CachedInpatientsEntry | null = null;
+
+export function cleanMrnDigits(mrn: string): string {
+  return String(mrn ?? '').replace(/\D/g, '');
+}
+
+export function normalizeBedKey(bed: string): string {
+  return String(bed ?? '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
+export function compactBedKey(bed: string): string {
+  return normalizeBedKey(bed).replace(/-/g, '');
+}
+
+export function matchHisInpatientByBed(patients: HisInpatient[], inputBed: string): HisInpatient | undefined {
+  const norm = normalizeBedKey(inputBed);
+  if (!norm) return undefined;
+  const exact = patients.find(p => normalizeBedKey(p.bedNumber) === norm);
+  if (exact) return exact;
+  const compact = compactBedKey(inputBed);
+  if (!compact) return undefined;
+  return patients.find(p => compactBedKey(p.bedNumber) === compact);
+}
+
+export function filterHisInpatientsByBedPrefix(patients: HisInpatient[], inputBed: string, limit = 5): HisInpatient[] {
+  const compact = compactBedKey(inputBed);
+  if (compact.length < 2) return [];
+  const exact = matchHisInpatientByBed(patients, inputBed);
+  if (exact) return [];
+  return patients
+    .filter(p => compactBedKey(p.bedNumber).includes(compact) || (p.name && p.name.includes(inputBed.trim())))
+    .slice(0, limit);
+}
+
+export function getCachedHisInpatients(cfg?: Pick<HisConfig, 'baseUrl' | 'division'>): HisInpatient[] {
+  const target = cfg || loadHisConfig();
+  const base = target.baseUrl.trim().replace(/\/+$/, '');
+  const div = target.division.trim();
+  const now = Date.now();
+
+  if (
+    memoryInpatientsCache &&
+    memoryInpatientsCache.baseUrl === base &&
+    memoryInpatientsCache.division === div &&
+    now - memoryInpatientsCache.fetchedAt < INPATIENTS_CACHE_TTL_MS
+  ) {
+    return memoryInpatientsCache.patients;
+  }
+
+  try {
+    const raw = sessionStorage.getItem(INPATIENTS_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as CachedInpatientsEntry;
+    if (
+      parsed &&
+      parsed.baseUrl === base &&
+      parsed.division === div &&
+      Array.isArray(parsed.patients) &&
+      now - parsed.fetchedAt < INPATIENTS_CACHE_TTL_MS
+    ) {
+      memoryInpatientsCache = parsed;
+      return parsed.patients;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
+}
+
+export function setCachedHisInpatients(
+  patients: HisInpatient[],
+  cfg: Pick<HisConfig, 'baseUrl' | 'division'>
+): void {
+  const entry: CachedInpatientsEntry = {
+    baseUrl: cfg.baseUrl.trim().replace(/\/+$/, ''),
+    division: cfg.division.trim(),
+    fetchedAt: Date.now(),
+    patients,
+  };
+  memoryInpatientsCache = entry;
+  try {
+    sessionStorage.setItem(INPATIENTS_CACHE_KEY, JSON.stringify(entry));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export async function fetchHisInpatients(
   baseUrl: string,
   division: string,
@@ -227,7 +327,11 @@ export async function fetchHisInpatients(
     pin,
     18000
   );
-  return data.patients || [];
+  const list = data.patients || [];
+  if (!doctorCode.trim()) {
+    setCachedHisInpatients(list, { baseUrl, division });
+  }
+  return list;
 }
 
 export async function fetchHisPatientDetail(
@@ -236,7 +340,9 @@ export async function fetchHisPatientDetail(
   opts?: { vsn?: string; idNo?: string; division?: string },
   pin = ''
 ): Promise<HisPatientDetail> {
-  const qs = new URLSearchParams({ chart: chartNumber.trim() });
+  const cleanChart = cleanMrnDigits(chartNumber);
+  if (!cleanChart) throw new Error('請提供有效數字病歷號');
+  const qs = new URLSearchParams({ chart: cleanChart });
   if (opts?.vsn) qs.set('vsn', opts.vsn);
   if (opts?.idNo) qs.set('id_no', opts.idNo);
   if (opts?.division) qs.set('div', opts.division);
@@ -301,14 +407,20 @@ export function formatDetailSummary(detail: HisPatientDetail): string {
   if (detail.medications.length > 0) {
     const meds = detail.medications
       .slice(0, 12)
-      .map(m => `- ${m.name}${m.dosage ? ` ${m.dosage}` : ''}${m.frequency ? ` ${m.frequency}` : ''}${m.route ? ` (${m.route})` : ''}`);
+      .map(m => {
+        const dose = m.dose || m.dosage || '';
+        return `- ${m.name}${dose ? ` ${dose}` : ''}${m.frequency ? ` ${m.frequency}` : ''}${m.route ? ` (${m.route})` : ''}`;
+      });
     sections.push(`【現行用藥】\n${meds.join('\n')}`);
   }
   const abnormalLabs = detail.labTests.filter(l => l.isAbnormal);
   if (abnormalLabs.length > 0) {
     const labs = abnormalLabs
       .slice(0, 15)
-      .map(l => `- ${l.orderedDate} ${l.name}: ${l.value ?? ''}${l.unit ? ` ${l.unit}` : ''}${l.flag ? ` (${l.flag})` : ''}`);
+      .map(l => {
+        const dir = l.abnormalDir || l.flag || '';
+        return `- ${l.orderedDate} ${l.name}: ${l.value ?? ''}${l.unit ? ` ${l.unit}` : ''}${dir ? ` (${dir})` : ''}`;
+      });
     sections.push(`【異常檢驗】\n${labs.join('\n')}`);
   }
   if (detail.examinations.length > 0) {
