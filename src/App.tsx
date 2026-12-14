@@ -245,6 +245,7 @@ export default function App() {
 
   // --- Inline Patient Form Fields ---
   const [pBed, setPBed] = useState('');
+  const [pMrn, setPMrn] = useState('');
   const [pDiagnosis, setPDiagnosis] = useState('');
   const [pNote, setPNote] = useState('');
   const [pError, setPError] = useState('');
@@ -688,10 +689,11 @@ export default function App() {
   };
 
   // 編輯視窗按「收藏」：帶入目前的欄位；床號框裡打的是病歷號（7 碼以上數字）就直接當病歷號
-  const openFavPrompt = (bed: string, diagnosis: string, note: string) => {
+  const openFavPrompt = (bed: string, diagnosis: string, note: string, mrn = '') => {
     const b = bed.trim();
+    const m = mrn.trim();
     const isMrn = /^\d{7,}$/.test(b);
-    setFavPrompt({ mrn: isMrn ? b : '', bed: isMrn ? '' : b, diagnosis: diagnosis === '無' ? '' : diagnosis.trim(), note: note.trim() });
+    setFavPrompt({ mrn: m || (isMrn ? b : ''), bed: isMrn ? '' : b, diagnosis: diagnosis === '無' ? '' : diagnosis.trim(), note: note.trim() });
   };
 
   // 3. Index bed→(name, diagnosis) mapping for autofill suggestions (no cross-shift patient data)
@@ -842,11 +844,13 @@ export default function App() {
     opts?: { updateBed?: boolean; diagnosisOverride?: string }
   ) => {
     const cleanBed = (pt.bedNumber || '').trim().toUpperCase();
+    const cleanMrn = (pt.chartNumber || '').trim();
     const cleanName = (pt.name || '').trim();
     const cleanDx = (opts?.diagnosisOverride ?? pt.fallbackDiagnosis ?? '').trim();
 
     if (target === 'patient') {
       if (opts?.updateBed && cleanBed) setPBed(cleanBed);
+      if (cleanMrn) setPMrn(cleanMrn);
       if (cleanDx) setPDiagnosis(cleanDx);
     } else if (target === 'order') {
       if (opts?.updateBed && cleanBed) setOBed(cleanBed);
@@ -1072,6 +1076,7 @@ export default function App() {
       // Edit Mode
       updatePatient(editingPatientId, {
         bed: pBed.trim().toUpperCase(),
+        mrn: pMrn.trim() || undefined,
         name: '',
         diagnosis: pDiagnosis.trim(),
         note: pNote.trim()
@@ -1082,6 +1087,7 @@ export default function App() {
       const newP: NewPatient = {
         id: `new-${Date.now()}`,
         bed: pBed.trim().toUpperCase(),
+        mrn: pMrn.trim() || undefined,
         name: '',
         diagnosis: pDiagnosis.trim(),
         note: pNote.trim(),
@@ -1095,6 +1101,7 @@ export default function App() {
     
     // Reset fields
     setPBed('');
+    setPMrn('');
     setPDiagnosis('');
     setPNote('');
     setPError('');
@@ -1203,20 +1210,24 @@ export default function App() {
     setShowAddHandover(false);
   };
 
-  const closePatientModal = () => { setShowAddPatient(false); setEditingPatientId(null); setPBed(''); setPDiagnosis(''); setPNote(''); setPError(''); setHisBedHint(null); };
+  const closePatientModal = () => { setShowAddPatient(false); setEditingPatientId(null); setPBed(''); setPMrn(''); setPDiagnosis(''); setPNote(''); setPError(''); setHisBedHint(null); };
 
-  // Duplicate-bed guard: a bed already in the handover list can't be imported again
-  const bedInHandover = (bed: string) =>
-    !!bed.trim() && handoverPatients.some(h => h.bed.trim().toUpperCase() === bed.trim().toUpperCase());
+  // Duplicate-bed guard: match by MRN first when available, fallback to bed
+  const bedInHandover = (bed: string, mrn = '') => {
+    const cleanMrn = mrn.trim();
+    if (cleanMrn && handoverPatients.some(h => (h.mrn || '').trim() === cleanMrn)) return true;
+    return !!bed.trim() && handoverPatients.some(h => h.bed.trim().toUpperCase() === bed.trim().toUpperCase());
+  };
 
   const importPatientToHandover = () => {
     if (!pBed.trim()) {
       setPError('請輸入床號！');
       return;
     }
-    if (bedInHandover(pBed)) return;
+    if (bedInHandover(pBed, pMrn)) return;
     addHandover({
       id: `handover-${Date.now()}`,
+      mrn: pMrn.trim() || undefined,
       bed: pBed.trim().toUpperCase(),
       name: '',
       diagnosis: pDiagnosis.trim(),
@@ -2171,21 +2182,21 @@ export default function App() {
                 <div className="w-full max-w-2xl bg-gradient-to-b from-indigo-50 to-white dark:to-slate-100 rounded-2xl shadow-2xl border border-indigo-150 dark:border-slate-200/40 flex flex-col max-h-[90vh] animate-scale-up duration-200">
                   <form onSubmit={handleAddPatientSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                     <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-indigo-100/50 shrink-0">
-                      <FavoriteButton onClick={() => openFavPrompt(pBed, pDiagnosis, pNote)} justSaved={favJustSaved} />
+                      <FavoriteButton onClick={() => openFavPrompt(pBed, pDiagnosis, pNote, pMrn)} justSaved={favJustSaved} />
                       <button
                         type="button"
                         id="btn-import-patient-to-handover"
                         onClick={importPatientToHandover}
-                        disabled={bedInHandover(pBed)}
+                        disabled={bedInHandover(pBed, pMrn)}
                         className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-all active:scale-95 shrink-0 mr-auto ${
-                          bedInHandover(pBed)
+                          bedInHandover(pBed, pMrn)
                             ? 'bg-rose-100 text-rose-400 cursor-default'
                             : 'bg-rose-500 hover:bg-rose-600 text-white cursor-pointer'
                         }`}
-                        title={bedInHandover(pBed) ? '此床號已在交班清單' : '匯入到交班清單'}
+                        title={bedInHandover(pBed, pMrn) ? '此病患已在交班清單' : '匯入到交班清單'}
                       >
-                        {bedInHandover(pBed) ? <Check size={11} className="stroke-[3]" /> : <Plus size={11} className="stroke-[3]" />}
-                        <span>{bedInHandover(pBed) ? '已在交班' : '交班'}</span>
+                        {bedInHandover(pBed, pMrn) ? <Check size={11} className="stroke-[3]" /> : <Plus size={11} className="stroke-[3]" />}
+                        <span>{bedInHandover(pBed, pMrn) ? '已在交班' : '交班'}</span>
                       </button>
                       <button type="submit" className="w-8 h-8 rounded-full flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer" title="確認">
                         <Check size={15} className="stroke-[3]" />
@@ -2193,8 +2204,8 @@ export default function App() {
                       <button type="button" onClick={closePatientModal} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer text-lg font-bold" title="關閉">✕</button>
                     </div>
                     <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
-                      {/* Main elements fields: Bed and Diagnosis on the same row */}
-                      <div className="flex items-center gap-3 w-full">
+                      {/* Main elements fields: Bed, optional compact MRN, and Diagnosis on the same row */}
+                      <div className="flex items-center gap-2 w-full">
                         <div className="flex-1 max-w-[80px] flex items-center bg-indigo-50/50 px-2.5 py-1.5 rounded-xl border border-indigo-150">
                           <input
                             ref={pBedRef}
@@ -2217,6 +2228,21 @@ export default function App() {
                             title="床號 (必填)"
                           />
                         </div>
+
+                        {(hisEnabled || pMrn) && (
+                          <div className="w-[80px] shrink-0 flex items-center bg-slate-50/80 px-2 py-1.5 rounded-xl border border-slate-200/80">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={pMrn}
+                              onChange={(e) => setPMrn(e.target.value.replace(/[^\d]/g, ''))}
+                              placeholder="病歷號"
+                              className="w-full text-center font-mono text-[11px] bg-transparent text-slate-500 focus:outline-hidden"
+                              autoComplete="off"
+                              title="病歷號（用來追蹤換床，避免床號變動出錯）"
+                            />
+                          </div>
+                        )}
 
                         <div className="flex-2 flex-grow flex items-center bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
                           <input
@@ -2340,6 +2366,7 @@ export default function App() {
                           editFocusFieldRef.current = null;
                           setEditingPatientId(p.id);
                           setPBed(p.bed);
+                          setPMrn(p.mrn || '');
                           setPDiagnosis(p.diagnosis);
                           setPNote(p.note || '');
                           setShowAddPatient(true);
@@ -2365,6 +2392,7 @@ export default function App() {
                                 editFocusFieldRef.current = 'bed';
                                 setEditingPatientId(p.id);
                                 setPBed(p.bed);
+                                setPMrn(p.mrn || '');
                                 setPDiagnosis(p.diagnosis);
                                 setPNote(p.note || '');
                                 setShowAddPatient(true);
@@ -2375,12 +2403,18 @@ export default function App() {
                                 {renderBed(p.bed)}
                               </span>
                             </div>
+                            {p.mrn && (
+                              <span className="font-mono text-[0.65rem] text-slate-400 shrink-0 tabular-nums leading-none">
+                                {p.mrn}
+                              </span>
+                            )}
                             <span
                               onClick={(e) => {
                                 e.stopPropagation();
                                 editFocusFieldRef.current = 'diagnosis';
                                 setEditingPatientId(p.id);
                                 setPBed(p.bed);
+                                setPMrn(p.mrn || '');
                                 setPDiagnosis(p.diagnosis);
                                 setPNote(p.note || '');
                                 setShowAddPatient(true);
@@ -2548,6 +2582,7 @@ export default function App() {
                         editFocusFieldRef.current = null;
                         setEditingPatientId(p.id);
                         setPBed(p.bed);
+                        setPMrn(p.mrn || '');
                         setPDiagnosis(p.diagnosis);
                         setPNote(p.note || '');
                         setShowAddPatient(true);
@@ -2567,6 +2602,7 @@ export default function App() {
                               editFocusFieldRef.current = 'bed';
                               setEditingPatientId(p.id);
                               setPBed(p.bed);
+                              setPMrn(p.mrn || '');
                               setPDiagnosis(p.diagnosis);
                               setPNote(p.note || '');
                               setShowAddPatient(true);
@@ -2575,6 +2611,11 @@ export default function App() {
                           >
                             {renderBed(p.bed)}
                           </span>
+                          {p.mrn && (
+                            <span className="font-mono text-[0.65rem] text-slate-400 shrink-0 tabular-nums">
+                              {p.mrn}
+                            </span>
+                          )}
                         </div>
 
                         {/* Complete Status micro dot */}
@@ -2603,6 +2644,7 @@ export default function App() {
                             editFocusFieldRef.current = 'diagnosis';
                             setEditingPatientId(p.id);
                             setPBed(p.bed);
+                            setPMrn(p.mrn || '');
                             setPDiagnosis(p.diagnosis);
                             setPNote(p.note || '');
                             setShowAddPatient(true);
@@ -3646,8 +3688,28 @@ export default function App() {
       {showHisInpatientImport && (
         <HisInpatientImportModal
           isDarkMode={isDarkMode}
-          existingBeds={newPatients.map(p => p.bed)}
-          onImport={added => setNewPatients(prev => [...added, ...prev])}
+          existingPatients={newPatients}
+          onImport={(added, bedUpdates) => {
+            if (bedUpdates.length > 0) {
+              const byId = new Map(bedUpdates.map(u => [u.id, u]));
+              const bedByMrn = new Map(bedUpdates.filter(u => u.mrn && u.bed).map(u => [u.mrn, u.bed]));
+              setNewPatients(prev => [
+                ...added,
+                ...prev.map(p => {
+                  const u = byId.get(p.id);
+                  if (!u) return p;
+                  const nextDx = (!p.diagnosis?.trim() || p.diagnosis === '待確認') && u.diagnosis ? u.diagnosis : p.diagnosis;
+                  return { ...p, mrn: u.mrn || p.mrn, bed: u.bed || p.bed, diagnosis: nextDx };
+                }),
+              ]);
+              if (bedByMrn.size > 0) {
+                setGeneralOrders(prev => prev.map(o => (o.mrn && bedByMrn.has(o.mrn) ? { ...o, bed: bedByMrn.get(o.mrn)! } : o)));
+                setHandoverPatients(prev => prev.map(h => (h.mrn && bedByMrn.has(h.mrn) ? { ...h, bed: bedByMrn.get(h.mrn)! } : h)));
+              }
+            } else if (added.length > 0) {
+              setNewPatients(prev => [...added, ...prev]);
+            }
+          }}
           onClose={() => {
             setShowHisInpatientImport(false);
             setHisInpatients(getCachedHisInpatients());

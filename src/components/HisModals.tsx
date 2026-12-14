@@ -596,15 +596,29 @@ export function HisOrImportModal({
 }
 
 // ==================== 3. 院內住院病患匯入（NewPatientTab P2） ====================
+export interface HisBedUpdate {
+  id: string;
+  mrn: string;
+  bed: string;
+  diagnosis?: string;
+}
+
+function getExistingPatientMrn(p: NewPatient): string {
+  const direct = (p.mrn || '').trim();
+  if (direct) return direct;
+  const m = (p.note || '').match(/病歷號[：:]\s*(\d+)/);
+  return m ? m[1] : '';
+}
+
 export function HisInpatientImportModal({
   isDarkMode,
-  existingBeds,
+  existingPatients,
   onImport,
   onClose,
 }: {
   isDarkMode: boolean;
-  existingBeds: string[];
-  onImport: (items: NewPatient[]) => void;
+  existingPatients: NewPatient[];
+  onImport: (items: NewPatient[], bedUpdates: HisBedUpdate[]) => void;
   onClose: () => void;
 }) {
   const [cfg, setCfg] = useState<HisConfig>(() => loadHisConfig());
@@ -620,7 +634,27 @@ export function HisInpatientImportModal({
   const [error, setError] = useState('');
 
   const todayIso = fmtIsoDate(new Date());
-  const existingBedSet = new Set(existingBeds.map(b => b.trim().toUpperCase()));
+  const existingByMrn = new Map<string, NewPatient>();
+  const existingNoMrnByBed = new Map<string, NewPatient>();
+  existingPatients.forEach(p => {
+    const mrn = getExistingPatientMrn(p);
+    if (mrn) existingByMrn.set(mrn, p);
+    else if (p.bed?.trim()) existingNoMrnByBed.set(p.bed.trim().toUpperCase(), p);
+  });
+
+  const findMatch = (hp: HisInpatient): { match?: NewPatient; bedChanged: boolean } => {
+    const mrn = (hp.chartNumber || '').trim();
+    const newBed = (hp.bedNumber || '').trim().toUpperCase();
+    if (mrn && existingByMrn.has(mrn)) {
+      const m = existingByMrn.get(mrn)!;
+      const oldBed = (m.bed || '').trim().toUpperCase();
+      return { match: m, bedChanged: !!newBed && oldBed !== newBed };
+    }
+    if (newBed && existingNoMrnByBed.has(newBed)) {
+      return { match: existingNoMrnByBed.get(newBed)!, bedChanged: false };
+    }
+    return { bedChanged: false };
+  };
 
   const loadPatients = async (targetCfg = cfg, targetDiv = division, targetDr = doctorCode) => {
     setLoading(true);
@@ -631,8 +665,8 @@ export function HisInpatientImportModal({
       const autoPick = new Set<string>();
       list.forEach(p => {
         const isToday = p.admissionDate === todayIso;
-        const bedExists = existingBedSet.has((p.bedNumber || '').trim().toUpperCase());
-        if (isToday && !bedExists) autoPick.add(p.chartNumber);
+        const { match, bedChanged } = findMatch(p);
+        if (bedChanged || (isToday && !match)) autoPick.add(p.chartNumber);
       });
       setSelected(autoPick);
     } catch (e: any) {
@@ -663,18 +697,36 @@ export function HisInpatientImportModal({
     const picked = visible.filter(p => selected.has(p.chartNumber));
     if (!picked.length) return;
     const now = Date.now();
-    const created: NewPatient[] = picked.map((p, idx) => ({
-      id: `p-his-${now}-${idx}`,
-      bed: (p.bedNumber || '').trim(),
-      name: (p.name || '').trim(),
-      diagnosis: (p.fallbackDiagnosis || '').trim() || '待確認',
-      note: `病歷號：${p.chartNumber}${p.doctorName ? ` / VS ${p.doctorName}` : ''}${p.admissionDate ? ` / 入院 ${p.admissionDate}` : ''}`,
-      orderDone: false,
-      visited: false,
-      chartDone: false,
-      createdAt: new Date(now + idx).toISOString(),
-    }));
-    onImport(created);
+    const created: NewPatient[] = [];
+    const bedUpdates: HisBedUpdate[] = [];
+    picked.forEach((p, idx) => {
+      const mrn = (p.chartNumber || '').trim();
+      const bed = (p.bedNumber || '').trim().toUpperCase();
+      const dx = (p.fallbackDiagnosis || '').trim();
+      const { match } = findMatch(p);
+      if (match) {
+        bedUpdates.push({
+          id: match.id,
+          mrn,
+          bed: bed || match.bed,
+          diagnosis: dx || undefined,
+        });
+      } else {
+        created.push({
+          id: `p-his-${now}-${idx}`,
+          mrn,
+          bed,
+          name: (p.name || '').trim(),
+          diagnosis: dx || '待確認',
+          note: p.doctorName ? `VS ${p.doctorName}` : '',
+          orderDone: false,
+          visited: false,
+          chartDone: false,
+          createdAt: new Date(now + idx).toISOString(),
+        });
+      }
+    });
+    onImport(created, bedUpdates);
     onClose();
   };
 
@@ -793,7 +845,7 @@ export function HisInpatientImportModal({
             <div className="space-y-1.5 max-h-[48vh] overflow-y-auto pr-1">
               {visible.map(p => {
                 const checked = selected.has(p.chartNumber);
-                const exists = existingBedSet.has((p.bedNumber || '').trim().toUpperCase());
+                const { match, bedChanged } = findMatch(p);
                 return (
                   <label
                     key={p.chartNumber}
@@ -816,9 +868,13 @@ export function HisInpatientImportModal({
                         <span className="font-mono text-[0.715rem] opacity-60">{p.chartNumber}</span>
                         {p.doctorName && <span className="text-[0.715rem] opacity-70">VS {p.doctorName}</span>}
                         <span className="ml-auto font-mono text-[0.715rem] opacity-50">{p.admissionDate}</span>
-                        {exists && (
+                        {bedChanged && match ? (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[0.68rem] font-bold">
+                            換床 {match.bed} → {p.bedNumber}
+                          </span>
+                        ) : match ? (
                           <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[0.68rem] font-bold">本班已有</span>
-                        )}
+                        ) : null}
                       </div>
                       {p.fallbackDiagnosis && <p className="opacity-80">{p.fallbackDiagnosis}</p>}
                     </div>
@@ -843,7 +899,7 @@ export function HisInpatientImportModal({
               className="flex items-center gap-1 px-4 h-9 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
             >
               <Check size={14} className="stroke-[3]" />
-              匯入新病人 ({visible.filter(p => selected.has(p.chartNumber)).length})
+              帶入 / 更新 ({visible.filter(p => selected.has(p.chartNumber)).length})
             </button>
           </div>
         </div>

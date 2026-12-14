@@ -5,6 +5,7 @@
 
 export interface NewPatient {
   id: string;
+  mrn?: string; // 病歷號（供院內同步與換床追蹤，避免床號變動出錯）
   bed: string;
   name: string;
   diagnosis: string;
@@ -17,6 +18,7 @@ export interface NewPatient {
 
 export interface GeneralOrder {
   id: string;
+  mrn?: string;
   bed: string;
   name: string;
   diagnosis: string;
@@ -29,6 +31,7 @@ export interface GeneralOrder {
 
 export interface HandoverPatient {
   id: string;
+  mrn?: string;
   bed: string;
   name: string;
   diagnosis: string;
