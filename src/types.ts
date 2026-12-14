@@ -21,6 +21,8 @@ export interface NewPatient {
 export interface GeneralOrder {
   id: string;
   mrn?: string;
+  vs?: string;
+  problems?: string[];
   bed: string;
   name: string;
   diagnosis: string;
@@ -34,6 +36,8 @@ export interface GeneralOrder {
 export interface HandoverPatient {
   id: string;
   mrn?: string;
+  vs?: string;
+  problems?: string[];
   bed: string;
   name: string;
   diagnosis: string;

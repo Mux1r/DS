@@ -145,7 +145,10 @@ export default function App() {
   const [showQuickPhoneAdd, setShowQuickPhoneAdd] = useState(false);
   const [qpBed, setQpBed] = useState('');
   const [qpName, setQpName] = useState('');
+  const [qpMrn, setQpMrn] = useState('');
+  const [qpVs, setQpVs] = useState('');
   const [qpDiagnosis, setQpDiagnosis] = useState('');
+  const [qpProblems, setQpProblems] = useState<string[]>([]);
   const [qpContent, setQpContent] = useState('');
   const [qpPriority, setQpPriority] = useState<GeneralOrder['priority']>('normal');
   const [qpError, setQpError] = useState('');
@@ -334,7 +337,7 @@ export default function App() {
   const [pProblems, setPProblems] = useState<string[]>([]);
   const [pNote, setPNote] = useState('');
   const [pError, setPError] = useState('');
-  const [showPatientDetailModal, setShowPatientDetailModal] = useState(false);
+  const [detailModalTarget, setDetailModalTarget] = useState<'patient' | 'order' | 'handover' | 'qp' | null>(null);
   const [copiedDetailKey, setCopiedDetailKey] = useState<string | null>(null);
 
   const copyDetailText = (key: string, text: string) => {
@@ -351,7 +354,10 @@ export default function App() {
   // --- Inline Order Form Fields ---
   const [oBed, setOBed] = useState('');
   const [oName, setOName] = useState('');
+  const [oMrn, setOMrn] = useState('');
+  const [oVs, setOVs] = useState('');
   const [oDiagnosis, setODiagnosis] = useState('');
+  const [oProblems, setOProblems] = useState<string[]>([]);
   const [oTask, setOTask] = useState('');
   const [oNote, setONote] = useState('');
   const [oPriority, setOPriority] = useState<GeneralOrder['priority']>('normal');
@@ -360,7 +366,10 @@ export default function App() {
   // --- Inline Handover Form Fields ---
   const [hBed, setHBed] = useState('');
   const [hName, setHName] = useState('');
+  const [hMrn, setHMrn] = useState('');
+  const [hVs, setHVs] = useState('');
   const [hDiagnosis, setHDiagnosis] = useState('');
+  const [hProblems, setHProblems] = useState<string[]>([]);
   const [hNote, setHNote] = useState('');
   const [hStatus, setHStatus] = useState<HandoverPatient['status']>('unstable');
   const [hConsult, setHConsult] = useState(false);
@@ -971,15 +980,24 @@ export default function App() {
     } else if (target === 'order') {
       if (opts?.updateBed && cleanBed) setOBed(cleanBed);
       if (cleanName) setOName(cleanName);
+      if (cleanMrn) setOMrn(cleanMrn);
+      if (cleanVs) setOVs(cleanVs);
       if (primaryDx) setODiagnosis(primaryDx);
+      if (problemList.length > 0) setOProblems(problemList);
     } else if (target === 'handover') {
       if (opts?.updateBed && cleanBed) setHBed(cleanBed);
       if (cleanName) setHName(cleanName);
+      if (cleanMrn) setHMrn(cleanMrn);
+      if (cleanVs) setHVs(cleanVs);
       if (primaryDx) setHDiagnosis(primaryDx);
+      if (problemList.length > 0) setHProblems(problemList);
     } else if (target === 'qp') {
       if (opts?.updateBed && cleanBed) setQpBed(cleanBed);
       if (cleanName) setQpName(cleanName);
+      if (cleanMrn) setQpMrn(cleanMrn);
+      if (cleanVs) setQpVs(cleanVs);
       if (primaryDx) setQpDiagnosis(primaryDx);
+      if (problemList.length > 0) setQpProblems(problemList);
     }
   };
 
@@ -1053,6 +1071,9 @@ export default function App() {
     const newP: NewPatient = {
       id: `new-${Date.now()}`,
       bed: qpBed.trim().toUpperCase(),
+      mrn: qpMrn.trim() || undefined,
+      vs: qpVs.trim() || undefined,
+      problems: qpProblems.length > 0 ? qpProblems : undefined,
       name: qpName.trim(),
       diagnosis: qpDiagnosis.trim(),
       note: qpContent.trim(),
@@ -1075,6 +1096,9 @@ export default function App() {
     const newO: GeneralOrder = {
       id: `order-${Date.now()}`,
       bed: qpBed.trim().toUpperCase(),
+      mrn: qpMrn.trim() || undefined,
+      vs: qpVs.trim() || undefined,
+      problems: qpProblems.length > 0 ? qpProblems : undefined,
       name: qpName.trim(),
       diagnosis: qpDiagnosis.trim(),
       orderTask: qpContent.trim(),
@@ -1098,6 +1122,9 @@ export default function App() {
     const newH: HandoverPatient = {
       id: `handover-${Date.now()}`,
       bed: qpBed.trim().toUpperCase(),
+      mrn: qpMrn.trim() || undefined,
+      vs: qpVs.trim() || undefined,
+      problems: qpProblems.length > 0 ? qpProblems : undefined,
       name: qpName.trim(),
       diagnosis: qpDiagnosis.trim(),
       note: qpContent.trim(),
@@ -1116,11 +1143,15 @@ export default function App() {
   const clearQp = () => {
     setQpBed('');
     setQpName('');
+    setQpMrn('');
+    setQpVs('');
     setQpDiagnosis('');
+    setQpProblems([]);
     setQpContent('');
     setQpPriority('normal');
     setQpError('');
     setHisBedHint(null);
+    setDetailModalTarget(null);
   };
 
   // --- Handlers for high-level operations ---
@@ -1179,7 +1210,7 @@ export default function App() {
     setPProblems([]);
     setPNote('');
     setPError('');
-    setShowPatientDetailModal(false);
+    setDetailModalTarget(null);
     setShowAddPatient(false);
   };
 
@@ -1200,6 +1231,9 @@ export default function App() {
       // Edit Mode
       updateOrder(editingOrderId, {
         bed: oBed.trim().toUpperCase(),
+        mrn: oMrn.trim() || undefined,
+        vs: oVs.trim() || undefined,
+        problems: oProblems.length > 0 ? oProblems : undefined,
         name: orderName,
         orderTask: oTask.trim(),
         diagnosis: oDiagnosis.trim(),
@@ -1212,6 +1246,9 @@ export default function App() {
       const newO: GeneralOrder = {
         id: `order-${Date.now()}`,
         bed: oBed.trim().toUpperCase(),
+        mrn: oMrn.trim() || undefined,
+        vs: oVs.trim() || undefined,
+        problems: oProblems.length > 0 ? oProblems : undefined,
         name: orderName,
         diagnosis: oDiagnosis.trim(),
         orderTask: oTask.trim(),
@@ -1226,12 +1263,16 @@ export default function App() {
     // Reset fields
     setOBed('');
     setOName('');
+    setOMrn('');
+    setOVs('');
     setODiagnosis('');
+    setOProblems([]);
     setOTask('');
     setONote('');
     setOPriority('normal');
     setOError('');
     setHisBedHint(null);
+    setDetailModalTarget(null);
     setShowAddOrder(false);
   };
 
@@ -1248,6 +1289,9 @@ export default function App() {
       // Edit Mode
       updateHandover(editingHandoverId, {
         bed: hBed.trim().toUpperCase(),
+        mrn: hMrn.trim() || undefined,
+        vs: hVs.trim() || undefined,
+        problems: hProblems.length > 0 ? hProblems : undefined,
         name: handoverName,
         diagnosis: hDiagnosis.trim(),
         attentionPoints: '', // 內容欄已取消，舊內容開編輯時已併進備註
@@ -1261,6 +1305,9 @@ export default function App() {
       const newH: HandoverPatient = {
         id: `handover-${Date.now()}`,
         bed: hBed.trim().toUpperCase(),
+        mrn: hMrn.trim() || undefined,
+        vs: hVs.trim() || undefined,
+        problems: hProblems.length > 0 ? hProblems : undefined,
         name: handoverName,
         diagnosis: hDiagnosis.trim(),
         note: hNote.trim(),
@@ -1276,16 +1323,20 @@ export default function App() {
     // Reset fields
     setHBed('');
     setHName('');
+    setHMrn('');
+    setHVs('');
     setHDiagnosis('');
+    setHProblems([]);
     setHNote('');
     setHStatus('unstable');
     setHConsult(false);
     setHError('');
     setHisBedHint(null);
+    setDetailModalTarget(null);
     setShowAddHandover(false);
   };
 
-  const closePatientModal = () => { setShowAddPatient(false); setShowPatientDetailModal(false); setEditingPatientId(null); setPBed(''); setPName(''); setPMrn(''); setPVs(''); setPDiagnosis(''); setPProblems([]); setPNote(''); setPError(''); setHisBedHint(null); };
+  const closePatientModal = () => { setShowAddPatient(false); setDetailModalTarget(null); setEditingPatientId(null); setPBed(''); setPName(''); setPMrn(''); setPVs(''); setPDiagnosis(''); setPProblems([]); setPNote(''); setPError(''); setHisBedHint(null); };
 
   // Duplicate-bed guard: match by MRN first when available, fallback to bed
   const bedInHandover = (bed: string, mrn = '') => {
@@ -1365,35 +1416,14 @@ export default function App() {
 
   const renderHisBedAssist = (
     bedVal: string,
-    nameVal: string,
-    onNameChange: (v: string) => void,
+    _nameVal: string,
+    _onNameChange: (v: string) => void,
     target: 'patient' | 'order' | 'handover' | 'qp'
   ) => {
     const suggestions = filterHisInpatientsByBedPrefix(hisInpatients, bedVal, 5);
-    const showNameField = target !== 'patient' && !!nameVal;
-    if (!showNameField && !hisBedHint && suggestions.length === 0) return null;
+    if (!hisBedHint && suggestions.length === 0) return null;
     return (
       <div className="flex flex-col gap-1.5 -mt-2">
-        {showNameField && (
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-[0.715rem] text-slate-400 font-semibold shrink-0">姓名</span>
-            <input
-              type="text"
-              value={nameVal}
-              onChange={e => onNameChange(e.target.value)}
-              placeholder="病人姓名"
-              className="w-28 px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-hidden"
-            />
-            <button
-              type="button"
-              onClick={() => onNameChange('')}
-              title="清除姓名"
-              className="p-0.5 rounded text-slate-400 hover:text-slate-600 cursor-pointer"
-            >
-              <X size={12} />
-            </button>
-          </div>
-        )}
         {suggestions.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {suggestions.map(pt => (
@@ -1984,9 +2014,9 @@ export default function App() {
 
               {/* Form Content Area */}
               <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
-                {/* Row 1: Bed Input, Diagnosis Input in the same line */}
-                <div className="flex items-center gap-2 sm:gap-3 w-full">
-                  <div className="flex-1 max-w-[120px] flex items-center bg-emerald-50/50 px-2.5 py-1.5 rounded-xl border border-emerald-150">
+                {/* Row 1: compact Bed, Diagnosis, and Detail popup button */}
+                <div className="flex items-center gap-1.5 w-full">
+                  <div className="w-[62px] shrink-0 flex items-center bg-emerald-50/50 px-1.5 py-1.5 rounded-xl border border-emerald-150">
                     <input
                       ref={qpBedRef}
                       required
@@ -2003,13 +2033,13 @@ export default function App() {
                       }}
                       onKeyDown={(e) => handleKeyJump(e, qpDiagnosisRef)}
                       onCompositionEnd={(e) => { const val = formatBedInput(e.currentTarget.value); setQpBed(val); checkAndAutofillQpBed(val); }}
-                      placeholder="床號 *"
+                      placeholder="床號*"
                       className="w-full text-center font-mono text-sm font-bold bg-transparent text-emerald-850 focus:outline-hidden"
                       title="床號 (必填)"
                     />
                   </div>
 
-                  <div className="flex-2 flex-grow flex items-center bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                  <div className="flex-1 min-w-0 flex items-center bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
                     <input
                       ref={qpDiagnosisRef}
                       type="text"
@@ -2022,6 +2052,20 @@ export default function App() {
                       title="主要診斷/病因"
                     />
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setDetailModalTarget('qp')}
+                    title="病患詳細資料（姓名、病歷號、VS、完整問題清單，按一下可複製）"
+                    className="relative w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 border border-slate-200 transition-colors cursor-pointer"
+                  >
+                    <Info size={14} />
+                    {(qpProblems.length > 1 || qpMrn || qpName || qpVs) && (
+                      <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">
+                        {qpProblems.length > 1 ? qpProblems.length : '•'}
+                      </span>
+                    )}
+                  </button>
                 </div>
                 {hisEnabled && renderHisBedAssist(qpBed, qpName, setQpName, 'qp')}
 
@@ -2251,7 +2295,7 @@ export default function App() {
                       <button type="button" onClick={closePatientModal} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer text-lg font-bold" title="關閉">✕</button>
                     </div>
                     <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
-                      {/* Main elements fields: compact Bed, VS, Diagnosis, and Detail popup button */}
+                      {/* Main elements fields: compact Bed, Diagnosis, and Detail popup button (no inline VS/MRN) */}
                       <div className="flex items-center gap-1.5 w-full">
                         <div className="w-[62px] shrink-0 flex items-center bg-indigo-50/50 px-1.5 py-1.5 rounded-xl border border-indigo-150">
                           <input
@@ -2276,18 +2320,6 @@ export default function App() {
                           />
                         </div>
 
-                        <div className="w-[68px] shrink-0 flex items-center bg-slate-50/80 px-1.5 py-1.5 rounded-xl border border-slate-200/80">
-                          <input
-                            type="text"
-                            value={pVs}
-                            onChange={(e) => setPVs(e.target.value)}
-                            placeholder="VS"
-                            className="w-full text-center text-xs bg-transparent text-slate-700 focus:outline-hidden"
-                            autoComplete="off"
-                            title="主治醫師 (VS)"
-                          />
-                        </div>
-
                         <div className="flex-1 min-w-0 flex items-center bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
                           <input
                             ref={pDiagnosisRef}
@@ -2304,12 +2336,12 @@ export default function App() {
 
                         <button
                           type="button"
-                          onClick={() => setShowPatientDetailModal(true)}
-                          title="病患詳細資料（姓名、病歷號、完整問題清單，按一下可複製）"
+                          onClick={() => setDetailModalTarget('patient')}
+                          title="病患詳細資料（姓名、病歷號、VS、完整問題清單，按一下可複製）"
                           className="relative w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 border border-slate-200 transition-colors cursor-pointer"
                         >
                           <Info size={14} />
-                          {(pProblems.length > 1 || pMrn || pName) && (
+                          {(pProblems.length > 1 || pMrn || pName || pVs) && (
                             <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-indigo-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">
                               {pProblems.length > 1 ? pProblems.length : '•'}
                             </span>
@@ -2377,157 +2409,6 @@ export default function App() {
                     </div>
                   </form>
                 </div>
-
-                {/* Patient Detail Popup (click any field to copy; editable name/MRN for consults; full problem list) */}
-                {showPatientDetailModal && (
-                  <div
-                    onClick={() => setShowPatientDetailModal(false)}
-                    className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
-                  >
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      className="w-full max-w-md bg-white dark:bg-slate-100 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
-                    >
-                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-                        <div className="flex items-center gap-1.5">
-                          <Info size={15} className="text-indigo-500" />
-                          <h4 className="text-sm font-bold text-slate-800">病患詳細資料</h4>
-                          <span className="text-[11px] text-slate-400">（點項目即可複製）</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setShowPatientDetailModal(false)}
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-                        >
-                          <X size={15} />
-                        </button>
-                      </div>
-                      <div className="p-4 space-y-3 text-xs max-h-[70vh] overflow-y-auto">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[11px] text-slate-400 font-semibold">姓名</span>
-                            <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-                              <input
-                                type="text"
-                                value={pName}
-                                onChange={(e) => setPName(e.target.value)}
-                                placeholder="輸入姓名"
-                                className="w-full min-w-0 bg-transparent text-xs font-bold text-slate-800 focus:outline-hidden"
-                              />
-                              {pName.trim() && (
-                                <button
-                                  type="button"
-                                  onClick={() => copyDetailText('name', pName)}
-                                  title="複製姓名"
-                                  className="shrink-0 p-1 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"
-                                >
-                                  {copiedDetailKey === 'name' ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[11px] text-slate-400 font-semibold">病歷號</span>
-                            <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={pMrn}
-                                onChange={(e) => setPMrn(e.target.value.replace(/[^\d]/g, ''))}
-                                placeholder="輸入病歷號"
-                                className="w-full min-w-0 bg-transparent font-mono text-xs font-bold text-slate-800 focus:outline-hidden"
-                              />
-                              {pMrn.trim() && (
-                                <button
-                                  type="button"
-                                  onClick={() => copyDetailText('mrn', pMrn)}
-                                  title="複製病歷號"
-                                  className="shrink-0 p-1 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"
-                                >
-                                  {copiedDetailKey === 'mrn' ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => copyDetailText('bed', pBed)}
-                            disabled={!pBed.trim()}
-                            className="flex items-center justify-between gap-2 bg-slate-50 hover:bg-indigo-50/70 border border-slate-200 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-[10px] text-slate-400 font-semibold">床號</div>
-                              <div className="font-mono font-bold text-indigo-700 truncate">{pBed.trim() || '—'}</div>
-                            </div>
-                            {copiedDetailKey === 'bed' ? <Check size={13} className="text-emerald-600 shrink-0" /> : <Copy size={13} className="text-slate-400 shrink-0" />}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => copyDetailText('vs', pVs)}
-                            disabled={!pVs.trim()}
-                            className="flex items-center justify-between gap-2 bg-slate-50 hover:bg-indigo-50/70 border border-slate-200 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-[10px] text-slate-400 font-semibold">VS</div>
-                              <div className="font-bold text-slate-800 truncate">{pVs.trim() || '—'}</div>
-                            </div>
-                            {copiedDetailKey === 'vs' ? <Check size={13} className="text-emerald-600 shrink-0" /> : <Copy size={13} className="text-slate-400 shrink-0" />}
-                          </button>
-                        </div>
-
-                        {(() => {
-                          const allProblems = pProblems.length > 0 ? pProblems : splitDiagnosisProblems(pDiagnosis);
-                          return (
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[11px] text-slate-400 font-semibold">
-                                  問題清單 / 診斷 ({allProblems.length})
-                                </span>
-                                {allProblems.length > 1 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => copyDetailText('all-problems', allProblems.join('\n'))}
-                                    className="flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 cursor-pointer"
-                                  >
-                                    {copiedDetailKey === 'all-problems' ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
-                                    <span>{copiedDetailKey === 'all-problems' ? '已複製全部' : '複製全部'}</span>
-                                  </button>
-                                )}
-                              </div>
-                              {allProblems.length === 0 ? (
-                                <p className="text-slate-400 italic py-2">尚無診斷資料</p>
-                              ) : (
-                                <div className="space-y-1">
-                                  {allProblems.map((prob, idx) => (
-                                    <button
-                                      key={idx}
-                                      type="button"
-                                      onClick={() => copyDetailText(`prob-${idx}`, prob)}
-                                      className="w-full flex items-start justify-between gap-2 bg-slate-50 hover:bg-indigo-50/70 border border-slate-200 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer"
-                                    >
-                                      <span className="text-slate-700 leading-snug break-words">
-                                        <span className="font-mono text-[10px] text-slate-400 mr-1.5">{idx + 1}.</span>
-                                        {prob}
-                                      </span>
-                                      {copiedDetailKey === `prob-${idx}` ? (
-                                        <Check size={13} className="text-emerald-600 shrink-0 mt-0.5" />
-                                      ) : (
-                                        <Copy size={13} className="text-slate-400 shrink-0 mt-0.5" />
-                                      )}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
             )}
 
@@ -3030,9 +2911,9 @@ export default function App() {
                       <button type="button" onClick={closeOrderModal} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer text-lg font-bold" title="關閉">✕</button>
                     </div>
                     <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
-                      {/* Bed and Diagnosis in the same row */}
-                      <div className="flex items-center gap-2 sm:gap-3 w-full">
-                        <div className="flex-1 max-w-[88px] flex items-center bg-amber-50/55 px-2.5 py-1.5 rounded-xl border border-amber-150">
+                      {/* compact Bed, Diagnosis, and Detail popup button */}
+                      <div className="flex items-center gap-1.5 w-full">
+                        <div className="w-[62px] shrink-0 flex items-center bg-amber-50/55 px-1.5 py-1.5 rounded-xl border border-amber-150">
                           <input
                             ref={oBedRef}
                             required
@@ -3049,14 +2930,14 @@ export default function App() {
                             }}
                             onKeyDown={(e) => handleKeyJump(e, oDiagnosisRef)}
                             onCompositionEnd={(e) => { const val = formatBedInput(e.currentTarget.value); setOBed(val); checkAndAutofillBed(val, 'order'); }}
-                            placeholder="床號 *"
+                            placeholder="床號*"
                             className="w-full text-center font-mono text-sm font-bold bg-transparent text-amber-850 focus:outline-hidden animate-pulse-once"
                             autoComplete="off"
                             title="床號 (必填)"
                           />
                         </div>
 
-                        <div className="flex-2 flex-grow flex items-center bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                        <div className="flex-1 min-w-0 flex items-center bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
                           <input
                             ref={oDiagnosisRef}
                             type="text"
@@ -3069,6 +2950,20 @@ export default function App() {
                             title="主要診斷"
                           />
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setDetailModalTarget('order')}
+                          title="病患詳細資料（姓名、病歷號、VS、完整問題清單，按一下可複製）"
+                          className="relative w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-500 hover:text-amber-600 border border-slate-200 transition-colors cursor-pointer"
+                        >
+                          <Info size={14} />
+                          {(oProblems.length > 1 || oMrn || oName || oVs) && (
+                            <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">
+                              {oProblems.length > 1 ? oProblems.length : '•'}
+                            </span>
+                          )}
+                        </button>
                       </div>
                       {hisEnabled && renderHisBedAssist(oBed, oName, setOName, 'order')}
 
@@ -3433,9 +3328,9 @@ export default function App() {
                       <button type="button" onClick={closeHandoverModal} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer text-lg font-bold" title="關閉">✕</button>
                     </div>
                     <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
-                      {/* Bed and Diagnosis on the same row */}
-                      <div className="flex items-center gap-2 sm:gap-3 w-full">
-                        <div className="flex-1 max-w-[120px] flex items-center bg-rose-50/50 px-2.5 py-1.5 rounded-xl border border-rose-150">
+                      {/* compact Bed, Diagnosis, and Detail popup button */}
+                      <div className="flex items-center gap-1.5 w-full">
+                        <div className="w-[62px] shrink-0 flex items-center bg-rose-50/50 px-1.5 py-1.5 rounded-xl border border-rose-150">
                           <input
                             ref={hBedRef}
                             required
@@ -3452,14 +3347,14 @@ export default function App() {
                             }}
                             onKeyDown={(e) => handleKeyJump(e, hDiagnosisRef)}
                             onCompositionEnd={(e) => { const val = formatBedInput(e.currentTarget.value); setHBed(val); checkAndAutofillBed(val, 'handover'); }}
-                            placeholder="床號 *"
+                            placeholder="床號*"
                             className="w-full text-center font-mono text-sm font-bold bg-transparent text-rose-850 focus:outline-hidden"
                             autoComplete="off"
                             title="床號 (必填)"
                           />
                         </div>
 
-                        <div className="flex-2 flex-grow flex items-center bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                        <div className="flex-1 min-w-0 flex items-center bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
                           <input
                             ref={hDiagnosisRef}
                             type="text"
@@ -3472,6 +3367,20 @@ export default function App() {
                             title="主要診斷"
                           />
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setDetailModalTarget('handover')}
+                          title="病患詳細資料（姓名、病歷號、VS、完整問題清單，按一下可複製）"
+                          className="relative w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 transition-colors cursor-pointer"
+                        >
+                          <Info size={14} />
+                          {(hProblems.length > 1 || hMrn || hName || hVs) && (
+                            <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">
+                              {hProblems.length > 1 ? hProblems.length : '•'}
+                            </span>
+                          )}
+                        </button>
                       </div>
                       {hisEnabled && renderHisBedAssist(hBed, hName, setHName, 'handover')}
 
@@ -3870,6 +3779,188 @@ export default function App() {
 
         </div>
       </main>
+
+      {/* Shared Patient Detail Popup across NewPatient / Order / Handover / QuickPhone */}
+      {detailModalTarget && (() => {
+        const isP = detailModalTarget === 'patient';
+        const isO = detailModalTarget === 'order';
+        const isH = detailModalTarget === 'handover';
+        const curBed = isP ? pBed : isO ? oBed : isH ? hBed : qpBed;
+        const curName = isP ? pName : isO ? oName : isH ? hName : qpName;
+        const setCurName = isP ? setPName : isO ? setOName : isH ? setHName : setQpName;
+        const curMrn = isP ? pMrn : isO ? oMrn : isH ? hMrn : qpMrn;
+        const setCurMrn = isP ? setPMrn : isO ? setOMrn : isH ? setHMrn : setQpMrn;
+        const curVs = isP ? pVs : isO ? oVs : isH ? hVs : qpVs;
+        const setCurVs = isP ? setPVs : isO ? setOVs : isH ? setHVs : setQpVs;
+        const curDx = isP ? pDiagnosis : isO ? oDiagnosis : isH ? hDiagnosis : qpDiagnosis;
+        const curProblems = isP ? pProblems : isO ? oProblems : isH ? hProblems : qpProblems;
+
+        // Fallback to cached HIS inpatient by bed if opened on an older card without stored mrn/vs/problems
+        const cachedMatch = curBed.trim() ? matchHisInpatientByBed(hisInpatients, curBed.trim()) : undefined;
+        const displayName = curName || cachedMatch?.name || '';
+        const displayMrn = curMrn || cachedMatch?.chartNumber || '';
+        const displayVs = curVs || cachedMatch?.doctorName || '';
+        const allProblems = curProblems.length > 0
+          ? curProblems
+          : cachedMatch?.fallbackDiagnosis
+            ? splitDiagnosisProblems(cachedMatch.fallbackDiagnosis)
+            : splitDiagnosisProblems(curDx);
+
+        return (
+          <div
+            onClick={() => setDetailModalTarget(null)}
+            className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-white dark:bg-slate-100 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+                <div className="flex items-center gap-1.5">
+                  <Info size={15} className="text-indigo-500" />
+                  <h4 className="text-sm font-bold text-slate-800">病患詳細資料</h4>
+                  <span className="text-[11px] text-slate-400">（點項目即可複製）</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailModalTarget(null)}
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <div className="p-4 space-y-3 text-xs max-h-[70vh] overflow-y-auto">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] text-slate-400 font-semibold">姓名</span>
+                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                      <input
+                        type="text"
+                        value={displayName}
+                        onChange={(e) => setCurName(e.target.value)}
+                        placeholder="輸入姓名"
+                        className="w-full min-w-0 bg-transparent text-xs font-bold text-slate-800 focus:outline-hidden"
+                      />
+                      {displayName.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => copyDetailText('name', displayName)}
+                          title="複製姓名"
+                          className="shrink-0 p-1 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"
+                        >
+                          {copiedDetailKey === 'name' ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] text-slate-400 font-semibold">病歷號</span>
+                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={displayMrn}
+                        onChange={(e) => setCurMrn(e.target.value.replace(/[^\d]/g, ''))}
+                        placeholder="輸入病歷號"
+                        className="w-full min-w-0 bg-transparent font-mono text-xs font-bold text-slate-800 focus:outline-hidden"
+                      />
+                      {displayMrn.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => copyDetailText('mrn', displayMrn)}
+                          title="複製病歷號"
+                          className="shrink-0 p-1 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"
+                        >
+                          {copiedDetailKey === 'mrn' ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyDetailText('bed', curBed)}
+                    disabled={!curBed.trim()}
+                    className="flex items-center justify-between gap-2 bg-slate-50 hover:bg-indigo-50/70 border border-slate-200 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[10px] text-slate-400 font-semibold">床號</div>
+                      <div className="font-mono font-bold text-indigo-700 truncate">{curBed.trim() || '—'}</div>
+                    </div>
+                    {copiedDetailKey === 'bed' ? <Check size={13} className="text-emerald-600 shrink-0" /> : <Copy size={13} className="text-slate-400 shrink-0" />}
+                  </button>
+                  <div className="flex flex-col gap-0.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                    <span className="text-[10px] text-slate-400 font-semibold">VS</span>
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={displayVs}
+                        onChange={(e) => setCurVs(e.target.value)}
+                        placeholder="主治醫師"
+                        className="w-full min-w-0 bg-transparent text-xs font-bold text-slate-800 focus:outline-hidden"
+                      />
+                      {displayVs.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => copyDetailText('vs', displayVs)}
+                          title="複製 VS"
+                          className="shrink-0 p-0.5 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"
+                        >
+                          {copiedDetailKey === 'vs' ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-slate-400 font-semibold">
+                      問題清單 / 診斷 ({allProblems.length})
+                    </span>
+                    {allProblems.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => copyDetailText('all-problems', allProblems.join('\n'))}
+                        className="flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                      >
+                        {copiedDetailKey === 'all-problems' ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                        <span>{copiedDetailKey === 'all-problems' ? '已複製全部' : '複製全部'}</span>
+                      </button>
+                    )}
+                  </div>
+                  {allProblems.length === 0 ? (
+                    <p className="text-slate-400 italic py-2">尚無診斷資料</p>
+                  ) : (
+                    <div className="space-y-1">
+                      {allProblems.map((prob, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => copyDetailText(`prob-${idx}`, prob)}
+                          className="w-full flex items-start justify-between gap-2 bg-slate-50 hover:bg-indigo-50/70 border border-slate-200 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer"
+                        >
+                          <span className="text-slate-700 leading-snug break-words">
+                            <span className="font-mono text-[10px] text-slate-400 mr-1.5">{idx + 1}.</span>
+                            {prob}
+                          </span>
+                          {copiedDetailKey === `prob-${idx}` ? (
+                            <Check size={13} className="text-emerald-600 shrink-0 mt-0.5" />
+                          ) : (
+                            <Copy size={13} className="text-slate-400 shrink-0 mt-0.5" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
