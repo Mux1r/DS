@@ -6,6 +6,7 @@
 export interface NewPatient {
   id: string;
   mrn?: string; // 病歷號（供院內同步與換床追蹤，避免床號變動出錯）
+  vs?: string;  // 主治醫師 (VS)
   bed: string;
   name: string;
   diagnosis: string;

@@ -600,6 +600,7 @@ export interface HisBedUpdate {
   id: string;
   mrn: string;
   bed: string;
+  vs?: string;
   diagnosis?: string;
 }
 
@@ -702,6 +703,7 @@ export function HisInpatientImportModal({
     picked.forEach((p, idx) => {
       const mrn = (p.chartNumber || '').trim();
       const bed = (p.bedNumber || '').trim().toUpperCase();
+      const vs = (p.doctorName || '').trim();
       const dx = (p.fallbackDiagnosis || '').trim();
       const { match } = findMatch(p);
       if (match) {
@@ -709,16 +711,18 @@ export function HisInpatientImportModal({
           id: match.id,
           mrn,
           bed: bed || match.bed,
+          vs: vs || undefined,
           diagnosis: dx || undefined,
         });
       } else {
         created.push({
           id: `p-his-${now}-${idx}`,
           mrn,
+          vs: vs || undefined,
           bed,
-          name: (p.name || '').trim(),
+          name: '',
           diagnosis: dx || '待確認',
-          note: p.doctorName ? `VS ${p.doctorName}` : '',
+          note: '',
           orderDone: false,
           visited: false,
           chartDone: false,

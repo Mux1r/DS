@@ -246,6 +246,7 @@ export default function App() {
   // --- Inline Patient Form Fields ---
   const [pBed, setPBed] = useState('');
   const [pMrn, setPMrn] = useState('');
+  const [pVs, setPVs] = useState('');
   const [pDiagnosis, setPDiagnosis] = useState('');
   const [pNote, setPNote] = useState('');
   const [pError, setPError] = useState('');
@@ -845,12 +846,14 @@ export default function App() {
   ) => {
     const cleanBed = (pt.bedNumber || '').trim().toUpperCase();
     const cleanMrn = (pt.chartNumber || '').trim();
+    const cleanVs = (pt.doctorName || '').trim();
     const cleanName = (pt.name || '').trim();
     const cleanDx = (opts?.diagnosisOverride ?? pt.fallbackDiagnosis ?? '').trim();
 
     if (target === 'patient') {
       if (opts?.updateBed && cleanBed) setPBed(cleanBed);
       if (cleanMrn) setPMrn(cleanMrn);
+      if (cleanVs) setPVs(cleanVs);
       if (cleanDx) setPDiagnosis(cleanDx);
     } else if (target === 'order') {
       if (opts?.updateBed && cleanBed) setOBed(cleanBed);
@@ -1077,6 +1080,7 @@ export default function App() {
       updatePatient(editingPatientId, {
         bed: pBed.trim().toUpperCase(),
         mrn: pMrn.trim() || undefined,
+        vs: pVs.trim() || undefined,
         name: '',
         diagnosis: pDiagnosis.trim(),
         note: pNote.trim()
@@ -1088,6 +1092,7 @@ export default function App() {
         id: `new-${Date.now()}`,
         bed: pBed.trim().toUpperCase(),
         mrn: pMrn.trim() || undefined,
+        vs: pVs.trim() || undefined,
         name: '',
         diagnosis: pDiagnosis.trim(),
         note: pNote.trim(),
@@ -1102,6 +1107,7 @@ export default function App() {
     // Reset fields
     setPBed('');
     setPMrn('');
+    setPVs('');
     setPDiagnosis('');
     setPNote('');
     setPError('');
@@ -1210,7 +1216,7 @@ export default function App() {
     setShowAddHandover(false);
   };
 
-  const closePatientModal = () => { setShowAddPatient(false); setEditingPatientId(null); setPBed(''); setPMrn(''); setPDiagnosis(''); setPNote(''); setPError(''); setHisBedHint(null); };
+  const closePatientModal = () => { setShowAddPatient(false); setEditingPatientId(null); setPBed(''); setPMrn(''); setPVs(''); setPDiagnosis(''); setPNote(''); setPError(''); setHisBedHint(null); };
 
   // Duplicate-bed guard: match by MRN first when available, fallback to bed
   const bedInHandover = (bed: string, mrn = '') => {
@@ -2229,8 +2235,20 @@ export default function App() {
                           />
                         </div>
 
+                        <div className="w-[74px] shrink-0 flex items-center bg-slate-50/80 px-2 py-1.5 rounded-xl border border-slate-200/80">
+                          <input
+                            type="text"
+                            value={pVs}
+                            onChange={(e) => setPVs(e.target.value)}
+                            placeholder="VS"
+                            className="w-full text-center text-xs bg-transparent text-slate-700 focus:outline-hidden"
+                            autoComplete="off"
+                            title="主治醫師 (VS)"
+                          />
+                        </div>
+
                         {(hisEnabled || pMrn) && (
-                          <div className="w-[80px] shrink-0 flex items-center bg-slate-50/80 px-2 py-1.5 rounded-xl border border-slate-200/80">
+                          <div className="w-[78px] shrink-0 flex items-center bg-slate-50/80 px-2 py-1.5 rounded-xl border border-slate-200/80">
                             <input
                               type="text"
                               inputMode="numeric"
@@ -2239,7 +2257,7 @@ export default function App() {
                               placeholder="病歷號"
                               className="w-full text-center font-mono text-[11px] bg-transparent text-slate-500 focus:outline-hidden"
                               autoComplete="off"
-                              title="病歷號（用來追蹤換床，避免床號變動出錯）"
+                              title="病歷號（僅內部記憶換床用，不顯示於首頁）"
                             />
                           </div>
                         )}
@@ -2367,6 +2385,7 @@ export default function App() {
                           setEditingPatientId(p.id);
                           setPBed(p.bed);
                           setPMrn(p.mrn || '');
+                          setPVs(p.vs || '');
                           setPDiagnosis(p.diagnosis);
                           setPNote(p.note || '');
                           setShowAddPatient(true);
@@ -2393,6 +2412,7 @@ export default function App() {
                                 setEditingPatientId(p.id);
                                 setPBed(p.bed);
                                 setPMrn(p.mrn || '');
+                                setPVs(p.vs || '');
                                 setPDiagnosis(p.diagnosis);
                                 setPNote(p.note || '');
                                 setShowAddPatient(true);
@@ -2403,9 +2423,9 @@ export default function App() {
                                 {renderBed(p.bed)}
                               </span>
                             </div>
-                            {p.mrn && (
-                              <span className="font-mono text-[0.65rem] text-slate-400 shrink-0 tabular-nums leading-none">
-                                {p.mrn}
+                            {p.vs && (
+                              <span className="text-[0.68rem] font-medium text-indigo-500/85 bg-indigo-50/80 px-1.5 py-0.5 rounded shrink-0 leading-none">
+                                {p.vs}
                               </span>
                             )}
                             <span
@@ -2415,6 +2435,7 @@ export default function App() {
                                 setEditingPatientId(p.id);
                                 setPBed(p.bed);
                                 setPMrn(p.mrn || '');
+                                setPVs(p.vs || '');
                                 setPDiagnosis(p.diagnosis);
                                 setPNote(p.note || '');
                                 setShowAddPatient(true);
@@ -2583,6 +2604,7 @@ export default function App() {
                         setEditingPatientId(p.id);
                         setPBed(p.bed);
                         setPMrn(p.mrn || '');
+                        setPVs(p.vs || '');
                         setPDiagnosis(p.diagnosis);
                         setPNote(p.note || '');
                         setShowAddPatient(true);
@@ -2603,6 +2625,7 @@ export default function App() {
                               setEditingPatientId(p.id);
                               setPBed(p.bed);
                               setPMrn(p.mrn || '');
+                              setPVs(p.vs || '');
                               setPDiagnosis(p.diagnosis);
                               setPNote(p.note || '');
                               setShowAddPatient(true);
@@ -2611,9 +2634,9 @@ export default function App() {
                           >
                             {renderBed(p.bed)}
                           </span>
-                          {p.mrn && (
-                            <span className="font-mono text-[0.65rem] text-slate-400 shrink-0 tabular-nums">
-                              {p.mrn}
+                          {p.vs && (
+                            <span className="text-[0.68rem] font-medium text-indigo-500/85 bg-indigo-50/80 px-1.5 py-0.5 rounded shrink-0">
+                              {p.vs}
                             </span>
                           )}
                         </div>
@@ -2645,6 +2668,7 @@ export default function App() {
                             setEditingPatientId(p.id);
                             setPBed(p.bed);
                             setPMrn(p.mrn || '');
+                            setPVs(p.vs || '');
                             setPDiagnosis(p.diagnosis);
                             setPNote(p.note || '');
                             setShowAddPatient(true);
@@ -3699,7 +3723,7 @@ export default function App() {
                   const u = byId.get(p.id);
                   if (!u) return p;
                   const nextDx = (!p.diagnosis?.trim() || p.diagnosis === '待確認') && u.diagnosis ? u.diagnosis : p.diagnosis;
-                  return { ...p, mrn: u.mrn || p.mrn, bed: u.bed || p.bed, diagnosis: nextDx };
+                  return { ...p, mrn: u.mrn || p.mrn, vs: u.vs || p.vs, bed: u.bed || p.bed, diagnosis: nextDx };
                 }),
               ]);
               if (bedByMrn.size > 0) {
