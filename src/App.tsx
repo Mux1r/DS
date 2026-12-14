@@ -16,13 +16,16 @@ import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favori
 import Header from './components/Header';
 import StatsBanner from './components/StatsBanner';
 import ChartsTab from './components/ChartsTab';
-import { HisInpatientImportModal } from './components/HisModals';
 import {
   HisInpatient,
+  HisOrSurgery,
   fetchHisInpatients,
   fetchHisPatientDetail,
+  fetchTomorrowOrSurgeries,
   filterHisInpatientsByBedPrefix,
+  findTomorrowSurgeryForPatient,
   getCachedHisInpatients,
+  getCachedTomorrowOrSurgeries,
   isHisFeatureEnabled,
   loadHisConfig,
   matchHisInpatientByBed,
@@ -61,6 +64,7 @@ import {
   Eye,
   EyeOff,
   Building2,
+  Loader2,
   RefreshCw
 } from 'lucide-react';
 
@@ -135,7 +139,6 @@ export default function App() {
 
   // Toggles for inline quick-add forms in each column - now placed at the bottom!
   const [showAddPatient, setShowAddPatient] = useState(false);
-  const [showHisInpatientImport, setShowHisInpatientImport] = useState(false);
   const [showAddOrder, setShowAddOrder] = useState(false);
   const [showAddHandover, setShowAddHandover] = useState(false);
 
@@ -148,10 +151,91 @@ export default function App() {
   const [qpPriority, setQpPriority] = useState<GeneralOrder['priority']>('normal');
   const [qpError, setQpError] = useState('');
 
-  // HIS inpatient cache for bed -> name + diagnosis autofill
+  // HIS inpatient & tomorrow OR cache for bed -> diagnosis / surgery note autofill
   const [hisInpatients, setHisInpatients] = useState<HisInpatient[]>(() => getCachedHisInpatients());
+  const [tomorrowOrSurgeries, setTomorrowOrSurgeries] = useState<HisOrSurgery[]>(() => getCachedTomorrowOrSurgeries());
+  const lastHisCacheAtRef = useRef<number>(0);
   const [hisBedLoading, setHisBedLoading] = useState(false);
   const [hisBedHint, setHisBedHint] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  // Background auto-cache of ENT inpatients & tomorrow OR schedule (manual add only, never auto-adds cards;
+  // automatically updates bed number on existing MRN-linked records if a patient changed beds)
+  useEffect(() => {
+    if (!hisEnabled) return;
+    const refreshCache = async () => {
+      if (Date.now() - lastHisCacheAtRef.current < 10 * 60 * 1000) return;
+      lastHisCacheAtRef.current = Date.now();
+      const cfg = loadHisConfig();
+      const div = cfg.division || '330';
+      try {
+        const [inpatients, orRows] = await Promise.all([
+          fetchHisInpatients(cfg.baseUrl, div, '', cfg.pin).catch(() => null),
+          fetchTomorrowOrSurgeries(cfg.baseUrl, div, cfg.pin).catch(() => null),
+        ]);
+        if (inpatients && inpatients.length > 0) {
+          setHisInpatients(inpatients);
+          const bedByMrn = new Map<string, string>();
+          inpatients.forEach(hp => {
+            const mrn = (hp.chartNumber || '').trim();
+            const bed = (hp.bedNumber || '').trim().toUpperCase();
+            if (mrn && bed) bedByMrn.set(mrn, bed);
+          });
+          if (bedByMrn.size > 0) {
+            setNewPatients(prev => {
+              let changed = false;
+              const next = prev.map(p => {
+                const mrn = (p.mrn || '').trim();
+                const latestBed = mrn ? bedByMrn.get(mrn) : undefined;
+                if (latestBed && latestBed !== (p.bed || '').trim().toUpperCase()) {
+                  changed = true;
+                  return { ...p, bed: latestBed };
+                }
+                return p;
+              });
+              return changed ? next : prev;
+            });
+            setGeneralOrders(prev => {
+              let changed = false;
+              const next = prev.map(o => {
+                const mrn = (o.mrn || '').trim();
+                const latestBed = mrn ? bedByMrn.get(mrn) : undefined;
+                if (latestBed && latestBed !== (o.bed || '').trim().toUpperCase()) {
+                  changed = true;
+                  return { ...o, bed: latestBed };
+                }
+                return o;
+              });
+              return changed ? next : prev;
+            });
+            setHandoverPatients(prev => {
+              let changed = false;
+              const next = prev.map(h => {
+                const mrn = (h.mrn || '').trim();
+                const latestBed = mrn ? bedByMrn.get(mrn) : undefined;
+                if (latestBed && latestBed !== (h.bed || '').trim().toUpperCase()) {
+                  changed = true;
+                  return { ...h, bed: latestBed };
+                }
+                return h;
+              });
+              return changed ? next : prev;
+            });
+          }
+        }
+        if (orRows) {
+          setTomorrowOrSurgeries(orRows);
+        }
+      } catch {
+        // silent when offline or outside hospital
+      }
+    };
+    refreshCache();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') refreshCache();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [hisEnabled]);
 
   // Toggle for the main search & switcher dashboard panel, default collapsed!
   const [isDashboardExpanded, setIsDashboardExpanded] = useState(false);
@@ -855,6 +939,18 @@ export default function App() {
       if (cleanMrn) setPMrn(cleanMrn);
       if (cleanVs) setPVs(cleanVs);
       if (cleanDx) setPDiagnosis(cleanDx);
+      const orList = tomorrowOrSurgeries.length > 0 ? tomorrowOrSurgeries : getCachedTomorrowOrSurgeries();
+      const tmrOp = findTomorrowSurgeryForPatient(orList, cleanMrn, cleanBed);
+      const proc = (tmrOp?.obj || tmrOp?.sub || '').trim();
+      if (proc) {
+        const opLine = `明日OP: ${proc}`;
+        setPNote(prev => {
+          const cur = prev.trim();
+          if (!cur) return opLine;
+          if (cur.includes(proc)) return prev;
+          return `${cur}\n${opLine}`;
+        });
+      }
     } else if (target === 'order') {
       if (opts?.updateBed && cleanBed) setOBed(cleanBed);
       if (cleanName) setOName(cleanName);
@@ -931,18 +1027,22 @@ export default function App() {
     }
   };
 
-  const lookupBedFromHis = async (inputBed: string, target: 'order' | 'handover' | 'qp') => {
+  const lookupBedFromHis = async (inputBed: string, target: 'patient' | 'order' | 'handover' | 'qp') => {
     setHisBedLoading(true);
     setHisBedHint(null);
     try {
       const cfg = loadHisConfig();
-      const list = await fetchHisInpatients(cfg.baseUrl, cfg.division, '', cfg.pin);
+      const [list, orRows] = await Promise.all([
+        fetchHisInpatients(cfg.baseUrl, cfg.division, '', cfg.pin),
+        fetchTomorrowOrSurgeries(cfg.baseUrl, cfg.division, cfg.pin).catch(() => null),
+      ]);
       setHisInpatients(list);
+      if (orRows) setTomorrowOrSurgeries(orRows);
       const trimmed = inputBed.trim();
       if (!trimmed) {
         setHisBedHint({
           ok: true,
-          msg: `已載入院內本科 ${list.length} 位在院病患，輸入床號即可自動帶入姓名與診斷`,
+          msg: `已更新快取：本科 ${list.length} 位在院病患${orRows ? `、明日手術 ${orRows.length} 台` : ''}`,
         });
         return;
       }
@@ -1298,13 +1398,14 @@ export default function App() {
     bedVal: string,
     nameVal: string,
     onNameChange: (v: string) => void,
-    target: 'order' | 'handover' | 'qp'
+    target: 'patient' | 'order' | 'handover' | 'qp'
   ) => {
     const suggestions = filterHisInpatientsByBedPrefix(hisInpatients, bedVal, 5);
-    if (!nameVal && !hisBedHint && suggestions.length === 0) return null;
+    const showNameField = target !== 'patient' && !!nameVal;
+    if (!showNameField && !hisBedHint && suggestions.length === 0) return null;
     return (
       <div className="flex flex-col gap-1.5 -mt-2">
-        {nameVal && (
+        {showNameField && (
           <div className="flex items-center gap-1.5 text-xs">
             <span className="text-[0.715rem] text-slate-400 font-semibold shrink-0">姓名</span>
             <input
@@ -2148,22 +2249,6 @@ export default function App() {
               >
                 <Pencil size={12} strokeWidth={2.5} />
               </button>
-              {hisEnabled && (
-                <>
-                  {/* Divider */}
-                  <div className="w-px h-3.5 bg-slate-200 shrink-0" />
-                  {/* Group 4: import from HIS */}
-                  <button
-                    type="button"
-                    onClick={() => setShowHisInpatientImport(true)}
-                    className="flex items-center gap-1 h-6 px-1.5 rounded text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all shrink-0 cursor-pointer"
-                    title="從院內 HIS 帶入住院新病人"
-                  >
-                    <Building2 size={12} strokeWidth={2.5} />
-                    <span className="text-[0.715rem] font-bold leading-none">院內</span>
-                  </button>
-                </>
-              )}
             </div>
             {/* Floating Overflow Add Button with dynamic hover scaling and layered drop-shadow */}
             <button
@@ -2235,6 +2320,18 @@ export default function App() {
                           />
                         </div>
 
+                        {hisEnabled && (
+                          <button
+                            type="button"
+                            onClick={() => lookupBedFromHis(pBed, 'patient')}
+                            disabled={hisBedLoading}
+                            title="重新抓取院內在院病患與明日手術快取"
+                            className="flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200 hover:bg-indigo-100 disabled:opacity-50 shrink-0 cursor-pointer"
+                          >
+                            {hisBedLoading ? <Loader2 size={13} className="animate-spin" /> : <Building2 size={13} />}
+                          </button>
+                        )}
+
                         <div className="w-[74px] shrink-0 flex items-center bg-slate-50/80 px-2 py-1.5 rounded-xl border border-slate-200/80">
                           <input
                             type="text"
@@ -2276,6 +2373,8 @@ export default function App() {
                           />
                         </div>
                       </div>
+
+                      {hisEnabled && renderHisBedAssist(pBed, '', () => {}, 'patient')}
 
                       {/* Merged: note (left, always editable) + orders (right, with add) */}
                       <div className="grid grid-cols-2 gap-2">
@@ -2423,11 +2522,6 @@ export default function App() {
                                 {renderBed(p.bed)}
                               </span>
                             </div>
-                            {p.vs && (
-                              <span className="text-[0.68rem] font-medium text-indigo-500/85 bg-indigo-50/80 px-1.5 py-0.5 rounded shrink-0 leading-none">
-                                {p.vs}
-                              </span>
-                            )}
                             <span
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -2634,11 +2728,6 @@ export default function App() {
                           >
                             {renderBed(p.bed)}
                           </span>
-                          {p.vs && (
-                            <span className="text-[0.68rem] font-medium text-indigo-500/85 bg-indigo-50/80 px-1.5 py-0.5 rounded shrink-0">
-                              {p.vs}
-                            </span>
-                          )}
                         </div>
 
                         {/* Complete Status micro dot */}
@@ -3060,9 +3149,6 @@ export default function App() {
                               >
                                 {renderBed(o.bed)}
                               </span>
-                              {o.name && o.name !== '不具名' && (
-                                <span className="font-bold text-sm text-slate-850 shrink-0">{o.name}</span>
-                              )}
                               <span
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -3152,11 +3238,6 @@ export default function App() {
                             >
                               {renderBed(o.bed)}
                             </span>
-                            {o.name && o.name !== '不具名' && (
-                              <span className="font-bold text-sm text-slate-800 truncate max-w-[80px]">
-                                {o.name}
-                              </span>
-                            )}
                           </div>
 
                           <div className="flex items-center gap-1.5 ml-auto">
@@ -3709,37 +3790,6 @@ export default function App() {
 
         </div>
       </main>
-      {showHisInpatientImport && (
-        <HisInpatientImportModal
-          isDarkMode={isDarkMode}
-          existingPatients={newPatients}
-          onImport={(added, bedUpdates) => {
-            if (bedUpdates.length > 0) {
-              const byId = new Map(bedUpdates.map(u => [u.id, u]));
-              const bedByMrn = new Map(bedUpdates.filter(u => u.mrn && u.bed).map(u => [u.mrn, u.bed]));
-              setNewPatients(prev => [
-                ...added,
-                ...prev.map(p => {
-                  const u = byId.get(p.id);
-                  if (!u) return p;
-                  const nextDx = (!p.diagnosis?.trim() || p.diagnosis === '待確認') && u.diagnosis ? u.diagnosis : p.diagnosis;
-                  return { ...p, mrn: u.mrn || p.mrn, vs: u.vs || p.vs, bed: u.bed || p.bed, diagnosis: nextDx };
-                }),
-              ]);
-              if (bedByMrn.size > 0) {
-                setGeneralOrders(prev => prev.map(o => (o.mrn && bedByMrn.has(o.mrn) ? { ...o, bed: bedByMrn.get(o.mrn)! } : o)));
-                setHandoverPatients(prev => prev.map(h => (h.mrn && bedByMrn.has(h.mrn) ? { ...h, bed: bedByMrn.get(h.mrn)! } : h)));
-              }
-            } else if (added.length > 0) {
-              setNewPatients(prev => [...added, ...prev]);
-            }
-          }}
-          onClose={() => {
-            setShowHisInpatientImport(false);
-            setHisInpatients(getCachedHisInpatients());
-          }}
-        />
-      )}
     </div>
   );
 }

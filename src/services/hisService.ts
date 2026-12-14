@@ -243,6 +243,7 @@ export async function fetchHisOrSurgeries(
 
 const INPATIENTS_CACHE_KEY = 'ds_his_inpatients_cache';
 const INPATIENTS_CACHE_TTL_MS = 15 * 60 * 1000;
+const TOMORROW_OR_CACHE_KEY = 'ds_his_tomorrow_or_cache';
 
 interface CachedInpatientsEntry {
   baseUrl: string;
@@ -251,7 +252,109 @@ interface CachedInpatientsEntry {
   patients: HisInpatient[];
 }
 
+interface CachedTomorrowOrEntry {
+  baseUrl: string;
+  division: string;
+  dateStr: string;
+  fetchedAt: number;
+  rows: HisOrSurgery[];
+}
+
 let memoryInpatientsCache: CachedInpatientsEntry | null = null;
+let memoryTomorrowOrCache: CachedTomorrowOrEntry | null = null;
+
+export function getTomorrowSlashDate(now = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}/${m}/${day}`;
+}
+
+export function getCachedTomorrowOrSurgeries(cfg?: Pick<HisConfig, 'baseUrl' | 'division'>): HisOrSurgery[] {
+  const target = cfg || loadHisConfig();
+  const base = target.baseUrl.trim().replace(/\/+$/, '');
+  const div = target.division.trim() || '330';
+  const dateStr = getTomorrowSlashDate();
+  const now = Date.now();
+  if (
+    memoryTomorrowOrCache &&
+    memoryTomorrowOrCache.baseUrl === base &&
+    memoryTomorrowOrCache.division === div &&
+    memoryTomorrowOrCache.dateStr === dateStr &&
+    now - memoryTomorrowOrCache.fetchedAt < INPATIENTS_CACHE_TTL_MS
+  ) {
+    return memoryTomorrowOrCache.rows;
+  }
+  try {
+    const raw = localStorage.getItem(TOMORROW_OR_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as CachedTomorrowOrEntry;
+    if (
+      parsed &&
+      parsed.baseUrl === base &&
+      parsed.division === div &&
+      parsed.dateStr === dateStr &&
+      Array.isArray(parsed.rows) &&
+      now - parsed.fetchedAt < INPATIENTS_CACHE_TTL_MS
+    ) {
+      memoryTomorrowOrCache = parsed;
+      return parsed.rows;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
+}
+
+export async function fetchTomorrowOrSurgeries(
+  baseUrl: string,
+  division: string,
+  pin = ''
+): Promise<HisOrSurgery[]> {
+  const dateStr = getTomorrowSlashDate();
+  const rows = await fetchHisOrSurgeries(
+    baseUrl,
+    { mode: 'div', q: division.trim() || '330', d1: dateStr, d2: dateStr },
+    pin
+  );
+  const entry: CachedTomorrowOrEntry = {
+    baseUrl: baseUrl.trim().replace(/\/+$/, ''),
+    division: division.trim() || '330',
+    dateStr,
+    fetchedAt: Date.now(),
+    rows,
+  };
+  memoryTomorrowOrCache = entry;
+  try {
+    localStorage.setItem(TOMORROW_OR_CACHE_KEY, JSON.stringify(entry));
+  } catch {
+    // ignore storage quota errors
+  }
+  return rows;
+}
+
+export function findTomorrowSurgeryForPatient(
+  surgeries: HisOrSurgery[],
+  chartNumber?: string,
+  bed?: string
+): HisOrSurgery | undefined {
+  if (!surgeries.length) return undefined;
+  const targetMrn = cleanMrnDigits(chartNumber || '');
+  if (targetMrn) {
+    const byMrn = surgeries.find(s => cleanMrnDigits(s.chart) === targetMrn);
+    if (byMrn) return byMrn;
+  }
+  const targetBed = normalizeBedKey(bed || '');
+  if (targetBed) {
+    const byBed = surgeries.find(s => {
+      const w = normalizeBedKey(s.ward || '');
+      return !!w && (w === targetBed || w.endsWith(targetBed) || targetBed.endsWith(w));
+    });
+    if (byBed) return byBed;
+  }
+  return undefined;
+}
 
 export function cleanMrnDigits(mrn: string): string {
   return String(mrn ?? '').replace(/\D/g, '');
