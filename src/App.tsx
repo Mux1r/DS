@@ -63,7 +63,6 @@ import {
   Eye,
   EyeOff,
   Info,
-  Copy,
   RefreshCw
 } from 'lucide-react';
 
@@ -338,7 +337,16 @@ export default function App() {
   const [pNote, setPNote] = useState('');
   const [pError, setPError] = useState('');
   const [detailModalTarget, setDetailModalTarget] = useState<'patient' | 'order' | 'handover' | 'qp' | null>(null);
+  const [detailEditMode, setDetailEditMode] = useState(false);
   const [copiedDetailKey, setCopiedDetailKey] = useState<string | null>(null);
+
+  const formatHisSummary = (pt: { name?: string; chartNumber?: string; doctorName?: string }) =>
+    [pt.name?.trim(), pt.chartNumber?.trim(), pt.doctorName?.trim()].filter(Boolean).join(' · ');
+
+  const closeDetailPopover = () => {
+    setDetailModalTarget(null);
+    setDetailEditMode(false);
+  };
 
   const copyDetailText = (key: string, text: string) => {
     const val = text.trim();
@@ -1015,7 +1023,7 @@ export default function App() {
         });
         setHisBedHint({
           ok: true,
-          msg: `院內帶入：${hisMatch.name}${hisMatch.doctorName ? ` · VS ${hisMatch.doctorName}` : ''}（${hisMatch.chartNumber}）`,
+          msg: formatHisSummary(hisMatch),
         });
         return;
       }
@@ -1049,7 +1057,7 @@ export default function App() {
         });
         setHisBedHint({
           ok: true,
-          msg: `院內帶入：${hisMatch.name}${hisMatch.doctorName ? ` · VS ${hisMatch.doctorName}` : ''}（${hisMatch.chartNumber}）`,
+          msg: formatHisSummary(hisMatch),
         });
         return;
       }
@@ -1434,7 +1442,7 @@ export default function App() {
                   applyHisInpatientToForm(pt, target, { updateBed: true });
                   setHisBedHint({
                     ok: true,
-                    msg: `已帶入：${pt.name}${pt.doctorName ? ` · VS ${pt.doctorName}` : ''}（${pt.chartNumber}）`,
+                    msg: formatHisSummary(pt),
                   });
                 }}
                 className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[0.715rem] bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer max-w-full"
@@ -1452,6 +1460,220 @@ export default function App() {
           <p className={`text-[0.715rem] font-medium ${hisBedHint.ok ? 'text-indigo-600' : 'text-rose-600'}`}>
             {hisBedHint.msg}
           </p>
+        )}
+      </div>
+    );
+  };
+
+  const renderDetailTrigger = (
+    target: 'patient' | 'order' | 'handover' | 'qp',
+    accent: 'emerald' | 'indigo' | 'amber' | 'rose'
+  ) => {
+    const isP = target === 'patient';
+    const isO = target === 'order';
+    const isH = target === 'handover';
+    const curBed = isP ? pBed : isO ? oBed : isH ? hBed : qpBed;
+    const curName = isP ? pName : isO ? oName : isH ? hName : qpName;
+    const setCurName = isP ? setPName : isO ? setOName : isH ? setHName : setQpName;
+    const curMrn = isP ? pMrn : isO ? oMrn : isH ? hMrn : qpMrn;
+    const setCurMrn = isP ? setPMrn : isO ? setOMrn : isH ? setHMrn : setQpMrn;
+    const curVs = isP ? pVs : isO ? oVs : isH ? hVs : qpVs;
+    const setCurVs = isP ? setPVs : isO ? setOVs : isH ? setHVs : setQpVs;
+    const curDx = isP ? pDiagnosis : isO ? oDiagnosis : isH ? hDiagnosis : qpDiagnosis;
+    const curProblems = isP ? pProblems : isO ? oProblems : isH ? hProblems : qpProblems;
+
+    const cachedMatch = curBed.trim() ? matchHisInpatientByBed(hisInpatients, curBed.trim()) : undefined;
+    const displayName = curName || cachedMatch?.name || '';
+    const displayMrn = curMrn || cachedMatch?.chartNumber || '';
+    const displayVs = curVs || cachedMatch?.doctorName || '';
+    const allProblems = curProblems.length > 0
+      ? curProblems
+      : cachedMatch?.fallbackDiagnosis
+        ? splitDiagnosisProblems(cachedMatch.fallbackDiagnosis)
+        : splitDiagnosisProblems(curDx);
+
+    const isOpen = detailModalTarget === target;
+    const hasMeta = allProblems.length > 1 || !!displayMrn || !!displayName || !!displayVs;
+
+    const btnHover =
+      accent === 'emerald' ? 'hover:bg-emerald-50 hover:text-emerald-600' :
+      accent === 'amber' ? 'hover:bg-amber-50 hover:text-amber-600' :
+      accent === 'rose' ? 'hover:bg-rose-50 hover:text-rose-600' :
+      'hover:bg-indigo-50 hover:text-indigo-600';
+    const badgeBg =
+      accent === 'emerald' ? 'bg-emerald-500' :
+      accent === 'amber' ? 'bg-amber-500' :
+      accent === 'rose' ? 'bg-rose-500' :
+      'bg-indigo-500';
+
+    const copiedTag = (key: string) =>
+      copiedDetailKey === key ? (
+        <span className="text-[10px] font-bold text-emerald-600 shrink-0 ml-1">已複製</span>
+      ) : null;
+
+    return (
+      <div className="relative shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            if (isOpen) {
+              closeDetailPopover();
+            } else {
+              setDetailEditMode(false);
+              setDetailModalTarget(target);
+            }
+          }}
+          title="病患詳細資料（點項目即可複製）"
+          className={`relative w-8 h-8 flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+            isOpen
+              ? 'bg-slate-200/80 text-slate-800 border-slate-300'
+              : `bg-slate-100 text-slate-500 border-slate-200 ${btnHover}`
+          }`}
+        >
+          <Info size={14} />
+          {hasMeta && (
+            <span className={`absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full ${badgeBg} text-white text-[9px] font-bold flex items-center justify-center leading-none`}>
+              {allProblems.length > 1 ? allProblems.length : '•'}
+            </span>
+          )}
+        </button>
+
+        {isOpen && (
+          <>
+            <div className="fixed inset-0 z-30" onClick={closeDetailPopover} />
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute right-0 top-full mt-1.5 z-40 w-[min(18.5rem,calc(100vw-2.5rem))] bg-white dark:bg-slate-100 rounded-xl shadow-xl border border-slate-200 p-3 text-xs"
+            >
+              <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-slate-100">
+                <span className="font-bold text-slate-700 text-[11px]">病患資料</span>
+                <button
+                  type="button"
+                  onClick={() => setDetailEditMode(v => !v)}
+                  className="text-[11px] font-semibold text-slate-400 hover:text-indigo-600 cursor-pointer"
+                >
+                  {detailEditMode ? '完成' : '編輯'}
+                </button>
+              </div>
+
+              {detailEditMode ? (
+                <div className="space-y-2 py-1">
+                  <div className="flex items-center gap-2">
+                    <span className="w-11 text-[11px] text-slate-400 shrink-0">姓名</span>
+                    <input
+                      type="text"
+                      value={displayName}
+                      onChange={(e) => setCurName(e.target.value)}
+                      placeholder="輸入姓名"
+                      className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-hidden"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-11 text-[11px] text-slate-400 shrink-0">病歷號</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={displayMrn}
+                      onChange={(e) => setCurMrn(e.target.value.replace(/[^\d]/g, ''))}
+                      placeholder="輸入病歷號"
+                      className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 font-mono text-xs text-slate-800 focus:outline-hidden"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-11 text-[11px] text-slate-400 shrink-0">VS</span>
+                    <input
+                      type="text"
+                      value={displayVs}
+                      onChange={(e) => setCurVs(e.target.value)}
+                      placeholder="主治醫師"
+                      className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+                    <button
+                      type="button"
+                      onClick={() => copyDetailText('name', displayName)}
+                      disabled={!displayName.trim()}
+                      className="inline-flex items-center text-left hover:text-indigo-600 disabled:opacity-40 cursor-pointer"
+                    >
+                      <span className="text-[11px] text-slate-400 mr-1">姓名</span>
+                      <span className="font-bold text-slate-800">{displayName.trim() || '—'}</span>
+                      {copiedTag('name')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyDetailText('mrn', displayMrn)}
+                      disabled={!displayMrn.trim()}
+                      className="inline-flex items-center text-left hover:text-indigo-600 disabled:opacity-40 cursor-pointer"
+                    >
+                      <span className="text-[11px] text-slate-400 mr-1">病歷號</span>
+                      <span className="font-mono font-bold text-slate-800">{displayMrn.trim() || '—'}</span>
+                      {copiedTag('mrn')}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+                    <button
+                      type="button"
+                      onClick={() => copyDetailText('bed', curBed)}
+                      disabled={!curBed.trim()}
+                      className="inline-flex items-center text-left hover:text-indigo-600 disabled:opacity-40 cursor-pointer"
+                    >
+                      <span className="text-[11px] text-slate-400 mr-1">床號</span>
+                      <span className="font-mono font-bold text-indigo-700">{curBed.trim() || '—'}</span>
+                      {copiedTag('bed')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyDetailText('vs', displayVs)}
+                      disabled={!displayVs.trim()}
+                      className="inline-flex items-center text-left hover:text-indigo-600 disabled:opacity-40 cursor-pointer"
+                    >
+                      <span className="text-[11px] text-slate-400 mr-1">VS</span>
+                      <span className="font-bold text-slate-800">{displayVs.trim() || '—'}</span>
+                      {copiedTag('vs')}
+                    </button>
+                  </div>
+
+                  <div className="pt-2">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[11px] text-slate-400">問題清單 ({allProblems.length})</span>
+                      {allProblems.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => copyDetailText('all-problems', allProblems.join('\n'))}
+                          className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                        >
+                          {copiedDetailKey === 'all-problems' ? '已複製' : '複製全部'}
+                        </button>
+                      )}
+                    </div>
+                    {allProblems.length === 0 ? (
+                      <p className="text-slate-400 italic py-1">尚無診斷資料</p>
+                    ) : (
+                      <div className="max-h-44 overflow-y-auto space-y-1">
+                        {allProblems.map((prob, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => copyDetailText(`prob-${idx}`, prob)}
+                            className="w-full text-left py-1 px-1 -mx-1 rounded-md hover:bg-slate-50 transition-colors cursor-pointer leading-snug text-slate-700 break-words"
+                          >
+                            <span className="font-mono text-[10px] text-slate-400 mr-1">{idx + 1}.</span>
+                            <span>{prob}</span>
+                            {copiedTag(`prob-${idx}`)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
     );
@@ -2053,19 +2275,7 @@ export default function App() {
                     />
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setDetailModalTarget('qp')}
-                    title="病患詳細資料（姓名、病歷號、VS、完整問題清單，按一下可複製）"
-                    className="relative w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 border border-slate-200 transition-colors cursor-pointer"
-                  >
-                    <Info size={14} />
-                    {(qpProblems.length > 1 || qpMrn || qpName || qpVs) && (
-                      <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">
-                        {qpProblems.length > 1 ? qpProblems.length : '•'}
-                      </span>
-                    )}
-                  </button>
+                  {renderDetailTrigger('qp', 'emerald')}
                 </div>
                 {hisEnabled && renderHisBedAssist(qpBed, qpName, setQpName, 'qp')}
 
@@ -2334,19 +2544,7 @@ export default function App() {
                           />
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => setDetailModalTarget('patient')}
-                          title="病患詳細資料（姓名、病歷號、VS、完整問題清單，按一下可複製）"
-                          className="relative w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 border border-slate-200 transition-colors cursor-pointer"
-                        >
-                          <Info size={14} />
-                          {(pProblems.length > 1 || pMrn || pName || pVs) && (
-                            <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-indigo-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">
-                              {pProblems.length > 1 ? pProblems.length : '•'}
-                            </span>
-                          )}
-                        </button>
+                        {renderDetailTrigger('patient', 'indigo')}
                       </div>
 
                       {hisEnabled && renderHisBedAssist(pBed, '', () => {}, 'patient')}
@@ -2951,19 +3149,7 @@ export default function App() {
                           />
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => setDetailModalTarget('order')}
-                          title="病患詳細資料（姓名、病歷號、VS、完整問題清單，按一下可複製）"
-                          className="relative w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-500 hover:text-amber-600 border border-slate-200 transition-colors cursor-pointer"
-                        >
-                          <Info size={14} />
-                          {(oProblems.length > 1 || oMrn || oName || oVs) && (
-                            <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">
-                              {oProblems.length > 1 ? oProblems.length : '•'}
-                            </span>
-                          )}
-                        </button>
+                        {renderDetailTrigger('order', 'amber')}
                       </div>
                       {hisEnabled && renderHisBedAssist(oBed, oName, setOName, 'order')}
 
@@ -3368,19 +3554,7 @@ export default function App() {
                           />
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => setDetailModalTarget('handover')}
-                          title="病患詳細資料（姓名、病歷號、VS、完整問題清單，按一下可複製）"
-                          className="relative w-8 h-8 shrink-0 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 transition-colors cursor-pointer"
-                        >
-                          <Info size={14} />
-                          {(hProblems.length > 1 || hMrn || hName || hVs) && (
-                            <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">
-                              {hProblems.length > 1 ? hProblems.length : '•'}
-                            </span>
-                          )}
-                        </button>
+                        {renderDetailTrigger('handover', 'rose')}
                       </div>
                       {hisEnabled && renderHisBedAssist(hBed, hName, setHName, 'handover')}
 
@@ -3779,188 +3953,6 @@ export default function App() {
 
         </div>
       </main>
-
-      {/* Shared Patient Detail Popup across NewPatient / Order / Handover / QuickPhone */}
-      {detailModalTarget && (() => {
-        const isP = detailModalTarget === 'patient';
-        const isO = detailModalTarget === 'order';
-        const isH = detailModalTarget === 'handover';
-        const curBed = isP ? pBed : isO ? oBed : isH ? hBed : qpBed;
-        const curName = isP ? pName : isO ? oName : isH ? hName : qpName;
-        const setCurName = isP ? setPName : isO ? setOName : isH ? setHName : setQpName;
-        const curMrn = isP ? pMrn : isO ? oMrn : isH ? hMrn : qpMrn;
-        const setCurMrn = isP ? setPMrn : isO ? setOMrn : isH ? setHMrn : setQpMrn;
-        const curVs = isP ? pVs : isO ? oVs : isH ? hVs : qpVs;
-        const setCurVs = isP ? setPVs : isO ? setOVs : isH ? setHVs : setQpVs;
-        const curDx = isP ? pDiagnosis : isO ? oDiagnosis : isH ? hDiagnosis : qpDiagnosis;
-        const curProblems = isP ? pProblems : isO ? oProblems : isH ? hProblems : qpProblems;
-
-        // Fallback to cached HIS inpatient by bed if opened on an older card without stored mrn/vs/problems
-        const cachedMatch = curBed.trim() ? matchHisInpatientByBed(hisInpatients, curBed.trim()) : undefined;
-        const displayName = curName || cachedMatch?.name || '';
-        const displayMrn = curMrn || cachedMatch?.chartNumber || '';
-        const displayVs = curVs || cachedMatch?.doctorName || '';
-        const allProblems = curProblems.length > 0
-          ? curProblems
-          : cachedMatch?.fallbackDiagnosis
-            ? splitDiagnosisProblems(cachedMatch.fallbackDiagnosis)
-            : splitDiagnosisProblems(curDx);
-
-        return (
-          <div
-            onClick={() => setDetailModalTarget(null)}
-            className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-white dark:bg-slate-100 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
-            >
-              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-                <div className="flex items-center gap-1.5">
-                  <Info size={15} className="text-indigo-500" />
-                  <h4 className="text-sm font-bold text-slate-800">病患詳細資料</h4>
-                  <span className="text-[11px] text-slate-400">（點項目即可複製）</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDetailModalTarget(null)}
-                  className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-              <div className="p-4 space-y-3 text-xs max-h-[70vh] overflow-y-auto">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[11px] text-slate-400 font-semibold">姓名</span>
-                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-                      <input
-                        type="text"
-                        value={displayName}
-                        onChange={(e) => setCurName(e.target.value)}
-                        placeholder="輸入姓名"
-                        className="w-full min-w-0 bg-transparent text-xs font-bold text-slate-800 focus:outline-hidden"
-                      />
-                      {displayName.trim() && (
-                        <button
-                          type="button"
-                          onClick={() => copyDetailText('name', displayName)}
-                          title="複製姓名"
-                          className="shrink-0 p-1 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"
-                        >
-                          {copiedDetailKey === 'name' ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[11px] text-slate-400 font-semibold">病歷號</span>
-                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={displayMrn}
-                        onChange={(e) => setCurMrn(e.target.value.replace(/[^\d]/g, ''))}
-                        placeholder="輸入病歷號"
-                        className="w-full min-w-0 bg-transparent font-mono text-xs font-bold text-slate-800 focus:outline-hidden"
-                      />
-                      {displayMrn.trim() && (
-                        <button
-                          type="button"
-                          onClick={() => copyDetailText('mrn', displayMrn)}
-                          title="複製病歷號"
-                          className="shrink-0 p-1 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"
-                        >
-                          {copiedDetailKey === 'mrn' ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => copyDetailText('bed', curBed)}
-                    disabled={!curBed.trim()}
-                    className="flex items-center justify-between gap-2 bg-slate-50 hover:bg-indigo-50/70 border border-slate-200 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[10px] text-slate-400 font-semibold">床號</div>
-                      <div className="font-mono font-bold text-indigo-700 truncate">{curBed.trim() || '—'}</div>
-                    </div>
-                    {copiedDetailKey === 'bed' ? <Check size={13} className="text-emerald-600 shrink-0" /> : <Copy size={13} className="text-slate-400 shrink-0" />}
-                  </button>
-                  <div className="flex flex-col gap-0.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-                    <span className="text-[10px] text-slate-400 font-semibold">VS</span>
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="text"
-                        value={displayVs}
-                        onChange={(e) => setCurVs(e.target.value)}
-                        placeholder="主治醫師"
-                        className="w-full min-w-0 bg-transparent text-xs font-bold text-slate-800 focus:outline-hidden"
-                      />
-                      {displayVs.trim() && (
-                        <button
-                          type="button"
-                          onClick={() => copyDetailText('vs', displayVs)}
-                          title="複製 VS"
-                          className="shrink-0 p-0.5 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"
-                        >
-                          {copiedDetailKey === 'vs' ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-slate-400 font-semibold">
-                      問題清單 / 診斷 ({allProblems.length})
-                    </span>
-                    {allProblems.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => copyDetailText('all-problems', allProblems.join('\n'))}
-                        className="flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 cursor-pointer"
-                      >
-                        {copiedDetailKey === 'all-problems' ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
-                        <span>{copiedDetailKey === 'all-problems' ? '已複製全部' : '複製全部'}</span>
-                      </button>
-                    )}
-                  </div>
-                  {allProblems.length === 0 ? (
-                    <p className="text-slate-400 italic py-2">尚無診斷資料</p>
-                  ) : (
-                    <div className="space-y-1">
-                      {allProblems.map((prob, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => copyDetailText(`prob-${idx}`, prob)}
-                          className="w-full flex items-start justify-between gap-2 bg-slate-50 hover:bg-indigo-50/70 border border-slate-200 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer"
-                        >
-                          <span className="text-slate-700 leading-snug break-words">
-                            <span className="font-mono text-[10px] text-slate-400 mr-1.5">{idx + 1}.</span>
-                            {prob}
-                          </span>
-                          {copiedDetailKey === `prob-${idx}` ? (
-                            <Check size={13} className="text-emerald-600 shrink-0 mt-0.5" />
-                          ) : (
-                            <Copy size={13} className="text-slate-400 shrink-0 mt-0.5" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
     </div>
   );
 }
