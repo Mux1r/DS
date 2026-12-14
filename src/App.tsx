@@ -16,6 +16,17 @@ import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favori
 import Header from './components/Header';
 import StatsBanner from './components/StatsBanner';
 import ChartsTab from './components/ChartsTab';
+import { HisInpatientImportModal } from './components/HisModals';
+import {
+  HisInpatient,
+  fetchHisInpatients,
+  fetchHisPatientDetail,
+  filterHisInpatientsByBedPrefix,
+  getCachedHisInpatients,
+  isHisFeatureEnabled,
+  loadHisConfig,
+  matchHisInpatientByBed,
+} from './services/hisService';
 
 // Icons for clinical cockpit
 import {
@@ -48,7 +59,9 @@ import {
   Hash,
   GripVertical,
   Eye,
-  EyeOff
+  EyeOff,
+  Building2,
+  RefreshCw
 } from 'lucide-react';
 
 // 本機開發專用預覽：網址加 ?preview 跳過登入、塞假資料。user 維持 null，所有 Firebase 讀寫本來就會跳過。
@@ -71,8 +84,9 @@ export default function App() {
   const [mobileTab, setMobileTab] = useState<'new' | 'orders' | 'handovers'>('new');
 
   // Top-level mode: duty board (per shift) vs chart notes (cross-shift)
+  const [hisEnabled] = useState(() => isHisFeatureEnabled());
   const [appMode, setAppMode] = useState<'duty' | 'charts'>(
-    () => (localStorage.getItem('duty_app_mode') === 'charts' ? 'charts' : 'duty')
+    () => (isHisFeatureEnabled() && localStorage.getItem('duty_app_mode') === 'charts' ? 'charts' : 'duty')
   );
   useEffect(() => { localStorage.setItem('duty_app_mode', appMode); }, [appMode]);
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false);
@@ -121,16 +135,23 @@ export default function App() {
 
   // Toggles for inline quick-add forms in each column - now placed at the bottom!
   const [showAddPatient, setShowAddPatient] = useState(false);
+  const [showHisInpatientImport, setShowHisInpatientImport] = useState(false);
   const [showAddOrder, setShowAddOrder] = useState(false);
   const [showAddHandover, setShowAddHandover] = useState(false);
 
   // Quick Phone Call Universal Registration form states
   const [showQuickPhoneAdd, setShowQuickPhoneAdd] = useState(false);
   const [qpBed, setQpBed] = useState('');
+  const [qpName, setQpName] = useState('');
   const [qpDiagnosis, setQpDiagnosis] = useState('');
   const [qpContent, setQpContent] = useState('');
   const [qpPriority, setQpPriority] = useState<GeneralOrder['priority']>('normal');
   const [qpError, setQpError] = useState('');
+
+  // HIS inpatient cache for bed -> name + diagnosis autofill
+  const [hisInpatients, setHisInpatients] = useState<HisInpatient[]>(() => getCachedHisInpatients());
+  const [hisBedLoading, setHisBedLoading] = useState(false);
+  const [hisBedHint, setHisBedHint] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // Toggle for the main search & switcher dashboard panel, default collapsed!
   const [isDashboardExpanded, setIsDashboardExpanded] = useState(false);
@@ -673,21 +694,28 @@ export default function App() {
     setFavPrompt({ mrn: isMrn ? b : '', bed: isMrn ? '' : b, diagnosis: diagnosis === '無' ? '' : diagnosis.trim(), note: note.trim() });
   };
 
-  // 3. Index bed→diagnosis mapping for autofill suggestions (diagnosis only, no cross-shift patient data)
+  // 3. Index bed→(name, diagnosis) mapping for autofill suggestions (no cross-shift patient data)
   useEffect(() => {
     try {
       const profiles = getValidBedProfiles();
 
-      const updateDiagnosis = (bed: string, diagnosis: string, skip: string[]) => {
-        if (!bed || !diagnosis || skip.includes(diagnosis)) return;
+      const updateProfile = (bed: string, name: string, diagnosis: string, skip: string[]) => {
         const key = bed.trim().toUpperCase();
         if (!key) return;
-        profiles[key] = { ...(profiles[key] || {}), bed: key, diagnosis };
+        const cleanName = name && name !== '不具名' ? name.trim() : '';
+        const cleanDx = diagnosis && !skip.includes(diagnosis) ? diagnosis.trim() : '';
+        if (!cleanName && !cleanDx) return;
+        profiles[key] = {
+          ...(profiles[key] || {}),
+          bed: key,
+          ...(cleanName ? { name: cleanName } : {}),
+          ...(cleanDx ? { diagnosis: cleanDx } : {}),
+        };
       };
 
-      newPatients.forEach(p => updateDiagnosis(p.bed, p.diagnosis, ['無']));
-      generalOrders.forEach(o => updateDiagnosis(o.bed, o.diagnosis, ['無', '無確切診斷']));
-      handoverPatients.forEach(h => updateDiagnosis(h.bed, h.diagnosis, ['無', '無確切診斷']));
+      newPatients.forEach(p => updateProfile(p.bed, p.name, p.diagnosis, ['無']));
+      generalOrders.forEach(o => updateProfile(o.bed, o.name, o.diagnosis, ['無', '無確切診斷']));
+      handoverPatients.forEach(h => updateProfile(h.bed, h.name, h.diagnosis, ['無', '無確切診斷']));
 
       localStorage.setItem(BED_PROFILES_KEY, JSON.stringify(profiles));
       if (!localStorage.getItem(BED_PROFILES_DATE_KEY)) {
@@ -808,15 +836,61 @@ export default function App() {
     }
   };
 
+  const applyHisInpatientToForm = (
+    pt: HisInpatient,
+    target: 'patient' | 'order' | 'handover' | 'qp',
+    opts?: { updateBed?: boolean; diagnosisOverride?: string }
+  ) => {
+    const cleanBed = (pt.bedNumber || '').trim().toUpperCase();
+    const cleanName = (pt.name || '').trim();
+    const cleanDx = (opts?.diagnosisOverride ?? pt.fallbackDiagnosis ?? '').trim();
+
+    if (target === 'patient') {
+      if (opts?.updateBed && cleanBed) setPBed(cleanBed);
+      if (cleanDx) setPDiagnosis(cleanDx);
+    } else if (target === 'order') {
+      if (opts?.updateBed && cleanBed) setOBed(cleanBed);
+      if (cleanName) setOName(cleanName);
+      if (cleanDx) setODiagnosis(cleanDx);
+    } else if (target === 'handover') {
+      if (opts?.updateBed && cleanBed) setHBed(cleanBed);
+      if (cleanName) setHName(cleanName);
+      if (cleanDx) setHDiagnosis(cleanDx);
+    } else if (target === 'qp') {
+      if (opts?.updateBed && cleanBed) setQpBed(cleanBed);
+      if (cleanName) setQpName(cleanName);
+      if (cleanDx) setQpDiagnosis(cleanDx);
+    }
+  };
+
   const checkAndAutofillBed = (inputBed: string, type: 'patient' | 'order' | 'handover') => {
     const norm = inputBed.trim().toUpperCase();
     if (!norm) return;
     try {
+      const cached = hisInpatients.length > 0 ? hisInpatients : getCachedHisInpatients();
+      if (cached.length > 0 && hisInpatients.length === 0) setHisInpatients(cached);
+      const hisMatch = matchHisInpatientByBed(cached, norm);
       const profile = getValidBedProfiles()[norm];
-      if (profile?.diagnosis) {
-        if (type === 'patient') setPDiagnosis(profile.diagnosis);
-        else if (type === 'order') setODiagnosis(profile.diagnosis);
-        else if (type === 'handover') setHDiagnosis(profile.diagnosis);
+      if (hisMatch) {
+        applyHisInpatientToForm(hisMatch, type, {
+          diagnosisOverride: hisMatch.fallbackDiagnosis?.trim() || profile?.diagnosis || '',
+        });
+        setHisBedHint({
+          ok: true,
+          msg: `院內帶入：${hisMatch.name}${hisMatch.doctorName ? ` · VS ${hisMatch.doctorName}` : ''}（${hisMatch.chartNumber}）`,
+        });
+        return;
+      }
+      if (profile) {
+        if (profile.diagnosis) {
+          if (type === 'patient') setPDiagnosis(profile.diagnosis);
+          else if (type === 'order') setODiagnosis(profile.diagnosis);
+          else if (type === 'handover') setHDiagnosis(profile.diagnosis);
+        }
+        if (profile.name) {
+          if (type === 'order') setOName(profile.name);
+          else if (type === 'handover') setHName(profile.name);
+        }
       }
     } catch (e) {
       console.error('Error in checkAndAutofillBed', e);
@@ -827,13 +901,75 @@ export default function App() {
     const norm = inputBed.trim().toUpperCase();
     if (!norm) return;
     try {
-      const profiles = getValidBedProfiles();
-      const profile = profiles[norm];
-      if (profile && profile.diagnosis) {
-        setQpDiagnosis(profile.diagnosis);
+      const cached = hisInpatients.length > 0 ? hisInpatients : getCachedHisInpatients();
+      if (cached.length > 0 && hisInpatients.length === 0) setHisInpatients(cached);
+      const hisMatch = matchHisInpatientByBed(cached, norm);
+      const profile = getValidBedProfiles()[norm];
+      if (hisMatch) {
+        applyHisInpatientToForm(hisMatch, 'qp', {
+          diagnosisOverride: hisMatch.fallbackDiagnosis?.trim() || profile?.diagnosis || '',
+        });
+        setHisBedHint({
+          ok: true,
+          msg: `院內帶入：${hisMatch.name}${hisMatch.doctorName ? ` · VS ${hisMatch.doctorName}` : ''}（${hisMatch.chartNumber}）`,
+        });
+        return;
+      }
+      if (profile) {
+        if (profile.diagnosis) setQpDiagnosis(profile.diagnosis);
+        if (profile.name) setQpName(profile.name);
       }
     } catch (e) {
       console.error('Error in checkAndAutofillQpBed', e);
+    }
+  };
+
+  const lookupBedFromHis = async (inputBed: string, target: 'order' | 'handover' | 'qp') => {
+    setHisBedLoading(true);
+    setHisBedHint(null);
+    try {
+      const cfg = loadHisConfig();
+      const list = await fetchHisInpatients(cfg.baseUrl, cfg.division, '', cfg.pin);
+      setHisInpatients(list);
+      const trimmed = inputBed.trim();
+      if (!trimmed) {
+        setHisBedHint({
+          ok: true,
+          msg: `已載入院內本科 ${list.length} 位在院病患，輸入床號即可自動帶入姓名與診斷`,
+        });
+        return;
+      }
+      const matched = matchHisInpatientByBed(list, trimmed);
+      if (!matched) {
+        setHisBedHint({
+          ok: false,
+          msg: `已載入本科 ${list.length} 位在院病患，查無床號「${trimmed.toUpperCase()}」`,
+        });
+        return;
+      }
+      let dx = matched.fallbackDiagnosis?.trim() || '';
+      if (!dx && matched.chartNumber) {
+        try {
+          const detail = await fetchHisPatientDetail(
+            cfg.baseUrl,
+            matched.chartNumber,
+            { vsn: matched.vsn, idNo: matched.idNo, division: cfg.division },
+            cfg.pin
+          );
+          if (detail.diagnosis?.trim()) dx = detail.diagnosis.trim();
+        } catch {
+          // keep fallback if detail fetch fails
+        }
+      }
+      applyHisInpatientToForm(matched, target, { diagnosisOverride: dx });
+      setHisBedHint({
+        ok: true,
+        msg: `已帶入：${matched.name}${matched.doctorName ? ` · VS ${matched.doctorName}` : ''}（${matched.chartNumber}）`,
+      });
+    } catch (e: any) {
+      setHisBedHint({ ok: false, msg: e?.message || '無法連線院內伺服器' });
+    } finally {
+      setHisBedLoading(false);
     }
   };
 
@@ -846,7 +982,7 @@ export default function App() {
     const newP: NewPatient = {
       id: `new-${Date.now()}`,
       bed: qpBed.trim().toUpperCase(),
-      name: '',
+      name: qpName.trim(),
       diagnosis: qpDiagnosis.trim(),
       note: qpContent.trim(),
       orderDone: false,
@@ -868,7 +1004,7 @@ export default function App() {
     const newO: GeneralOrder = {
       id: `order-${Date.now()}`,
       bed: qpBed.trim().toUpperCase(),
-      name: '',
+      name: qpName.trim(),
       diagnosis: qpDiagnosis.trim(),
       orderTask: qpContent.trim(),
       note: '',
@@ -891,7 +1027,7 @@ export default function App() {
     const newH: HandoverPatient = {
       id: `handover-${Date.now()}`,
       bed: qpBed.trim().toUpperCase(),
-      name: '',
+      name: qpName.trim(),
       diagnosis: qpDiagnosis.trim(),
       note: qpContent.trim(),
       attentionPoints: '',
@@ -908,10 +1044,12 @@ export default function App() {
 
   const clearQp = () => {
     setQpBed('');
+    setQpName('');
     setQpDiagnosis('');
     setQpContent('');
     setQpPriority('normal');
     setQpError('');
+    setHisBedHint(null);
   };
 
   // --- Handlers for high-level operations ---
@@ -1011,6 +1149,7 @@ export default function App() {
     setONote('');
     setOPriority('normal');
     setOError('');
+    setHisBedHint(null);
     setShowAddOrder(false);
   };
 
@@ -1060,10 +1199,11 @@ export default function App() {
     setHStatus('unstable');
     setHConsult(false);
     setHError('');
+    setHisBedHint(null);
     setShowAddHandover(false);
   };
 
-  const closePatientModal = () => { setShowAddPatient(false); setEditingPatientId(null); setPBed(''); setPDiagnosis(''); setPNote(''); setPError(''); };
+  const closePatientModal = () => { setShowAddPatient(false); setEditingPatientId(null); setPBed(''); setPDiagnosis(''); setPNote(''); setPError(''); setHisBedHint(null); };
 
   // Duplicate-bed guard: a bed already in the handover list can't be imported again
   const bedInHandover = (bed: string) =>
@@ -1087,7 +1227,7 @@ export default function App() {
       createdAt: new Date().toISOString()
     });
   };
-  const closeOrderModal = () => { setShowAddOrder(false); setEditingOrderId(null); setOBed(''); setOTask(''); setODiagnosis(''); setONote(''); setOPriority('normal'); setOError(''); };
+  const closeOrderModal = () => { setShowAddOrder(false); setEditingOrderId(null); setOBed(''); setOName(''); setOTask(''); setODiagnosis(''); setONote(''); setOPriority('normal'); setOError(''); setHisBedHint(null); };
 
   const importOrderToHandover = () => {
     if (!oBed.trim()) {
@@ -1098,7 +1238,7 @@ export default function App() {
     addHandover({
       id: `handover-${Date.now()}`,
       bed: oBed.trim().toUpperCase(),
-      name: '',
+      name: oName.trim(),
       diagnosis: oDiagnosis.trim(),
       note: oNote.trim(),
       attentionPoints: oTask.trim(),
@@ -1107,7 +1247,7 @@ export default function App() {
       createdAt: new Date().toISOString()
     });
   };
-  const closeHandoverModal = () => { setShowAddHandover(false); setEditingHandoverId(null); setHBed(''); setHDiagnosis(''); setHNote(''); setHStatus('unstable'); setHConsult(false); setHError(''); };
+  const closeHandoverModal = () => { setShowAddHandover(false); setEditingHandoverId(null); setHBed(''); setHName(''); setHDiagnosis(''); setHNote(''); setHStatus('unstable'); setHConsult(false); setHError(''); setHisBedHint(null); };
 
   // Esc closes whichever edit interface is currently open, most specific first
   useEffect(() => {
@@ -1134,6 +1274,69 @@ export default function App() {
         <span>{b.room}</span>
         {b.seat && <span style={{ fontWeight: 400 }}>-{b.seat}</span>}
       </span>
+    );
+  };
+
+  const renderHisBedAssist = (
+    bedVal: string,
+    nameVal: string,
+    onNameChange: (v: string) => void,
+    target: 'order' | 'handover' | 'qp'
+  ) => {
+    const suggestions = filterHisInpatientsByBedPrefix(hisInpatients, bedVal, 5);
+    if (!nameVal && !hisBedHint && suggestions.length === 0) return null;
+    return (
+      <div className="flex flex-col gap-1.5 -mt-2">
+        {nameVal && (
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-[0.715rem] text-slate-400 font-semibold shrink-0">姓名</span>
+            <input
+              type="text"
+              value={nameVal}
+              onChange={e => onNameChange(e.target.value)}
+              placeholder="病人姓名"
+              className="w-28 px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-hidden"
+            />
+            <button
+              type="button"
+              onClick={() => onNameChange('')}
+              title="清除姓名"
+              className="p-0.5 rounded text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X size={12} />
+            </button>
+          </div>
+        )}
+        {suggestions.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {suggestions.map(pt => (
+              <button
+                key={pt.chartNumber}
+                type="button"
+                onClick={() => {
+                  applyHisInpatientToForm(pt, target, { updateBed: true });
+                  setHisBedHint({
+                    ok: true,
+                    msg: `已帶入：${pt.name}${pt.doctorName ? ` · VS ${pt.doctorName}` : ''}（${pt.chartNumber}）`,
+                  });
+                }}
+                className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[0.715rem] bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer max-w-full"
+              >
+                <span className="font-mono font-bold shrink-0">{pt.bedNumber}</span>
+                <span className="font-semibold shrink-0">{pt.name}</span>
+                {pt.fallbackDiagnosis && (
+                  <span className="opacity-70 truncate max-w-[10rem]">{pt.fallbackDiagnosis}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        {hisBedHint && (
+          <p className={`text-[0.715rem] font-medium ${hisBedHint.ok ? 'text-indigo-600' : 'text-rose-600'}`}>
+            {hisBedHint.msg}
+          </p>
+        )}
+      </div>
     );
   };
 
@@ -1271,39 +1474,45 @@ export default function App() {
 
             {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
             <div className={`items-center gap-3 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
-              {/* Mode menu: duty board ⇄ chart notes */}
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsModeMenuOpen(o => !o)}
-                  className="flex items-center gap-1 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
-                  title="切換模式"
-                >
-                  {appMode === 'charts' ? '病歷紀錄' : 'Duty List'}
-                </button>
-                {isModeMenuOpen && (
-                  <>
-                    {/* ponytail: 透明背景代替 click-outside listener */}
-                    <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
-                    <div className="absolute left-0 top-full mt-1.5 bg-white border border-slate-200/80 rounded-xl z-50 py-1.5 min-w-[150px] shadow-lg">
-                      {([['duty', '值班列表', Clipboard], ['charts', '病歷紀錄', FileText]] as const).map(([m, label, Icon]) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => { setAppMode(m); setIsModeMenuOpen(false); }}
-                          className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left transition-colors cursor-pointer ${
-                            appMode === m ? 'font-semibold text-slate-900 bg-slate-50' : 'text-slate-600 hover:bg-slate-50'
-                          }`}
-                        >
-                          <Icon size={13} className="text-slate-400 shrink-0" />
-                          <span className="flex-1">{label}</span>
-                          {appMode === m && <Check size={10} className="text-slate-400 shrink-0" />}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
+              {/* Mode menu: duty board ⇄ chart notes (only when ?his=1 is enabled) */}
+              {hisEnabled ? (
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsModeMenuOpen(o => !o)}
+                    className="flex items-center gap-1 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                    title="切換模式"
+                  >
+                    {appMode === 'charts' ? '病歷紀錄' : 'Duty List'}
+                  </button>
+                  {isModeMenuOpen && (
+                    <>
+                      {/* ponytail: 透明背景代替 click-outside listener */}
+                      <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
+                      <div className="absolute left-0 top-full mt-1.5 bg-white border border-slate-200/80 rounded-xl z-50 py-1.5 min-w-[150px] shadow-lg">
+                        {([['duty', '值班列表', Clipboard], ['charts', '病歷紀錄', FileText]] as const).map(([m, label, Icon]) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => { setAppMode(m); setIsModeMenuOpen(false); }}
+                            className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left transition-colors cursor-pointer ${
+                              appMode === m ? 'font-semibold text-slate-900 bg-slate-50' : 'text-slate-600 hover:bg-slate-50'
+                            }`}
+                          >
+                            <Icon size={13} className="text-slate-400 shrink-0" />
+                            <span className="flex-1">{label}</span>
+                            {appMode === m && <Check size={10} className="text-slate-400 shrink-0" />}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <span className="px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans shrink-0">
+                  Duty List
+                </span>
+              )}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}
               {appMode === 'duty' && <>
               <div className="h-4 w-px bg-slate-200 shrink-0"></div>
@@ -1689,7 +1898,7 @@ export default function App() {
               {/* Form Content Area */}
               <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
                 {/* Row 1: Bed Input, Diagnosis Input in the same line */}
-                <div className="flex items-center gap-3 w-full">
+                <div className="flex items-center gap-2 sm:gap-3 w-full">
                   <div className="flex-1 max-w-[120px] flex items-center bg-emerald-50/50 px-2.5 py-1.5 rounded-xl border border-emerald-150">
                     <input
                       ref={qpBedRef}
@@ -1702,6 +1911,7 @@ export default function App() {
                         const val = bedInputValue(e);
                         setQpBed(val);
                         setQpError('');
+                        setHisBedHint(null);
                         checkAndAutofillQpBed(val);
                       }}
                       onKeyDown={(e) => handleKeyJump(e, qpDiagnosisRef)}
@@ -1725,7 +1935,21 @@ export default function App() {
                       title="主要診斷/病因"
                     />
                   </div>
+
+                  {hisEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => lookupBedFromHis(qpBed, 'qp')}
+                      disabled={hisBedLoading}
+                      title="從院內 HIS 依床號自動帶出姓名與診斷"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold hover:bg-indigo-100 shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      {hisBedLoading ? <RefreshCw size={12} className="animate-spin" /> : <Building2 size={12} />}
+                      <span>院內</span>
+                    </button>
+                  )}
                 </div>
+                {hisEnabled && renderHisBedAssist(qpBed, qpName, setQpName, 'qp')}
 
                 {/* Row 2: Detail Content Input (交代之細節/項目) */}
                 <div className="flex flex-col gap-1.5 w-full">
@@ -1824,7 +2048,7 @@ export default function App() {
 
         {/* 病歷模式：跨值班的病歷號 / 標籤 / 紀錄 */}
         {appMode === 'charts' && (
-          <ChartsTab records={chartRecords} onChange={setChartRecords} tags={chartTags} onTagsChange={setChartTags} search={searchQuery} />
+          <ChartsTab records={chartRecords} onChange={setChartRecords} tags={chartTags} onTagsChange={setChartTags} search={searchQuery} isDarkMode={isDarkMode} />
         )}
 
         {/* Fused Clinically Essential Metrics & Navigation Tab Switcher */}
@@ -1907,6 +2131,22 @@ export default function App() {
               >
                 <Pencil size={12} strokeWidth={2.5} />
               </button>
+              {hisEnabled && (
+                <>
+                  {/* Divider */}
+                  <div className="w-px h-3.5 bg-slate-200 shrink-0" />
+                  {/* Group 4: import from HIS */}
+                  <button
+                    type="button"
+                    onClick={() => setShowHisInpatientImport(true)}
+                    className="flex items-center gap-1 h-6 px-1.5 rounded text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all shrink-0 cursor-pointer"
+                    title="從院內 HIS 帶入住院新病人"
+                  >
+                    <Building2 size={12} strokeWidth={2.5} />
+                    <span className="text-[0.715rem] font-bold leading-none">院內</span>
+                  </button>
+                </>
+              )}
             </div>
             {/* Floating Overflow Add Button with dynamic hover scaling and layered drop-shadow */}
             <button
@@ -2530,8 +2770,8 @@ export default function App() {
                     </div>
                     <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
                       {/* Bed and Diagnosis in the same row */}
-                      <div className="flex items-center gap-3 w-full">
-                        <div className="flex-1 max-w-[80px] flex items-center bg-amber-50/55 px-2.5 py-1.5 rounded-xl border border-amber-150">
+                      <div className="flex items-center gap-2 sm:gap-3 w-full">
+                        <div className="flex-1 max-w-[88px] flex items-center bg-amber-50/55 px-2.5 py-1.5 rounded-xl border border-amber-150">
                           <input
                             ref={oBedRef}
                             required
@@ -2543,6 +2783,7 @@ export default function App() {
                               const val = bedInputValue(e);
                               setOBed(val);
                               setOError('');
+                              setHisBedHint(null);
                               checkAndAutofillBed(val, 'order');
                             }}
                             onKeyDown={(e) => handleKeyJump(e, oDiagnosisRef)}
@@ -2567,7 +2808,21 @@ export default function App() {
                             title="主要診斷"
                           />
                         </div>
+
+                        {hisEnabled && (
+                          <button
+                            type="button"
+                            onClick={() => lookupBedFromHis(oBed, 'order')}
+                            disabled={hisBedLoading}
+                            title="從院內 HIS 依床號自動帶出姓名與診斷"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold hover:bg-indigo-100 shrink-0 cursor-pointer disabled:opacity-50"
+                          >
+                            {hisBedLoading ? <RefreshCw size={12} className="animate-spin" /> : <Building2 size={12} />}
+                            <span>院內</span>
+                          </button>
+                        )}
                       </div>
+                      {hisEnabled && renderHisBedAssist(oBed, oName, setOName, 'order')}
 
                       {/* Task Detail (內容) */}
                       <div className="flex flex-col gap-1.5 w-full">
@@ -2740,7 +2995,7 @@ export default function App() {
                                 {renderBed(o.bed)}
                               </span>
                               {o.name && o.name !== '不具名' && (
-                                <span className="font-bold text-sm text-slate-850 shrink-0">{o.name && o.name !== '不具名'}</span>
+                                <span className="font-bold text-sm text-slate-850 shrink-0">{o.name}</span>
                               )}
                               <span
                                 onClick={(e) => {
@@ -2833,7 +3088,7 @@ export default function App() {
                             </span>
                             {o.name && o.name !== '不具名' && (
                               <span className="font-bold text-sm text-slate-800 truncate max-w-[80px]">
-                                {o.name && o.name !== '不具名'}
+                                {o.name}
                               </span>
                             )}
                           </div>
@@ -2939,7 +3194,7 @@ export default function App() {
                     </div>
                     <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
                       {/* Bed and Diagnosis on the same row */}
-                      <div className="flex items-center gap-3 w-full">
+                      <div className="flex items-center gap-2 sm:gap-3 w-full">
                         <div className="flex-1 max-w-[120px] flex items-center bg-rose-50/50 px-2.5 py-1.5 rounded-xl border border-rose-150">
                           <input
                             ref={hBedRef}
@@ -2952,6 +3207,7 @@ export default function App() {
                               const val = bedInputValue(e);
                               setHBed(val);
                               setHError('');
+                              setHisBedHint(null);
                               checkAndAutofillBed(val, 'handover');
                             }}
                             onKeyDown={(e) => handleKeyJump(e, hDiagnosisRef)}
@@ -2976,7 +3232,21 @@ export default function App() {
                             title="主要診斷"
                           />
                         </div>
+
+                        {hisEnabled && (
+                          <button
+                            type="button"
+                            onClick={() => lookupBedFromHis(hBed, 'handover')}
+                            disabled={hisBedLoading}
+                            title="從院內 HIS 依床號自動帶出姓名與診斷"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold hover:bg-indigo-100 shrink-0 cursor-pointer disabled:opacity-50"
+                          >
+                            {hisBedLoading ? <RefreshCw size={12} className="animate-spin" /> : <Building2 size={12} />}
+                            <span>院內</span>
+                          </button>
+                        )}
                       </div>
+                      {hisEnabled && renderHisBedAssist(hBed, hName, setHName, 'handover')}
 
                       {/* Merged: hNote (left) + orders at bed (right, with add) */}
                       <div className="grid grid-cols-2 gap-2">
@@ -3121,7 +3391,7 @@ export default function App() {
                         } : undefined}
                         onClick={isHandoverEditMode ? undefined : () => {
                           hEditFocusFieldRef.current = null;
-                          setEditingHandoverId(h.id); setHBed(h.bed);
+                          setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
                           setHDiagnosis(h.diagnosis || '');
                           setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                         }}
@@ -3144,7 +3414,7 @@ export default function App() {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   hEditFocusFieldRef.current = 'bed';
-                                  setEditingHandoverId(h.id); setHBed(h.bed);
+                                  setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
                                   setHDiagnosis(h.diagnosis || '');
                                   setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                                 }}
@@ -3157,14 +3427,14 @@ export default function App() {
                                 {renderBed(h.bed)}
                               </span>
                               {h.name && h.name !== '不具名' && (
-                                <span className="font-bold text-sm text-slate-850 shrink-0">{h.name && h.name !== '不具名'}</span>
+                                <span className="font-bold text-sm text-slate-850 shrink-0">{h.name}</span>
                               )}
                               {h.diagnosis && h.diagnosis !== '無' && (
                                 <span
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     hEditFocusFieldRef.current = 'diagnosis';
-                                    setEditingHandoverId(h.id); setHBed(h.bed);
+                                    setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
                                     setHDiagnosis(h.diagnosis || '');
                                     setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                                   }}
@@ -3195,7 +3465,7 @@ export default function App() {
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     hEditFocusFieldRef.current = 'note';
-                                    setEditingHandoverId(h.id); setHBed(h.bed);
+                                    setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
                                     setHDiagnosis(h.diagnosis || '');
                                     setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                                   }}
@@ -3250,7 +3520,7 @@ export default function App() {
                       id={`compact-handover-card-${h.id}`}
                       onClick={() => {
                         hEditFocusFieldRef.current = null;
-                        setEditingHandoverId(h.id); setHBed(h.bed);
+                        setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
                         setHDiagnosis(h.diagnosis || '');
                         setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                       }}
@@ -3263,7 +3533,7 @@ export default function App() {
                             onClick={(e) => {
                               e.stopPropagation();
                               hEditFocusFieldRef.current = 'bed';
-                              setEditingHandoverId(h.id); setHBed(h.bed);
+                              setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
                               setHDiagnosis(h.diagnosis || '');
                               setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                             }}
@@ -3277,7 +3547,7 @@ export default function App() {
                           </span>
                           {h.name && h.name !== '不具名' && (
                             <span className="font-bold text-sm text-slate-850 truncate max-w-[85px]">
-                              {h.name && h.name !== '不具名'}
+                              {h.name}
                             </span>
                           )}
                           <span className={`inline-block w-2.5 h-2.5 rounded-full shrink-0 ${
@@ -3307,7 +3577,7 @@ export default function App() {
                           onClick={(e) => {
                             e.stopPropagation();
                             hEditFocusFieldRef.current = 'note';
-                            setEditingHandoverId(h.id); setHBed(h.bed);
+                            setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
                             setHDiagnosis(h.diagnosis || '');
                             setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                           }}
@@ -3373,6 +3643,17 @@ export default function App() {
 
         </div>
       </main>
+      {showHisInpatientImport && (
+        <HisInpatientImportModal
+          isDarkMode={isDarkMode}
+          existingBeds={newPatients.map(p => p.bed)}
+          onImport={added => setNewPatients(prev => [...added, ...prev])}
+          onClose={() => {
+            setShowHisInpatientImport(false);
+            setHisInpatients(getCachedHisInpatients());
+          }}
+        />
+      )}
     </div>
   );
 }
