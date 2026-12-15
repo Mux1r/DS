@@ -167,7 +167,7 @@ export function HisSettingsModal({
             type="url"
             value={cfg.baseUrl}
             onChange={e => setCfg({ ...cfg, baseUrl: e.target.value })}
-            placeholder="https://wpb265.tail54a813.ts.net"
+            placeholder="https://wpb005.tail54a813.ts.net"
             className={`${fieldClass} font-mono`}
           />
           <span className="block text-[0.715rem] opacity-60">

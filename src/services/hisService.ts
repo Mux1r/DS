@@ -130,9 +130,14 @@ export interface HisPatientDetail {
 }
 
 const STORAGE_KEY = 'ds_his_config';
+const MIGRATED_WPB005_KEY = 'ds_his_migrated_wpb005';
+const LEGACY_URLS = new Set([
+  'https://wpb128.tail54a813.ts.net',
+  'https://wpb265.tail54a813.ts.net',
+]);
 
 export const DEFAULT_HIS_CONFIG: HisConfig = {
-  baseUrl: 'https://wpb265.tail54a813.ts.net',
+  baseUrl: 'https://wpb005.tail54a813.ts.net',
   division: '330',
   doctorCode: '',
   pin: '',
@@ -143,10 +148,18 @@ export function loadHisConfig(): HisConfig {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_HIS_CONFIG };
     const parsed = JSON.parse(raw);
+    let baseUrl = typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim()
+      ? parsed.baseUrl.trim().replace(/\/+$/, '')
+      : DEFAULT_HIS_CONFIG.baseUrl;
+    if (!localStorage.getItem(MIGRATED_WPB005_KEY)) {
+      if (LEGACY_URLS.has(baseUrl.toLowerCase())) {
+        baseUrl = DEFAULT_HIS_CONFIG.baseUrl;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, baseUrl }));
+      }
+      localStorage.setItem(MIGRATED_WPB005_KEY, '1');
+    }
     return {
-      baseUrl: typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim()
-        ? parsed.baseUrl.trim().replace(/\/+$/, '')
-        : DEFAULT_HIS_CONFIG.baseUrl,
+      baseUrl,
       division: typeof parsed.division === 'string' && parsed.division.trim()
         ? parsed.division.trim()
         : DEFAULT_HIS_CONFIG.division,
