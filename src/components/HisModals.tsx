@@ -132,7 +132,7 @@ export function HisSettingsModal({
       const res = await testHisConnection(cfg.baseUrl, cfg.pin);
       setTestResult({
         ok: true,
-        msg: `連線成功！後端：${res.server || 'ORSERVER'}${res.requirePin ? '（已啟用 PIN）' : ''}`,
+        msg: `連線成功！${res.node ? `節點：${res.node} · ` : ''}後端：${res.server || 'ORSERVER'}${res.requirePin ? '（已啟用 PIN）' : ''}`,
       });
     } catch (e: any) {
       setTestResult({ ok: false, msg: e?.message || '連線失敗' });
@@ -162,16 +162,16 @@ export function HisSettingsModal({
     >
       <div className="space-y-3 text-xs">
         <label className="block space-y-1">
-          <span className="font-bold">院內 API 網址（Tailscale Serve HTTPS）</span>
+          <span className="font-bold">院內 API 網址（預設固定入口自動選可用節點）</span>
           <input
             type="url"
             value={cfg.baseUrl}
             onChange={e => setCfg({ ...cfg, baseUrl: e.target.value })}
-            placeholder="https://wpb005.tail54a813.ts.net"
+            placeholder="https://mux1r.github.io/his-bridge"
             className={`${fieldClass} font-mono`}
           />
           <span className="block text-[0.715rem] opacity-60">
-            院內本機瀏覽器若走公司 Proxy 無法連 .ts.net，可暫改為 http://localhost:8080
+            填 https://mux1r.github.io/his-bridge（或留空）會自動從 wpb005 / wpb128 / wpb265 / wpi018 與本機挑選可用節點並故障轉移
           </span>
         </label>
 

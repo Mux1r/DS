@@ -156,23 +156,35 @@ export default function App() {
   const [hisInpatients, setHisInpatients] = useState<HisInpatient[]>(() => getCachedHisInpatients());
   const [tomorrowOrSurgeries, setTomorrowOrSurgeries] = useState<HisOrSurgery[]>(() => getCachedTomorrowOrSurgeries());
   const lastHisCacheAtRef = useRef<number>(0);
+  const lastHisFailAtRef = useRef<number>(0);
+  const hisCachePromiseRef = useRef<Promise<HisInpatient[]> | null>(null);
   const [hisBedHint, setHisBedHint] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  // Background auto-cache of ENT inpatients & tomorrow OR schedule (manual add only, never auto-adds cards;
-  // automatically updates bed number on existing MRN-linked records if a patient changed beds)
-  useEffect(() => {
-    if (!hisEnabled) return;
-    const refreshCache = async () => {
-      if (Date.now() - lastHisCacheAtRef.current < 10 * 60 * 1000) return;
-      lastHisCacheAtRef.current = Date.now();
-      const cfg = loadHisConfig();
-      const div = cfg.division || '330';
+  const syncHisInpatients = (force = false): Promise<HisInpatient[]> => {
+    if (!hisEnabled) return Promise.resolve([]);
+    const now = Date.now();
+    if (!force && lastHisCacheAtRef.current > 0 && now - lastHisCacheAtRef.current < 10 * 60 * 1000) {
+      return Promise.resolve(hisInpatients.length > 0 ? hisInpatients : getCachedHisInpatients());
+    }
+    if (!force && lastHisFailAtRef.current > 0 && now - lastHisFailAtRef.current < 15 * 1000) {
+      return Promise.resolve(hisInpatients.length > 0 ? hisInpatients : getCachedHisInpatients());
+    }
+    if (hisCachePromiseRef.current) return hisCachePromiseRef.current;
+
+    const cfg = loadHisConfig();
+    const div = cfg.division || '330';
+    const task = (async () => {
       try {
         const [inpatients, orRows] = await Promise.all([
           fetchHisInpatients(cfg.baseUrl, div, '', cfg.pin).catch(() => null),
           fetchTomorrowOrSurgeries(cfg.baseUrl, div, cfg.pin).catch(() => null),
         ]);
+        if (orRows) {
+          setTomorrowOrSurgeries(orRows);
+        }
         if (inpatients && inpatients.length > 0) {
+          lastHisCacheAtRef.current = Date.now();
+          lastHisFailAtRef.current = 0;
           setHisInpatients(inpatients);
           const bedByMrn = new Map<string, string>();
           inpatients.forEach(hp => {
@@ -221,17 +233,28 @@ export default function App() {
               return changed ? next : prev;
             });
           }
+          return inpatients;
         }
-        if (orRows) {
-          setTomorrowOrSurgeries(orRows);
-        }
+        lastHisFailAtRef.current = Date.now();
+        return [];
       } catch {
-        // silent when offline or outside hospital
+        lastHisFailAtRef.current = Date.now();
+        return [];
+      } finally {
+        hisCachePromiseRef.current = null;
       }
-    };
-    refreshCache();
+    })();
+    hisCachePromiseRef.current = task;
+    return task;
+  };
+
+  // Background auto-cache of ENT inpatients & tomorrow OR schedule (manual add only, never auto-adds cards;
+  // automatically updates bed number on existing MRN-linked records if a patient changed beds)
+  useEffect(() => {
+    if (!hisEnabled) return;
+    syncHisInpatients(false);
     const onVis = () => {
-      if (document.visibilityState === 'visible') refreshCache();
+      if (document.visibilityState === 'visible') syncHisInpatients(false);
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
@@ -1009,6 +1032,8 @@ export default function App() {
     }
   };
 
+  const bedLookupSeqRef = useRef<number>(0);
+
   const checkAndAutofillBed = (inputBed: string, type: 'patient' | 'order' | 'handover') => {
     const norm = inputBed.trim().toUpperCase();
     if (!norm) return;
@@ -1026,6 +1051,26 @@ export default function App() {
           msg: formatHisSummary(hisMatch),
         });
         return;
+      }
+      if (hisEnabled && cached.length === 0 && norm.length >= 3) {
+        const seq = ++bedLookupSeqRef.current;
+        setHisBedHint({ ok: true, msg: '正在同步院內在院名單…' });
+        syncHisInpatients(true).then(fresh => {
+          if (seq !== bedLookupSeqRef.current) return;
+          if (!fresh || fresh.length === 0) {
+            setHisBedHint({ ok: false, msg: '無法連線院內系統（請確認 Tailscale 或院內節點在線）' });
+            return;
+          }
+          const m = matchHisInpatientByBed(fresh, norm);
+          if (m) {
+            applyHisInpatientToForm(m, type, {
+              diagnosisOverride: m.fallbackDiagnosis?.trim() || profile?.diagnosis || '',
+            });
+            setHisBedHint({ ok: true, msg: formatHisSummary(m) });
+          } else {
+            setHisBedHint(null);
+          }
+        });
       }
       if (profile) {
         if (profile.diagnosis) {
@@ -1060,6 +1105,26 @@ export default function App() {
           msg: formatHisSummary(hisMatch),
         });
         return;
+      }
+      if (hisEnabled && cached.length === 0 && norm.length >= 3) {
+        const seq = ++bedLookupSeqRef.current;
+        setHisBedHint({ ok: true, msg: '正在同步院內在院名單…' });
+        syncHisInpatients(true).then(fresh => {
+          if (seq !== bedLookupSeqRef.current) return;
+          if (!fresh || fresh.length === 0) {
+            setHisBedHint({ ok: false, msg: '無法連線院內系統（請確認 Tailscale 或院內節點在線）' });
+            return;
+          }
+          const m = matchHisInpatientByBed(fresh, norm);
+          if (m) {
+            applyHisInpatientToForm(m, 'qp', {
+              diagnosisOverride: m.fallbackDiagnosis?.trim() || profile?.diagnosis || '',
+            });
+            setHisBedHint({ ok: true, msg: formatHisSummary(m) });
+          } else {
+            setHisBedHint(null);
+          }
+        });
       }
       if (profile) {
         if (profile.diagnosis) setQpDiagnosis(profile.diagnosis);
@@ -2519,6 +2584,7 @@ export default function App() {
                               const val = bedInputValue(e);
                               setPBed(val);
                               setPError('');
+                              setHisBedHint(null);
                               checkAndAutofillBed(val, 'patient');
                             }}
                             onKeyDown={(e) => handleKeyJump(e, pDiagnosisRef)}
