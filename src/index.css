@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
 @import "tailwindcss";
-/* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區） */
+/* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區；一律置於 font-family 第一順位） */
 @font-face {
   font-family: "HospitalEUDC";
   src: url("https://wpb005.tail54a813.ts.net/fonts/hospital-eudc.ttf") format("truetype"),
@@ -15,8 +15,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, "HospitalEUDC", monospace;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "HospitalEUDC", monospace;
+  --font-sans: "HospitalEUDC", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "HospitalEUDC", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* --- MORANDI PALETTE REDEFINITION --- */
   /* Holds quiet, desaturated, grayish medical colors */
