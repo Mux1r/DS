@@ -1427,8 +1427,10 @@ export default function App() {
     addHandover({
       id: `handover-${Date.now()}`,
       mrn: pMrn.trim() || undefined,
+      vs: pVs.trim() || undefined,
+      problems: pProblems.length > 0 ? pProblems : undefined,
       bed: pBed.trim().toUpperCase(),
-      name: '',
+      name: pName.trim(),
       diagnosis: pDiagnosis.trim(),
       note: '',
       attentionPoints: pNote.trim(),
@@ -1437,16 +1439,19 @@ export default function App() {
       createdAt: new Date().toISOString()
     });
   };
-  const closeOrderModal = () => { setShowAddOrder(false); setEditingOrderId(null); setOBed(''); setOName(''); setOTask(''); setODiagnosis(''); setONote(''); setOPriority('normal'); setOError(''); setHisBedHint(null); };
+  const closeOrderModal = () => { setShowAddOrder(false); setDetailModalTarget(null); setEditingOrderId(null); setOBed(''); setOName(''); setOMrn(''); setOVs(''); setOProblems([]); setOTask(''); setODiagnosis(''); setONote(''); setOPriority('normal'); setOError(''); setHisBedHint(null); };
 
   const importOrderToHandover = () => {
     if (!oBed.trim()) {
       setOError('請輸入床號！');
       return;
     }
-    if (bedInHandover(oBed)) return;
+    if (bedInHandover(oBed, oMrn)) return;
     addHandover({
       id: `handover-${Date.now()}`,
+      mrn: oMrn.trim() || undefined,
+      vs: oVs.trim() || undefined,
+      problems: oProblems.length > 0 ? oProblems : undefined,
       bed: oBed.trim().toUpperCase(),
       name: oName.trim(),
       diagnosis: oDiagnosis.trim(),
@@ -1457,7 +1462,7 @@ export default function App() {
       createdAt: new Date().toISOString()
     });
   };
-  const closeHandoverModal = () => { setShowAddHandover(false); setEditingHandoverId(null); setHBed(''); setHName(''); setHDiagnosis(''); setHNote(''); setHStatus('unstable'); setHConsult(false); setHError(''); setHisBedHint(null); };
+  const closeHandoverModal = () => { setShowAddHandover(false); setDetailModalTarget(null); setEditingHandoverId(null); setHBed(''); setHName(''); setHMrn(''); setHVs(''); setHProblems([]); setHDiagnosis(''); setHNote(''); setHStatus('unstable'); setHConsult(false); setHError(''); setHisBedHint(null); };
 
   // Esc closes whichever edit interface is currently open, most specific first
   useEffect(() => {
@@ -3335,7 +3340,7 @@ export default function App() {
                         } : undefined}
                         onClick={isOrderEditMode ? undefined : () => {
                           oEditFocusFieldRef.current = null;
-                          setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : '');
+                          setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
                           setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
                           setONote(o.note || '');
                           setOPriority(o.priority || 'normal'); setShowAddOrder(true);
@@ -3380,7 +3385,7 @@ export default function App() {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   oEditFocusFieldRef.current = 'bed';
-                                  setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : '');
+                                  setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
                                   setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
                                   setONote(o.note || '');
                                   setOPriority(o.priority || 'normal'); setShowAddOrder(true);
@@ -3393,7 +3398,7 @@ export default function App() {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   oEditFocusFieldRef.current = 'task';
-                                  setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : '');
+                                  setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
                                   setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
                                   setONote(o.note || '');
                                   setOPriority(o.priority || 'normal'); setShowAddOrder(true);
@@ -3427,7 +3432,7 @@ export default function App() {
                       id={`compact-order-card-${o.id}`}
                       onClick={() => {
                         oEditFocusFieldRef.current = null;
-                        setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : '');
+                        setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
                         setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
                         setONote(o.note || '');
                         setOPriority(o.priority || 'normal'); setShowAddOrder(true);
@@ -3469,7 +3474,7 @@ export default function App() {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 oEditFocusFieldRef.current = 'bed';
-                                setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : '');
+                                setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
                                 setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
                                 setONote(o.note || '');
                                 setOPriority(o.priority || 'normal'); setShowAddOrder(true);
@@ -3500,7 +3505,7 @@ export default function App() {
                           onClick={(e) => {
                             e.stopPropagation();
                             oEditFocusFieldRef.current = 'task';
-                            setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : '');
+                            setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
                             setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
                             setONote(o.note || '');
                             setOPriority(o.priority || 'normal'); setShowAddOrder(true);
@@ -3767,7 +3772,7 @@ export default function App() {
                         } : undefined}
                         onClick={isHandoverEditMode ? undefined : () => {
                           hEditFocusFieldRef.current = null;
-                          setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
+                          setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
                           setHDiagnosis(h.diagnosis || '');
                           setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                         }}
@@ -3790,7 +3795,7 @@ export default function App() {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   hEditFocusFieldRef.current = 'bed';
-                                  setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
+                                  setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
                                   setHDiagnosis(h.diagnosis || '');
                                   setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                                 }}
@@ -3810,7 +3815,7 @@ export default function App() {
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     hEditFocusFieldRef.current = 'diagnosis';
-                                    setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
+                                    setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
                                     setHDiagnosis(h.diagnosis || '');
                                     setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                                   }}
@@ -3841,7 +3846,7 @@ export default function App() {
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     hEditFocusFieldRef.current = 'note';
-                                    setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
+                                    setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
                                     setHDiagnosis(h.diagnosis || '');
                                     setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                                   }}
@@ -3896,7 +3901,7 @@ export default function App() {
                       id={`compact-handover-card-${h.id}`}
                       onClick={() => {
                         hEditFocusFieldRef.current = null;
-                        setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
+                        setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
                         setHDiagnosis(h.diagnosis || '');
                         setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                       }}
@@ -3909,7 +3914,7 @@ export default function App() {
                             onClick={(e) => {
                               e.stopPropagation();
                               hEditFocusFieldRef.current = 'bed';
-                              setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
+                              setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
                               setHDiagnosis(h.diagnosis || '');
                               setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                             }}
@@ -3953,7 +3958,7 @@ export default function App() {
                           onClick={(e) => {
                             e.stopPropagation();
                             hEditFocusFieldRef.current = 'note';
-                            setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : '');
+                            setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
                             setHDiagnosis(h.diagnosis || '');
                             setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                           }}
