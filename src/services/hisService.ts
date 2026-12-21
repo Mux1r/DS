@@ -121,6 +121,7 @@ export interface HisExamination {
 
 export interface HisPatientDetail {
   chartNumber: string;
+  patientName?: string;
   diagnosis: string;
   problems: string[];
   medications: HisMedication[];
@@ -659,8 +660,19 @@ export function formatSurgeryNote(s: HisOrSurgery): string {
   return lines.join('\n');
 }
 
-export function formatDetailSummary(detail: HisPatientDetail): string {
+export function formatDetailSummary(
+  detail: HisPatientDetail,
+  opts?: { mrn?: string; name?: string }
+): string {
   const sections: string[] = [];
+  const mrn = (opts?.mrn || detail.chartNumber || '').trim();
+  const name = (opts?.name || detail.patientName || '').trim();
+  const idParts: string[] = [];
+  if (mrn) idParts.push(`病歷號：${mrn}`);
+  if (name) idParts.push(`姓名：${name}`);
+  if (idParts.length > 0) {
+    sections.push(idParts.join('｜'));
+  }
   if (detail.diagnosis) {
     sections.push(`【診斷】\n${detail.diagnosis}`);
   }

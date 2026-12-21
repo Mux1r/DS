@@ -945,6 +945,7 @@ export function HisPatientReportModal({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copiedIdentity, setCopiedIdentity] = useState(false);
 
   const load = async (targetCfg = cfg) => {
     setLoading(true);
@@ -964,12 +965,27 @@ export function HisPatientReportModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mrn]);
 
+  const resolvedMrn = (detail?.chartNumber || mrn || '').trim();
+  const resolvedName = (detail?.patientName || '').trim();
+
   const handleCopy = async () => {
     if (!detail) return;
     try {
-      await navigator.clipboard.writeText(formatDetailSummary(detail));
+      await navigator.clipboard.writeText(formatDetailSummary(detail, { mrn: resolvedMrn, name: resolvedName }));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCopyIdentity = async () => {
+    const text = [resolvedMrn, resolvedName].filter(Boolean).join(' ');
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIdentity(true);
+      setTimeout(() => setCopiedIdentity(false), 1500);
     } catch {
       // ignore
     }
@@ -979,7 +995,7 @@ export function HisPatientReportModal({
     <>
       <HisModalShell
         isDarkMode={isDarkMode}
-        title={`院內報告查詢 · ${mrn}`}
+        title={resolvedName ? `院內報告查詢 · ${resolvedName} (${resolvedMrn})` : `院內報告查詢 · ${resolvedMrn}`}
         subtitle={patientLabel || '檢驗數值、檢查／病理報告與現行用藥'}
         onClose={onClose}
         maxWidth="max-w-2xl"
@@ -1017,6 +1033,29 @@ export function HisPatientReportModal({
             <p className="py-10 text-center opacity-60">正在從院內系統讀取診斷、用藥、檢驗與檢查報告…</p>
           ) : detail ? (
             <>
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/10">
+                <div className="flex items-center gap-3 min-w-0 flex-wrap">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="opacity-55">病歷號</span>
+                    <span className="font-mono font-bold select-all">{resolvedMrn}</span>
+                  </span>
+                  {resolvedName && (
+                    <span className="inline-flex items-center gap-1">
+                      <span className="opacity-55">姓名</span>
+                      <span className="font-bold select-all">{resolvedName}</span>
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyIdentity}
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  {copiedIdentity ? <Check size={12} className="text-emerald-600 stroke-[3]" /> : <ClipboardCopy size={12} />}
+                  {copiedIdentity ? '已複製' : '複製病歷/姓名'}
+                </button>
+              </div>
+
               <div className="flex items-center gap-1 p-0.5 bg-black/5 dark:bg-white/10 rounded-xl">
                 {(
                   [
@@ -1144,7 +1183,7 @@ export function HisPatientReportModal({
                   <button
                     type="button"
                     onClick={() => {
-                      onAppendNote(formatDetailSummary(detail));
+                      onAppendNote(formatDetailSummary(detail, { mrn: resolvedMrn, name: resolvedName }));
                       onClose();
                     }}
                     className="flex items-center gap-1 px-3.5 h-9 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer"
