@@ -352,6 +352,18 @@ export function HisOrImportModal({
   const handleConfirmImport = () => {
     const picked = visibleRows.filter(({ key }) => selected.has(key));
     if (!picked.length) return;
+    const duplicates = picked.filter(({ r }) => isAlreadyInCharts(r));
+    if (duplicates.length > 0) {
+      const names = duplicates
+        .slice(0, 6)
+        .map(({ r }) => `• ${r.chart || ''} ${r.nam || ''}${r.opr_dat ? ` (${r.opr_dat})` : ''}`.trim())
+        .join('\n');
+      const more = duplicates.length > 6 ? `\n…等共 ${duplicates.length} 筆` : '';
+      const ok = window.confirm(
+        `提醒：選取項目中有 ${duplicates.length} 筆已存在於病歷紀錄（重複病患）：\n\n${names}${more}\n\n確定仍要重複匯入嗎？`
+      );
+      if (!ok) return;
+    }
     const now = Date.now();
     const created: ChartRecord[] = picked.map(({ r }, idx) => ({
       id: `chart-his-${now}-${idx}`,
@@ -543,6 +555,17 @@ export function HisOrImportModal({
             </div>
           )}
 
+          {/* 重複匯入即時提醒 */}
+          {(() => {
+            const dupCount = visibleRows.filter(({ r, key }) => selected.has(key) && isAlreadyInCharts(r)).length;
+            return dupCount > 0 ? (
+              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 flex items-center gap-2 font-semibold">
+                <AlertCircle size={14} className="shrink-0" />
+                <span>已勾選 {dupCount} 筆重複病患紀錄，匯入前將再次確認。</span>
+              </div>
+            ) : null;
+          })()}
+
           {/* 底部動作列 */}
           <div className="flex items-center justify-between pt-2 border-t border-black/10 dark:border-white/10">
             <div className="flex items-center gap-2">
@@ -700,6 +723,21 @@ export function HisInpatientImportModal({
   const handleImport = () => {
     const picked = visible.filter(p => selected.has(p.chartNumber));
     if (!picked.length) return;
+    const dupes = picked.filter(p => {
+      const { match, bedChanged } = findMatch(p);
+      return Boolean(match) && !bedChanged;
+    });
+    if (dupes.length > 0) {
+      const names = dupes
+        .slice(0, 6)
+        .map(p => `• ${p.bedNumber} ${p.name}（${p.chartNumber}）`)
+        .join('\n');
+      const more = dupes.length > 6 ? `\n…等共 ${dupes.length} 位` : '';
+      const ok = window.confirm(
+        `提醒：以下 ${dupes.length} 位病患已存在於本班「新病人」清單（不會新增重複卡片，只會更新床號／主治／診斷）：\n\n${names}${more}\n\n確定繼續帶入／更新嗎？`
+      );
+      if (!ok) return;
+    }
     const now = Date.now();
     const created: NewPatient[] = [];
     const bedUpdates: HisBedUpdate[] = [];
@@ -890,6 +928,20 @@ export function HisInpatientImportModal({
               })}
             </div>
           )}
+
+          {(() => {
+            const dupCount = visible.filter(p => {
+              if (!selected.has(p.chartNumber)) return false;
+              const { match, bedChanged } = findMatch(p);
+              return Boolean(match) && !bedChanged;
+            }).length;
+            return dupCount > 0 ? (
+              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 flex items-center gap-2 font-semibold">
+                <AlertCircle size={14} className="shrink-0" />
+                <span>已勾選 {dupCount} 位本班已存在的病患（重複病患將只更新資料，送出前會再次提醒）。</span>
+              </div>
+            ) : null;
+          })()}
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-black/10 dark:border-white/10">
             <button

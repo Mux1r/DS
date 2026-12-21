@@ -1136,10 +1136,30 @@ export default function App() {
   };
 
 
+  const findDuplicateNewPatient = (bed: string, mrn = '') => {
+    const cleanMrn = mrn.trim();
+    if (cleanMrn) {
+      const byMrn = newPatients.find(p => (p.mrn || '').trim() === cleanMrn);
+      if (byMrn) return byMrn;
+    }
+    const normBed = bed.trim().toUpperCase();
+    if (normBed) {
+      return newPatients.find(p => p.bed.trim().toUpperCase() === normBed);
+    }
+    return undefined;
+  };
+
   const dispatchToPatient = () => {
     if (!qpBed.trim()) {
       setQpError('請輸入床號！');
       return;
+    }
+    const dup = findDuplicateNewPatient(qpBed, qpMrn);
+    if (dup) {
+      const label = [dup.bed, dup.name, dup.mrn ? `(${dup.mrn})` : ''].filter(Boolean).join(' ');
+      if (!window.confirm(`提醒：本班「新病人」清單已有重複病患 ${label}，確定仍要新增嗎？`)) {
+        return;
+      }
     }
     const newP: NewPatient = {
       id: `new-${Date.now()}`,
@@ -1256,7 +1276,14 @@ export default function App() {
       });
       setEditingPatientId(null);
     } else {
-      // Add Mode
+      // Add Mode：重複病患提醒
+      const dup = findDuplicateNewPatient(pBed, pMrn);
+      if (dup) {
+        const label = [dup.bed, dup.name, dup.mrn ? `(${dup.mrn})` : ''].filter(Boolean).join(' ');
+        if (!window.confirm(`提醒：本班「新病人」清單已有重複病患 ${label}，確定仍要新增嗎？`)) {
+          return;
+        }
+      }
       const newP: NewPatient = {
         id: `new-${Date.now()}`,
         bed: pBed.trim().toUpperCase(),
