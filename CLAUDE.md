@@ -1,5 +1,12 @@
 # CLAUDE.md — DS (值班系統)
 
+## 版本號必升規範
+
+- 每次程式碼或功能更新（非純文件調整），commit / push 前**必須**依 SemVer 更新 [package.json](package.json) 的 `version`（並同步 [package-lock.json](package-lock.json) 頂端兩處 `version`）：
+  - 大改／架構變更升 `X.0.0`、新功能升 `x.Y.0`、修 bug／微調升 `x.y.Z`。
+- `Header.tsx` 與 `Feedback.tsx` 會直接讀取 `package.json` 的 `version`。
+- 本 repo 附有 `.githooks/pre-push` 防呆檢查（啟用指令：`git config core.hooksPath .githooks`）。
+
 ## 院內造字字型（`HospitalEUDC`）統一規範
 
 本專案與 `his-bridge`、`tung-dr-helper`、`ENT-list` 共用同一套院內造字字型規範，調整字型或新增樣式時必須遵守：
