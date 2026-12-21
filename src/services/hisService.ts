@@ -127,6 +127,7 @@ export interface HisPatientDetail {
   medications: HisMedication[];
   labTests: HisLabTest[];
   examinations: HisExamination[];
+  surgeries?: HisOrSurgery[]; // 報告查詢時另外用病歷號查刀表併進來
   elapsedMs?: number;
 }
 
@@ -610,6 +611,31 @@ export async function fetchHisPatientDetail(
   return hisFetch<HisPatientDetail>(baseUrl, `/api/mo/patient-detail?${qs.toString()}`, pin, 25000);
 }
 
+// 用病歷號查近兩年的手術（新到舊）；查不到或失敗回空陣列，不擋報告本身
+export async function fetchHisPatientSurgeries(baseUrl: string, chartNumber: string, pin = ''): Promise<HisOrSurgery[]> {
+  const chart = cleanMrnDigits(chartNumber);
+  if (!chart) return [];
+  const fmt = (d: Date) => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+  const now = new Date();
+  try {
+    const rows = await fetchHisOrSurgeries(
+      baseUrl,
+      { mode: 'chart', q: chart, d1: fmt(new Date(now.getFullYear() - 2, now.getMonth(), now.getDate())), d2: fmt(now) },
+      pin
+    );
+    const seen = new Set<string>();
+    return rows
+      .filter(r => cleanMrnDigits(r.chart) === chart)
+      .filter(r => {
+        const k = `${r.opr_dat}|${r.obj}`;
+        return seen.has(k) ? false : (seen.add(k), true);
+      })
+      .sort((a, b) => (b.opr_dat || '').localeCompare(a.opr_dat || ''));
+  } catch {
+    return [];
+  }
+}
+
 // 依手術診斷 / 術式關鍵字自動預選 emyway Case Log 標籤（只回傳存在於 library 的標籤）
 const CASELOG_RULES: [string, RegExp][] = [
   ['鼻竇手術', /\b(fess|ess|sinus|ethmoid|maxillary|sphenoid|frontal\s+sinus|polypectomy)\b|鼻竇|篩竇|上頷竇/i],
@@ -675,6 +701,9 @@ export function formatDetailSummary(
   }
   if (detail.diagnosis) {
     sections.push(`【診斷】\n${detail.diagnosis}`);
+  }
+  if (detail.surgeries?.length) {
+    sections.push(`【手術】\n${detail.surgeries.slice(0, 5).map(formatSurgeryNote).join('\n\n')}`);
   }
   if (detail.medications.length > 0) {
     const meds = detail.medications

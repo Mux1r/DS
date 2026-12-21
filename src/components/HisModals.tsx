@@ -32,6 +32,7 @@ import {
   fetchHisMeta,
   fetchHisOrSurgeries,
   fetchHisPatientDetail,
+  fetchHisPatientSurgeries,
   formatDetailSummary,
   formatSurgeryNote,
   loadHisConfig,
@@ -951,8 +952,11 @@ export function HisPatientReportModal({
     setLoading(true);
     setError('');
     try {
-      const d = await fetchHisPatientDetail(targetCfg.baseUrl, mrn, { division: targetCfg.division }, targetCfg.pin);
-      setDetail(d);
+      const [d, surgeries] = await Promise.all([
+        fetchHisPatientDetail(targetCfg.baseUrl, mrn, { division: targetCfg.division }, targetCfg.pin),
+        fetchHisPatientSurgeries(targetCfg.baseUrl, mrn, targetCfg.pin),
+      ]);
+      setDetail({ ...d, surgeries });
     } catch (e: any) {
       setError(e?.message || '查詢失敗');
     } finally {
@@ -1062,7 +1066,7 @@ export function HisPatientReportModal({
                     ['exams', `檢查/病理 (${detail.examinations.length})`, FileText],
                     ['labs', `檢驗 (${detail.labTests.length})`, FlaskConical],
                     ['meds', `用藥 (${detail.medications.length})`, Pill],
-                    ['summary', '診斷問題', Stethoscope],
+                    ['summary', detail.surgeries?.length ? `診斷/手術 (${detail.surgeries.length})` : '診斷問題', Stethoscope],
                   ] as const
                 ).map(([k, label, Icon]) => (
                   <button
@@ -1088,6 +1092,12 @@ export function HisPatientReportModal({
                     </p>
                   </div>
                 )}
+
+                {tab === 'summary' && detail.surgeries?.map(op => (
+                  <div key={`${op.opr_dat}-${op.opr_seq}-${op.obj}`} className="p-3 rounded-xl border border-black/10 dark:border-white/10">
+                    <p className="whitespace-pre-wrap leading-relaxed">{formatSurgeryNote(op)}</p>
+                  </div>
+                ))}
 
                 {tab === 'exams' && (
                   detail.examinations.length === 0 ? (
