@@ -128,6 +128,7 @@ export interface HisPatientDetail {
   labTests: HisLabTest[];
   examinations: HisExamination[];
   surgeries?: HisOrSurgery[]; // 報告查詢時另外用病歷號查刀表併進來
+  entOpd?: HisOpdRecord; // 報告查詢時另外抓最近一次耳鼻喉科門診
   elapsedMs?: number;
 }
 
@@ -676,6 +677,41 @@ export function suggestCaselogTags(sub: string, obj: string, library: string[]):
   return matched;
 }
 
+export interface HisOpdRecord {
+  date: string;
+  type: 'OPD' | 'ER';
+  dept: string;
+  doctor: string;
+  visitNo: string;
+  subjective?: string;
+  objective?: string;
+  procedures?: { name: string; code?: string; note?: string }[];
+  medications?: { name: string; dose?: string; frequency?: string; route?: string; note?: string }[];
+}
+
+// 最近一次耳鼻喉科門診（/api/os21/records 回近兩年門急診，前端只留耳鼻喉 OPD）
+export async function fetchHisLatestEntOpd(baseUrl: string, chartNumber: string, pin = ''): Promise<HisOpdRecord | undefined> {
+  const chart = cleanMrnDigits(chartNumber); if (!chart) return undefined;
+  try {
+    const data = await hisFetch<{ records?: HisOpdRecord[] }>(baseUrl, `/api/os21/records?chart=${chart}&limit=30&days=730`, pin, 25000);
+    return pickLatestEntOpd(data.records || []);
+  } catch { return undefined; }
+}
+
+export function pickLatestEntOpd(records: HisOpdRecord[]): HisOpdRecord | undefined {
+  return records.filter(r => r.type === 'OPD' && /耳鼻|ENT/i.test(r.dept || ''))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+}
+
+export function formatOpdNote(r: HisOpdRecord): string {
+  const lines = [`門診日期：${r.date}${r.doctor ? `（${r.doctor}）` : ''}`];
+  if (r.subjective) lines.push(`S：${r.subjective}`);
+  if (r.objective) lines.push(`O：${r.objective}`);
+  if (r.procedures?.length) lines.push(`處置：${r.procedures.map(p => p.name).join('、')}`);
+  if (r.medications?.length) lines.push(`用藥：${r.medications.map(m => [m.name, m.dose, m.frequency].filter(Boolean).join(' ')).join('；')}`);
+  return lines.join('\n');
+}
+
 export function formatSurgeryNote(s: HisOrSurgery): string {
   const lines: string[] = [];
   if (s.opr_dat) lines.push(`手術日期：${s.opr_dat}${s.opr_room ? `（${s.opr_room} 刀房）` : ''}`);
@@ -704,6 +740,9 @@ export function formatDetailSummary(
   }
   if (detail.surgeries?.length) {
     sections.push(`【手術】\n${detail.surgeries.slice(0, 5).map(formatSurgeryNote).join('\n\n')}`);
+  }
+  if (detail.entOpd) {
+    sections.push(`【最近耳鼻喉門診】\n${formatOpdNote(detail.entOpd)}`);
   }
   if (detail.medications.length > 0) {
     const meds = detail.medications

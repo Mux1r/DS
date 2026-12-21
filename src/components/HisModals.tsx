@@ -35,6 +35,8 @@ import {
   fetchHisPatientSurgeries,
   formatDetailSummary,
   formatSurgeryNote,
+  formatOpdNote,
+  fetchHisLatestEntOpd,
   loadHisConfig,
   saveHisConfig,
   suggestCaselogTags,
@@ -952,11 +954,12 @@ export function HisPatientReportModal({
     setLoading(true);
     setError('');
     try {
-      const [d, surgeries] = await Promise.all([
+      const [d, surgeries, entOpd] = await Promise.all([
         fetchHisPatientDetail(targetCfg.baseUrl, mrn, { division: targetCfg.division }, targetCfg.pin),
         fetchHisPatientSurgeries(targetCfg.baseUrl, mrn, targetCfg.pin),
+        fetchHisLatestEntOpd(targetCfg.baseUrl, mrn, targetCfg.pin),
       ]);
-      setDetail({ ...d, surgeries });
+      setDetail({ ...d, surgeries, entOpd });
     } catch (e: any) {
       setError(e?.message || '查詢失敗');
     } finally {
@@ -1098,6 +1101,12 @@ export function HisPatientReportModal({
                     <p className="whitespace-pre-wrap leading-relaxed">{formatSurgeryNote(op)}</p>
                   </div>
                 ))}
+
+                {tab === 'summary' && detail.entOpd && (
+                  <div className="p-3 rounded-xl border border-black/10 dark:border-white/10">
+                    <p className="whitespace-pre-wrap leading-relaxed">{formatOpdNote(detail.entOpd)}</p>
+                  </div>
+                )}
 
                 {tab === 'exams' && (
                   detail.examinations.length === 0 ? (
