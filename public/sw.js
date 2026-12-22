@@ -1,12 +1,12 @@
-const CACHE_NAME = 'nurse-duty-v4'; // 換圖示時要加一，不然已安裝的手機會一直用快取裡的舊圖示
+const CACHE_NAME = 'nurse-duty-v5'; // 換圖示時要加一，不然已安裝的手機會一直用快取裡的舊圖示
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json',
-  './icon.svg',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png'
+  './manifest.json?v=2',
+  './favicon.png?v=2',
+  './icon-192.png?v=2',
+  './icon-512.png?v=2',
+  './apple-touch-icon.png?v=2'
 ];
 
 // Install Event
