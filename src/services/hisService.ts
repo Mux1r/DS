@@ -161,6 +161,18 @@ export function isClusterBaseUrl(url: string): boolean {
 let cachedActiveNode: { url: string; at: number } | null = null;
 const ACTIVE_NODE_TTL_MS = 3 * 60 * 1000;
 
+// 節點有回應但不接受目前的 PIN（401）或已暫時鎖定（429）
+class HisPinError extends Error {}
+
+function pinErrorFor(status: number, pin: string, serverMsg?: string): HisPinError {
+  if (status === 429) return new HisPinError(serverMsg || 'PIN 碼錯誤次數過多，請稍後再試');
+  return new HisPinError(
+    pin.trim()
+      ? 'PIN 碼驗證失敗，請檢查院內 HIS 設定'
+      : '此連線需要 PIN 碼但尚未填寫（未直連 Tailscale，或經院內 Proxy 繞外網），請到院內 HIS 設定填入'
+  );
+}
+
 function firstResolved<T>(promises: Promise<T>[]): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     if (promises.length === 0) {
@@ -179,7 +191,8 @@ function firstResolved<T>(promises: Promise<T>[]): Promise<T> {
           }
         },
         err => {
-          lastErr = err;
+          // 全部失敗時優先回報 PIN 問題，而不是其他節點的連線失敗
+          if (!(lastErr instanceof HisPinError)) lastErr = err;
           pending -= 1;
           if (!settled && pending === 0) {
             reject(lastErr || new Error('全部院內節點皆無法連線'));
@@ -207,7 +220,12 @@ async function probeNode(url: string, pin = '', timeoutMs = 2500): Promise<strin
     const headers: Record<string, string> = {};
     if (pin.trim()) headers['X-OR-PIN'] = pin.trim();
     const res = await fetch(`${url}/api/auth`, { signal: controller.signal, headers });
-    if (res.ok || res.status === 401) return url;
+    if (res.ok) return url;
+    // 401 不算可用：同一節點經 Funnel 要 PIN、直連 Tailnet 不用，應優先選能通過驗證的節點
+    if (res.status === 401 || res.status === 429) {
+      const data = await res.json().catch(() => null);
+      throw pinErrorFor(res.status, pin, data?.error);
+    }
     throw new Error(`HTTP ${res.status}`);
   } finally {
     clearTimeout(timer);
@@ -296,7 +314,7 @@ async function singleHisFetch<T>(
     const res = await fetch(`${nodeUrl}${path}`, { signal: controller.signal, headers });
     const data = await res.json();
     if (!res.ok) {
-      if (res.status === 401) throw new Error('PIN 碼驗證失敗，請檢查院內 HIS 設定');
+      if (res.status === 401 || res.status === 429) throw pinErrorFor(res.status, pin, data?.error);
       throw new Error(data?.error || `HTTP ${res.status}`);
     }
     return data as T;
@@ -326,16 +344,20 @@ async function hisFetch<T>(
   let node: string;
   try {
     node = await resolveHisClusterNode(pin);
-  } catch {
+  } catch (err) {
+    if (err instanceof HisPinError) throw err;
     throw new Error('無法連線至任一院內節點（wpb005 / wpb128 / wpb265 / wpi018），請確認 Tailscale 已開啟');
   }
   try {
     return await singleHisFetch<T>(node, path, pin, timeoutMs);
   } catch (err: any) {
-    const msg = String(err?.message || '');
-    if (msg.includes('PIN')) throw err;
     cachedActiveNode = null;
-    const fallbackNode = await resolveHisClusterNode(pin, node);
+    let fallbackNode: string;
+    try {
+      fallbackNode = await resolveHisClusterNode(pin, node);
+    } catch {
+      throw err; // 沒有其他可用節點時保留原始錯誤
+    }
     return singleHisFetch<T>(fallbackNode, path, pin, timeoutMs);
   }
 }
