@@ -155,7 +155,17 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         >
           <div className="shrink-0 border-b border-slate-200/70 dark:border-white/10">
             <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-              <h2 id="settings-title" className="text-base font-bold text-slate-800">設定</h2>
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={iconStyle === 'mascot' ? `${import.meta.env.BASE_URL}splash.webp` : appIconSrc}
+                  alt=""
+                  className={`w-9 h-9 shrink-0 ${iconStyle === 'mascot' ? 'rounded-full' : 'rounded-[22%]'}`}
+                />
+                <div>
+                  <h2 id="settings-title" className="text-base font-bold leading-tight text-slate-800">設定</h2>
+                  <p className="text-[0.786rem] text-slate-500">Pheluna</p>
+                </div>
+              </div>
               <button
                 type="button"
                 id="close-sidebar-btn"
@@ -344,11 +354,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 </button>
               </div>
 
-              {/* 關於：App 圖示放這裡，不放 top bar */}
-              <div className="flex flex-col items-center pt-4">
-                <img src={appIconSrc} alt="" className="w-16 h-16 rounded-[22%] shadow-md" />
-                <p className="text-sm font-bold mt-2.5 text-slate-800">Pheluna 值班</p>
-              </div>
               <p className="text-center text-[0.715rem] text-slate-500 font-mono">Clinical Shift v{version} · 僅供個人值班紀錄使用</p>
             </div>
           </div>

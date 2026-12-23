@@ -4,6 +4,7 @@ const ASSETS = [
   './index.html',
   './manifest.json?v=4',
   './manifest-mascot.json?v=4',
+  './splash.webp',
   './favicon.png?v=3',
   './icon-192.png?v=3',
   './icon-512.png?v=3',
