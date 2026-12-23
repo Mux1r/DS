@@ -341,6 +341,10 @@ export default function App() {
   // Firebase auth state
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  // 開場畫面在 index.html；登入狀態確認後就收掉
+  useEffect(() => {
+    if (!authLoading || PREVIEW) (window as any).__hideSplash?.();
+  }, [authLoading]);
   // Content-based sync guards: compare JSON instead of timing flags to avoid
   // snapshots clobbering local edits (checkbox flicker / lost updates)
   const localJsonRef = useRef('');
@@ -1919,12 +1923,7 @@ export default function App() {
                     className="flex items-center gap-1.5 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
                     title="切換模式"
                   >
-                    <img
-                      src={`${import.meta.env.BASE_URL}icon-192.png?v=2`}
-                      alt="Pheluna"
-                      className="w-6 h-6 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
-                    />
-                    <span>{appMode === 'charts' ? '病歷紀錄' : 'Pheluna'}</span>
+                    {appMode === 'charts' ? '病歷紀錄' : 'Pheluna'}
                   </button>
                   {isModeMenuOpen && (
                     <>
@@ -1950,13 +1949,8 @@ export default function App() {
                   )}
                 </div>
               ) : (
-                <span className="flex items-center gap-1.5 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans shrink-0">
-                  <img
-                    src={`${import.meta.env.BASE_URL}icon-192.png?v=2`}
-                    alt="Pheluna"
-                    className="w-6 h-6 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
-                  />
-                  <span>Pheluna</span>
+                <span className="px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans shrink-0">
+                  Pheluna
                 </span>
               )}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}

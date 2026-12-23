@@ -1,6 +1,6 @@
 {
-  "name": "Pheluna",
-  "short_name": "Pheluna",
+  "name": "Pheluna 值班病患管理",
+  "short_name": "Pheluna 值班",
   "description": "簡潔、高效的值班醫囑管理工具",
   "start_url": "./",
   "scope": "./",

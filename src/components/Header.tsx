@@ -138,12 +138,11 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
           <div className="shrink-0 border-b border-slate-200/70 dark:border-white/10">
             <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <img
-                  src={`${import.meta.env.BASE_URL}icon-192.png?v=2`}
-                  alt="Pheluna"
-                  className="w-7 h-7 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
-                />
-                <h2 id="settings-title" className="text-base font-bold text-slate-800">Pheluna 設定</h2>
+                <img src={`${import.meta.env.BASE_URL}splash.webp`} alt="" className="w-9 h-9 rounded-full shrink-0" />
+                <div>
+                  <h2 id="settings-title" className="text-base font-bold leading-tight text-slate-800">設定</h2>
+                  <p className="text-[0.786rem] text-slate-500">Pheluna</p>
+                </div>
               </div>
               <button
                 type="button"
