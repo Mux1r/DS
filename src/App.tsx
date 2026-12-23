@@ -103,6 +103,19 @@ export default function App() {
     localStorage.setItem('duty_dark_mode', String(isDarkMode));
   }, [isDarkMode]);
 
+  // Icon style toggle: 'pro' (原始專業圖示) vs 'mascot' (醫療姬)
+  const [iconStyle, setIconStyle] = useState<'pro' | 'mascot'>(() =>
+    localStorage.getItem('duty_icon_style') === 'mascot' ? 'mascot' : 'pro'
+  );
+
+  useEffect(() => {
+    localStorage.setItem('duty_icon_style', iconStyle);
+    const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (fav) fav.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-favicon.png' : 'favicon.png'}?v=3`;
+    const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'apple-touch-icon.png'}?v=3`;
+  }, [iconStyle]);
+
   // Density layout switch: true for high-density one-screen overview, false for full expanded card details
   const [isCompact, setIsCompact] = useState<boolean>(true);
 
@@ -1875,6 +1888,8 @@ export default function App() {
         setIsSidebarOpen={setIsSidebarOpen}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+        iconStyle={iconStyle}
+        onChangeIconStyle={setIconStyle}
         user={user}
         onSignOut={handleSignOut}
         availableShifts={availableShifts}
