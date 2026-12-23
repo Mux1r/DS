@@ -31,7 +31,7 @@ export default function LoginScreen() {
         />
 
         <div className="text-center">
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Pheluna</h1>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Pheluna 值班</h1>
           <p className="text-sm text-slate-500 mt-1">值班病患管理系統</p>
         </div>
 

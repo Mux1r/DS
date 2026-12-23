@@ -14,6 +14,7 @@ import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favori
 
 // Import UI components
 import Header from './components/Header';
+import type { IconStyle } from './homeIcon';
 import StatsBanner from './components/StatsBanner';
 import ChartsTab from './components/ChartsTab';
 import {
@@ -104,10 +105,9 @@ export default function App() {
   }, [isDarkMode]);
 
   // Icon style toggle: 'pro' (原始專業圖示) vs 'mascot' (醫療姬)
-  const [iconStyle, setIconStyle] = useState<'pro' | 'mascot'>(() =>
+  const [iconStyle, setIconStyle] = useState<IconStyle>(() =>
     localStorage.getItem('duty_icon_style') === 'mascot' ? 'mascot' : 'pro'
   );
-  const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=3`;
 
   useEffect(() => {
     localStorage.setItem('duty_icon_style', iconStyle);
@@ -115,6 +115,8 @@ export default function App() {
     if (fav) fav.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-favicon.png' : 'favicon.png'}?v=3`;
     const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
     if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'apple-touch-icon.png'}?v=3`;
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (manifest) manifest.href = `${import.meta.env.BASE_URL}manifest${iconStyle === 'mascot' ? '-mascot' : ''}${manifest.href.includes('-his') ? '-his' : ''}.json?v=4`;
   }, [iconStyle]);
 
   // Density layout switch: true for high-density one-screen overview, false for full expanded card details
@@ -1935,12 +1937,8 @@ export default function App() {
                     className="flex items-center gap-1.5 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
                     title="切換模式"
                   >
-                    <img
-                      src={appIconSrc}
-                      alt="Pheluna"
-                      className="w-6 h-6 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
-                    />
                     <span>{appMode === 'charts' ? '病歷紀錄' : 'Pheluna'}</span>
+                    <ChevronDown size={14} className="text-slate-400 shrink-0" />
                   </button>
                   {isModeMenuOpen && (
                     <>
@@ -1967,11 +1965,6 @@ export default function App() {
                 </div>
               ) : (
                 <span className="flex items-center gap-1.5 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans shrink-0">
-                  <img
-                    src={appIconSrc}
-                    alt="Pheluna"
-                    className="w-6 h-6 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
-                  />
                   <span>Pheluna</span>
                 </span>
               )}

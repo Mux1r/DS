@@ -9,6 +9,8 @@ import { DutyState, SyncStatus, Shift, FavoritePatient, LostShift } from '../typ
 import { generateHandoverText } from '../utils';
 import Tour, { TourStep } from './Tour';
 import Feedback from './Feedback';
+import HomeIconGuide from './HomeIconGuide';
+import { installedPlatform, type IconStyle } from '../homeIcon';
 import ShiftManager from './ShiftManager';
 import { FavoritesManager } from './Favorites';
 import { HisSettingsModal } from './HisModals';
@@ -26,6 +28,7 @@ import {
   MessageSquareWarning,
   Star,
   Building2,
+  Smartphone,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -35,8 +38,8 @@ interface HeaderProps {
   setIsSidebarOpen: (open: boolean) => void;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
-  iconStyle: 'pro' | 'mascot';
-  onChangeIconStyle: (style: 'pro' | 'mascot') => void;
+  iconStyle: IconStyle;
+  onChangeIconStyle: (style: IconStyle) => void;
   user?: User | null;
   onSignOut?: () => void;
   availableShifts?: Shift[];
@@ -78,6 +81,18 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新安裝
+  const [isIconGuideOpen, setIsIconGuideOpen] = useState(false);
+  const [iconGuidePlatform] = useState(installedPlatform);
+  const chooseIconStyle = (style: IconStyle) => {
+    if (style === iconStyle) return;
+    onChangeIconStyle(style);
+    // 拿掉專用連結的參數，不然重新整理會蓋掉剛選的
+    if (new URLSearchParams(window.location.search).has('icon')) {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+    }
+    if (iconGuidePlatform && localStorage.getItem('duty_icon_guide_off') !== '1') setIsIconGuideOpen(true);
+  };
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isShiftSectionOpen, setIsShiftSectionOpen] = useState(false);
   const [isHisSettingsOpen, setIsHisSettingsOpen] = useState(false);
@@ -140,14 +155,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         >
           <div className="shrink-0 border-b border-slate-200/70 dark:border-white/10">
             <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <img
-                  src={appIconSrc}
-                  alt="Pheluna"
-                  className="w-7 h-7 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
-                />
-                <h2 id="settings-title" className="text-base font-bold text-slate-800">Pheluna 設定</h2>
-              </div>
+              <h2 id="settings-title" className="text-base font-bold text-slate-800">設定</h2>
               <button
                 type="button"
                 id="close-sidebar-btn"
@@ -273,7 +281,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                     />
                     <button
                       type="button"
-                      onClick={() => onChangeIconStyle('pro')}
+                      onClick={() => chooseIconStyle('pro')}
                       aria-pressed={iconStyle === 'pro'}
                       className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'pro' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
                     >
@@ -282,7 +290,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                     </button>
                     <button
                       type="button"
-                      onClick={() => onChangeIconStyle('mascot')}
+                      onClick={() => chooseIconStyle('mascot')}
                       aria-pressed={iconStyle === 'mascot'}
                       className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'mascot' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
                     >
@@ -291,6 +299,15 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                     </button>
                   </div>
                 </div>
+                {iconGuidePlatform && (
+                  <button type="button" onClick={() => setIsIconGuideOpen(true)} aria-haspopup="dialog" className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-slate-800">{iconGuidePlatform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</span>
+                      <span className="block text-[0.786rem] text-slate-500">重新安裝，換成上面選的圖示</span>
+                    </span>
+                    <Smartphone size={16} className="text-indigo-600 shrink-0" />
+                  </button>
+                )}
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-slate-800">重新整理</p>
@@ -327,7 +344,12 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 </button>
               </div>
 
-              <p className="text-center text-[0.715rem] pt-1 text-slate-500 font-mono">Clinical Shift v{version} · 僅供個人值班紀錄使用</p>
+              {/* 關於：App 圖示放這裡，不放 top bar */}
+              <div className="flex flex-col items-center pt-4">
+                <img src={appIconSrc} alt="" className="w-16 h-16 rounded-[22%] shadow-md" />
+                <p className="text-sm font-bold mt-2.5 text-slate-800">Pheluna 值班</p>
+              </div>
+              <p className="text-center text-[0.715rem] text-slate-500 font-mono">Clinical Shift v{version} · 僅供個人值班紀錄使用</p>
             </div>
           </div>
         </div>
@@ -356,6 +378,17 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
           onSaved={cfg => {
             try { setHisHostLabel(new URL(cfg.baseUrl).host); } catch { setHisHostLabel(cfg.baseUrl); }
           }}
+        />
+      )}
+      {isIconGuideOpen && iconGuidePlatform && (
+        <HomeIconGuide
+          platform={iconGuidePlatform}
+          iconStyle={iconStyle}
+          iconSrc={appIconSrc}
+          his={hisEnabled}
+          isDarkMode={isDarkMode}
+          onClose={() => setIsIconGuideOpen(false)}
+          onLater={() => { localStorage.setItem('duty_icon_guide_off', '1'); setIsIconGuideOpen(false); }}
         />
       )}
       {isFeedbackOpen && <Feedback user={user} isDarkMode={isDarkMode} onClose={() => setIsFeedbackOpen(false)} />}

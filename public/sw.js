@@ -1,8 +1,9 @@
-const CACHE_NAME = 'nurse-duty-v6'; // 換圖示時要加一，不然已安裝的手機會一直用快取裡的舊圖示
+const CACHE_NAME = 'nurse-duty-v7'; // 換圖示時要加一，不然已安裝的手機會一直用快取裡的舊圖示
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=3',
+  './manifest.json?v=4',
+  './manifest-mascot.json?v=4',
   './favicon.png?v=3',
   './icon-192.png?v=3',
   './icon-512.png?v=3',
