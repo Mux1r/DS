@@ -35,6 +35,8 @@ interface HeaderProps {
   setIsSidebarOpen: (open: boolean) => void;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
+  iconStyle: 'pro' | 'mascot';
+  onChangeIconStyle: (style: 'pro' | 'mascot') => void;
   user?: User | null;
   onSignOut?: () => void;
   availableShifts?: Shift[];
@@ -71,7 +73,8 @@ const TOUR_STEPS: TourStep[] = [
   { target: 'settings', title: '設定', body: '主題、交班簡報、值班管理、收藏病人、這個教學和意見回報都在這裡。' },
 ];
 
-export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode }: HeaderProps) {
+export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode }: HeaderProps) {
+  const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=3`;
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
@@ -139,7 +142,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
             <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <img
-                  src={`${import.meta.env.BASE_URL}icon-192.png?v=2`}
+                  src={appIconSrc}
                   alt="Pheluna"
                   className="w-7 h-7 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
                 />
@@ -257,6 +260,34 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                       className={`relative flex-1 h-full flex items-center justify-center cursor-pointer ${isDarkMode ? 'text-indigo-500' : 'text-slate-400'}`}
                     >
                       <Moon size={16} />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <span className="text-sm font-bold text-slate-800">圖示風格</span>
+                  <div className="relative w-44 h-10 p-1 rounded-xl flex items-center gap-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">
+                    <span
+                      aria-hidden
+                      className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg bg-[#fafaf9] dark:bg-[#3a3a34] border border-slate-200 dark:border-white/10 shadow-sm transition-transform duration-[260ms] ease-[cubic-bezier(0.3,0.9,0.3,1)]"
+                      style={{ transform: iconStyle === 'mascot' ? 'translateX(calc(100% + 4px))' : 'none' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => onChangeIconStyle('pro')}
+                      aria-pressed={iconStyle === 'pro'}
+                      className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'pro' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
+                    >
+                      <img src={`${import.meta.env.BASE_URL}icon-192.png?v=3`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                      <span className="text-xs">原始</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChangeIconStyle('mascot')}
+                      aria-pressed={iconStyle === 'mascot'}
+                      className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'mascot' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
+                    >
+                      <img src={`${import.meta.env.BASE_URL}mascot-192.png?v=3`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                      <span className="text-xs">醫療姬</span>
                     </button>
                   </div>
                 </div>

@@ -103,6 +103,20 @@ export default function App() {
     localStorage.setItem('duty_dark_mode', String(isDarkMode));
   }, [isDarkMode]);
 
+  // Icon style toggle: 'pro' (原始專業圖示) vs 'mascot' (醫療姬)
+  const [iconStyle, setIconStyle] = useState<'pro' | 'mascot'>(() =>
+    localStorage.getItem('duty_icon_style') === 'mascot' ? 'mascot' : 'pro'
+  );
+  const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=3`;
+
+  useEffect(() => {
+    localStorage.setItem('duty_icon_style', iconStyle);
+    const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (fav) fav.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-favicon.png' : 'favicon.png'}?v=3`;
+    const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'apple-touch-icon.png'}?v=3`;
+  }, [iconStyle]);
+
   // Density layout switch: true for high-density one-screen overview, false for full expanded card details
   const [isCompact, setIsCompact] = useState<boolean>(true);
 
@@ -1871,6 +1885,8 @@ export default function App() {
         setIsSidebarOpen={setIsSidebarOpen}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+        iconStyle={iconStyle}
+        onChangeIconStyle={setIconStyle}
         user={user}
         onSignOut={handleSignOut}
         availableShifts={availableShifts}
@@ -1920,7 +1936,7 @@ export default function App() {
                     title="切換模式"
                   >
                     <img
-                      src={`${import.meta.env.BASE_URL}icon-192.png?v=2`}
+                      src={appIconSrc}
                       alt="Pheluna"
                       className="w-6 h-6 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
                     />
@@ -1952,7 +1968,7 @@ export default function App() {
               ) : (
                 <span className="flex items-center gap-1.5 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans shrink-0">
                   <img
-                    src={`${import.meta.env.BASE_URL}icon-192.png?v=2`}
+                    src={appIconSrc}
                     alt="Pheluna"
                     className="w-6 h-6 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
                   />
