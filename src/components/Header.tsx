@@ -9,6 +9,7 @@ import { DutyState, SyncStatus, Shift, FavoritePatient, LostShift } from '../typ
 import { generateHandoverText } from '../utils';
 import Tour, { TourStep } from './Tour';
 import Feedback from './Feedback';
+import BrandMark from './BrandMark';
 import HomeIconGuide from './HomeIconGuide';
 import { installedPlatform, type IconStyle } from '../homeIcon';
 import ShiftManager from './ShiftManager';
@@ -156,11 +157,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
           <div className="shrink-0 border-b border-slate-200/70 dark:border-white/10">
             <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <img
-                  src={iconStyle === 'mascot' ? `${import.meta.env.BASE_URL}splash.webp` : appIconSrc}
-                  alt=""
-                  className={`w-9 h-9 shrink-0 ${iconStyle === 'mascot' ? 'rounded-full' : 'rounded-[22%]'}`}
-                />
+                <BrandMark mascot={iconStyle === 'mascot'} className="w-8 h-8 shrink-0 text-indigo-600" />
                 <div>
                   <h2 id="settings-title" className="text-base font-bold leading-tight text-slate-800">設定</h2>
                   <p className="text-[0.786rem] text-slate-500">Pheluna</p>
@@ -295,7 +292,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                       aria-pressed={iconStyle === 'pro'}
                       className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'pro' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
                     >
-                      <img src={`${import.meta.env.BASE_URL}icon-192.png?v=3`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                      <BrandMark mascot={false} className="w-[18px] h-[18px] shrink-0" />
                       <span className="text-xs">原始</span>
                     </button>
                     <button
@@ -304,7 +301,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                       aria-pressed={iconStyle === 'mascot'}
                       className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'mascot' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
                     >
-                      <img src={`${import.meta.env.BASE_URL}mascot-192.png?v=3`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                      <BrandMark mascot className="w-[18px] h-[18px] shrink-0" />
                       <span className="text-xs">醫療姬</span>
                     </button>
                   </div>

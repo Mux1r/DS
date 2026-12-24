@@ -49,6 +49,15 @@ export default function LoginScreen() {
           {isLoading ? '登入中...' : '使用 Google 帳號登入'}
         </button>
 
+        {import.meta.env.DEV && (
+          <button
+            onClick={() => { window.location.search = '?preview'; }}
+            className="w-full py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer"
+          >
+            <span className="text-xs font-bold text-slate-600">本機測試帳號（假資料）</span>
+          </button>
+        )}
+
         {error && (
           <p className="text-xs text-rose-500 bg-rose-50 px-3 py-2 rounded-lg border border-rose-100 w-full text-center">
             {error}
