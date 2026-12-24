@@ -754,7 +754,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   };
 
   return (
-    <div id="panel-charts" className="flex flex-col gap-2.5 bg-white rounded-xl p-2.5 border border-slate-150/80 shadow-xs">
+    <div id="panel-charts" className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2.5 *:shrink-0 bg-white rounded-t-xl md:rounded-b-xl p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-xs">
       {/* 標題列：左邊一顆鈕切換 Case Log ⇄ EPA，右邊功能只用圖示（名稱放 title／aria-label） */}
       <div className="flex items-center gap-1">
         <div role="tablist" className="flex gap-0.5 p-0.5 bg-slate-100 rounded-lg">

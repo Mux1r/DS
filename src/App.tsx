@@ -1930,7 +1930,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50/50 selection:bg-indigo-100 pt-[env(safe-area-inset-top)]" id="main-layout-root">
+    <div className="flex flex-col h-dvh selection:bg-indigo-100 pt-[env(safe-area-inset-top)]" id="main-layout-root">
       {/* Universal Sync banner or static top-bar */}
       <Header
         state={currentDutyState}
@@ -1975,15 +1975,15 @@ export default function App() {
       )}
 
       {/* Main Container */}
-      <main className="flex-grow max-w-7xl w-full mx-auto p-2 md:p-3" id="dashboard-content-main">
+      <main className="flex-1 min-h-0 flex flex-col max-w-7xl w-full mx-auto px-2 pt-2 md:p-3" id="dashboard-content-main">
         {/* Compact, tightly-spaced control ribbon replacing bulky header */}
-        <div className="flex flex-col gap-2 mb-2 text-xs" id="inline-sys-controls">
+        <div className="flex flex-col gap-2 mb-2 shrink-0 text-xs" id="inline-sys-controls">
           {/* Row 1: single top bar (mobile + desktop) */}
           <div className="flex flex-row items-center gap-1 h-12 bg-white border border-slate-200/50 px-1.5 rounded-xl shadow-sm w-full select-none">
 
             {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
             <div className={`items-center gap-1 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
-              {/* 標誌＋簡稱：有院內權限時點擊切換功能，與 Rixvia、Vitas 同一套 */}
+              {/* 標誌＋簡稱：有院內權限時是隱藏按鈕，點擊切到 Selene（病歷紀錄；Selene 是 Luna 的希臘名） */}
               {hisEnabled ? (
                 <div className="relative shrink-0" onKeyDown={e => { if (e.key === 'Escape') setIsModeMenuOpen(false); }}>
                   <button
@@ -1995,19 +1995,14 @@ export default function App() {
                     aria-expanded={isModeMenuOpen}
                   >
                     <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-indigo-600" />
-                    <span className="text-[14px] font-bold">Luna</span>
-                    {appMode === 'charts' && <>
-                      <span aria-hidden className="h-4 w-px mx-0.5 bg-slate-200 shrink-0" />
-                      <span className="text-[13px] font-semibold text-slate-600">病歷紀錄</span>
-                    </>}
-                    <ChevronDown size={14} className={`max-[350px]:hidden text-slate-400 shrink-0 transition-transform ${isModeMenuOpen ? 'rotate-180' : ''}`} />
+                    <span className="text-[14px] font-bold">{appMode === 'charts' ? 'Selene' : 'Luna'}</span>
                   </button>
                   {isModeMenuOpen && (
                     <>
                       {/* ponytail: 透明背景代替 click-outside listener */}
                       <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
                       <div role="menu" className="absolute left-0 top-full mt-2 bg-white border border-slate-200/80 rounded-xl z-50 py-1.5 min-w-40 shadow-lg">
-                        {([['duty', '值班列表', Clipboard, 'text-indigo-600'], ['charts', '病歷紀錄', FileText, 'text-amber-600']] as const).map(([m, label, Icon, tone]) => (
+                        {([['duty', 'Luna', '值班', Clipboard, 'text-indigo-600'], ['charts', 'Selene', '病歷紀錄', FileText, 'text-amber-600']] as const).map(([m, label, desc, Icon, tone]) => (
                           <button
                             key={m}
                             type="button"
@@ -2019,7 +2014,7 @@ export default function App() {
                             }`}
                           >
                             <Icon size={16} className={`${tone} shrink-0`} />
-                            <span className="flex-1">{label}</span>
+                            <span className="flex-1">{label} <span className="text-[11px] text-slate-400">{desc}</span></span>
                             {appMode === m && <Check size={14} className="text-slate-400 shrink-0" />}
                           </button>
                         ))}
@@ -2035,8 +2030,6 @@ export default function App() {
               )}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}
               {appMode === 'duty' && <>
-              <div className="h-4 w-px bg-slate-200 shrink-0 max-[350px]:hidden"></div>
-
               {/* Shift selector + add button (shared ref for click-outside) */}
               <div ref={dateDropdownRef} className="relative flex items-center">
                 {/* Dropdown toggle */}
@@ -2044,8 +2037,8 @@ export default function App() {
                   type="button"
                   onClick={() => { setIsDateDropdownOpen(o => !o); setShowAddShiftForm(false); }}
                   data-tour="shift"
-                  className={`flex items-center gap-1 text-sm font-semibold tabular-nums whitespace-nowrap px-1.5 py-1 rounded-lg transition-all cursor-pointer ${
-                    isDateDropdownOpen ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  className={`flex items-center gap-1.5 h-8 text-sm font-semibold tabular-nums whitespace-nowrap px-2.5 max-[350px]:px-2 rounded-lg transition-colors cursor-pointer bg-slate-100 hover:bg-slate-150 dark:bg-slate-150 ${
+                    isDateDropdownOpen ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
                   }`}
                   title="選擇值班區間"
                 >
@@ -2581,14 +2574,14 @@ export default function App() {
         {/* 3. One-Page Responsive Full-Screen Cockpit Panel */}
         <div
           id="dashboard-columns-grid"
-          className={`w-full flex-col gap-3.5 items-stretch ${appMode === 'duty' ? 'flex' : 'hidden'}`}
+          className={`w-full flex-1 min-h-0 flex-col ${appMode === 'duty' ? 'flex' : 'hidden'}`}
         >
           
           {/* ================= COLUMN 1: 新病人 Checklist ================= */}
           <div
             ref={panelNewRef}
             id="panel-new-patients"
-            className={`relative flex flex-col gap-2 bg-white rounded-b-xl p-2.5 border border-t-0 border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-t-xl md:rounded-b-xl px-2.5 pt-2.5 shadow-xs ${
               mobileTab !== 'new' ? 'hidden' : 'flex'
             }`}
           >
@@ -2802,7 +2795,7 @@ export default function App() {
             )}
 
             {/* Patients Checklist Content */}
-            <div className="flex flex-col gap-2 flex-grow" id="column-new-patients-list">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]" id="column-new-patients-list">
               {filteredNew.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
@@ -3230,7 +3223,7 @@ export default function App() {
           <div
             ref={panelOrdersRef}
             id="panel-general-orders"
-            className={`relative flex flex-col gap-2 bg-white rounded-b-xl p-2.5 border border-t-0 border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-t-xl md:rounded-b-xl px-2.5 pt-2.5 shadow-xs ${
               mobileTab !== 'orders' ? 'hidden' : 'flex'
             }`}
           >
@@ -3423,7 +3416,7 @@ export default function App() {
 
 
             {/* Orders Checklist list */}
-            <div className="flex flex-col gap-2" id="column-general-orders-list">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]" id="column-general-orders-list">
               {filteredOrders.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
@@ -3652,7 +3645,7 @@ export default function App() {
           <div
             ref={panelHandoversRef}
             id="panel-handovers"
-            className={`relative flex flex-col gap-2 bg-white rounded-b-xl p-2.5 border border-t-0 border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-t-xl md:rounded-b-xl px-2.5 pt-2.5 shadow-xs ${
               mobileTab !== 'handovers' ? 'hidden' : 'flex'
             }`}
           >
@@ -3852,7 +3845,7 @@ export default function App() {
 
 
             {/* List Handovers cards */}
-            <div className="flex flex-col gap-2" id="column-handovers-list">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]" id="column-handovers-list">
               {filteredHandovers.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">

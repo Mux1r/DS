@@ -27,7 +27,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
 
   return (
     <div
-      className="folder-tab-tray flex gap-1 px-2.5 pt-1.5 rounded-t-xl border border-b-0 border-slate-150/80 overflow-hidden"
+      className="flex gap-1 px-4 shrink-0 overflow-hidden"
       id="stats-tab-banner-container"
       data-tour="tabs"
     >
@@ -44,7 +44,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
               active ? `folder-tab-active ${text}` : 'rounded-t-xl text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Icon size={14} className="shrink-0" />
+            <Icon size={14} className="shrink-0 max-[350px]:hidden" />
             {label}
             <span className={`min-w-[18px] px-1 py-0.5 rounded-md text-[11px] text-center tabular-nums leading-none shrink-0 ${badge}`}>{count}</span>
           </button>

@@ -369,11 +369,8 @@ body {
 }
 
 /* 資料夾式分頁：底部左右凹圓角，和下方面板同色相連（與 Vitas 相同） */
-:root { --tab-tray: #efefeb; --surface: #ffffff; }
-.dark { --tab-tray: #1b1b18; --surface: #2c2c27; }
-@utility folder-tab-tray {
-  background-color: var(--tab-tray);
-}
+:root { --surface: #ffffff; }
+.dark { --surface: #2c2c27; }
 @utility folder-tab-active {
   position: relative;
   background-color: var(--surface);
