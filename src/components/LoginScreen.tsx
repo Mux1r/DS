@@ -25,7 +25,7 @@ export default function LoginScreen() {
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-100 p-8 flex flex-col items-center gap-6">
         {/* 跟主畫面同一個 App 圖示 */}
         <img
-          src={`${import.meta.env.BASE_URL}${localStorage.getItem('duty_icon_style') === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=3`}
+          src={`${import.meta.env.BASE_URL}${localStorage.getItem('duty_icon_style') === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=4`}
           alt="Pheluna"
           className="w-20 h-20 rounded-[22%] shadow-lg"
         />

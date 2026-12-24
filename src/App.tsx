@@ -107,14 +107,14 @@ export default function App() {
   const [iconStyle, setIconStyle] = useState<'pro' | 'mascot'>(() =>
     localStorage.getItem('duty_icon_style') === 'mascot' ? 'mascot' : 'pro'
   );
-  const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=3`;
+  const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=4`;
 
   useEffect(() => {
     localStorage.setItem('duty_icon_style', iconStyle);
     const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (fav) fav.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-favicon.png' : 'favicon.png'}?v=3`;
+    if (fav) fav.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-favicon.png' : 'favicon.png'}?v=4`;
     const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
-    if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'apple-touch-icon.png'}?v=3`;
+    if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'apple-touch-icon.png'}?v=4`;
   }, [iconStyle]);
 
   // Density layout switch: true for high-density one-screen overview, false for full expanded card details

@@ -74,7 +74,7 @@ const TOUR_STEPS: TourStep[] = [
 ];
 
 export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode }: HeaderProps) {
-  const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=3`;
+  const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=4`;
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
@@ -277,7 +277,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                       aria-pressed={iconStyle === 'pro'}
                       className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'pro' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
                     >
-                      <img src={`${import.meta.env.BASE_URL}icon-192.png?v=3`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                      <img src={`${import.meta.env.BASE_URL}icon-192.png?v=4`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
                       <span className="text-xs">原始</span>
                     </button>
                     <button
@@ -286,7 +286,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                       aria-pressed={iconStyle === 'mascot'}
                       className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'mascot' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
                     >
-                      <img src={`${import.meta.env.BASE_URL}mascot-192.png?v=3`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                      <img src={`${import.meta.env.BASE_URL}mascot-192.png?v=4`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
                       <span className="text-xs">醫療姬</span>
                     </button>
                   </div>
