@@ -86,11 +86,11 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
     }
   };
 
-  const panel = isDarkMode ? 'bg-[#2c2c27] border-white/10 text-[#eaeade]' : 'bg-[#fafaf9] border-[#e8e8e3] text-[#33332d]';
+  const panel = isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]';
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+8vh)]" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
-      <div className={`relative w-full max-w-md max-h-[84vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-scale-up ${panel}`}>
+      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
+      <div className={`relative w-full max-w-md max-h-[84vh] rounded-3xl glass-modal flex flex-col overflow-hidden animate-scale-up ${panel}`}>
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
           <h3 id="feedback-title" className="text-sm font-bold">意見回報</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
