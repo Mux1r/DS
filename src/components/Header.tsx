@@ -30,6 +30,8 @@ import {
   Star,
   Building2,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import * as anim from '../motion';
 
 interface HeaderProps {
   state: DutyState;
@@ -172,142 +174,158 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
 
   return (
     <>
-      {isSidebarOpen && (
-        <div
-          id="sidebar-drawer-portal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="settings-title"
-          className="fixed inset-0 z-50 flex flex-col page-glass backdrop-blur-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-fade-in"
-        >
-          <div className="shrink-0 border-b border-slate-200 dark:border-white/10">
-            <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <BrandMark mascot={iconStyle === 'mascot'} className="w-8 h-8 shrink-0 text-indigo-600" />
-                <div>
-                  <h2 id="settings-title" className="text-base font-bold leading-tight text-slate-800">設定</h2>
-                  <p className="text-[11px] text-slate-600">Pheluna</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                id="close-sidebar-btn"
-                onClick={() => setIsSidebarOpen(false)}
-                aria-label="關閉設定"
-                className="p-2 rounded-full text-slate-500 hover:bg-slate-200/60 dark:hover:bg-white/10 cursor-pointer"
-              >
-                <X size={20} />
-              </button>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto custom-scrollbar">
-            {/* 字級寫在 span 上：index.css 對 button 設了 font-size: inherit */}
-            <div className="max-w-md mx-auto px-4 py-5 space-y-6 text-slate-800">
-              {/* 帳號：直接一列，不包卡片 */}
-              {user && (
-                <div className="flex items-center gap-3 px-1">
-                  {user.photoURL ? (
-                    <img src={user.photoURL} referrerPolicy="no-referrer" alt="" className="w-10 h-10 rounded-full shrink-0" />
-                  ) : (
-                    <span className="w-10 h-10 rounded-full border border-[var(--glass-line)] bg-[var(--glass-modal)] flex items-center justify-center shrink-0 text-sm font-bold text-slate-700">
-                      {(user.displayName || user.email || 'U')[0].toUpperCase()}
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-800 truncate">{user.displayName || user.email}</p>
-                    <p className="flex items-center gap-1.5 text-[11px] text-slate-600">
-                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${syncStatus.error ? 'bg-rose-500' : syncStatus.isSyncing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
-                      {syncStatus.error ? '同步失敗，請檢查網路' : syncStatus.isSyncing ? '同步中…' : '已同步'}
-                    </p>
+      <AnimatePresence>
+        {isSidebarOpen && (
+          <motion.div {...anim.page}
+            id="sidebar-drawer-portal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-title"
+            className="fixed inset-0 z-50 flex flex-col page-glass backdrop-blur-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          >
+            <div className="shrink-0 border-b border-slate-200 dark:border-white/10">
+              <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-8 h-8 shrink-0 text-indigo-600" />
+                  <div>
+                    <h2 id="settings-title" className="text-base font-bold leading-tight text-slate-800">設定</h2>
+                    <p className="text-[11px] text-slate-600">Pheluna</p>
                   </div>
-                  <button type="button" onClick={onSignOut} className="shrink-0 cursor-pointer">
-                    <span className="text-xs font-bold text-rose-500 hover:underline">登出</span>
-                  </button>
                 </div>
-              )}
-
-              {/* Luna 自己的功能：值班一大塊，旁邊收藏與院內連線，交班簡報是動作所以獨立一條 */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <ControlTile kind="big" className="row-span-2" icon={<CalendarDays size={18} />} tone="indigo" label={selectedShift ? shiftLabel(selectedShift) : '還沒有值班'} sub="值班管理" aria-haspopup="dialog" onClick={() => setIsShiftSectionOpen(true)} />
-                <ControlTile kind="pill" icon={<Star size={18} className={favorites.length ? 'fill-current' : ''} />} tone="gold" label="收藏病人" sub={`${favorites.length} 位`} aria-haspopup="dialog" onClick={() => setIsFavoritesOpen(true)} />
-                <ControlTile kind="pill" icon={<Building2 size={18} />} tone="teal" label="院內連線" sub={HIS_ROLE_LABEL[getHisRole()] + (isBedFillOn() ? ' · 自動帶入' : '')} aria-haspopup="dialog" onClick={() => setIsHisSettingsOpen(true)} />
-                <ControlTile kind="slim" className="col-span-2" id="copy-handover-text-btn" icon={copiedHandover ? <Check size={15} /> : <ClipboardCopy size={15} />} tone="lime" label={copiedHandover ? '已複製交班簡報' : '複製交班簡報'} onClick={handleCopyHandover} />
-              </div>
-
-              {/* 四個 app 都相同 */}
-              <SettingsCommon
-                dark={isDarkMode}
-                onDark={onChangeDarkMode}
-                mascot={iconStyle === 'mascot'}
-                onMascot={mascot => chooseIconStyle(mascot ? 'mascot' : 'pro')}
-                copied={copiedLink}
-                onShare={shareApp}
-                installed={!!iconGuidePlatform}
-                onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : (setIsSidebarOpen(false), handleInstallApp()))}
-                onTour={appMode === 'duty' ? () => { setIsSidebarOpen(false); setIsTourOpen(true); } : undefined}
-                onChangelog={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }}
-                onFeedback={() => setIsFeedbackOpen(true)}
-              />
-
-              {/* 關於 */}
-              <div className="pt-1 text-center text-[11px] text-slate-600">
-                <p className="flex items-center justify-center gap-1.5">
-                  <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 text-indigo-600" />
-                  <span className="text-xs font-bold text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</span>
-                  v{version}
-                </p>
-                <p className="mt-1">僅供個人值班紀錄使用</p>
+                <button
+                  type="button"
+                  id="close-sidebar-btn"
+                  onClick={() => setIsSidebarOpen(false)}
+                  aria-label="關閉設定"
+                  className="p-2 rounded-full text-slate-500 hover:bg-slate-200/60 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <X size={20} />
+                </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+  
+            <div className="flex-1 overflow-y-auto custom-scrollbar">
+              {/* 字級寫在 span 上：index.css 對 button 設了 font-size: inherit */}
+              <div className="max-w-md mx-auto px-4 py-5 space-y-6 text-slate-800">
+                {/* 帳號：直接一列，不包卡片 */}
+                {user && (
+                  <div className="flex items-center gap-3 px-1">
+                    {user.photoURL ? (
+                      <img src={user.photoURL} referrerPolicy="no-referrer" alt="" className="w-10 h-10 rounded-full shrink-0" />
+                    ) : (
+                      <span className="w-10 h-10 rounded-full border border-[var(--glass-line)] bg-[var(--glass-modal)] flex items-center justify-center shrink-0 text-sm font-bold text-slate-700">
+                        {(user.displayName || user.email || 'U')[0].toUpperCase()}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-slate-800 truncate">{user.displayName || user.email}</p>
+                      <p className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${syncStatus.error ? 'bg-rose-500' : syncStatus.isSyncing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+                        {syncStatus.error ? '同步失敗，請檢查網路' : syncStatus.isSyncing ? '同步中…' : '已同步'}
+                      </p>
+                    </div>
+                    <button type="button" onClick={onSignOut} className="shrink-0 cursor-pointer">
+                      <span className="text-xs font-bold text-rose-500 hover:underline">登出</span>
+                    </button>
+                  </div>
+                )}
+  
+                {/* Luna 自己的功能：值班一大塊，旁邊收藏與院內連線，交班簡報是動作所以獨立一條 */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <ControlTile kind="big" className="row-span-2" icon={<CalendarDays size={18} />} tone="indigo" label={selectedShift ? shiftLabel(selectedShift) : '還沒有值班'} sub="值班管理" aria-haspopup="dialog" onClick={() => setIsShiftSectionOpen(true)} />
+                  <ControlTile kind="pill" icon={<Star size={18} className={favorites.length ? 'fill-current' : ''} />} tone="gold" label="收藏病人" sub={`${favorites.length} 位`} aria-haspopup="dialog" onClick={() => setIsFavoritesOpen(true)} />
+                  <ControlTile kind="pill" icon={<Building2 size={18} />} tone="teal" label="院內連線" sub={HIS_ROLE_LABEL[getHisRole()] + (isBedFillOn() ? ' · 自動帶入' : '')} aria-haspopup="dialog" onClick={() => setIsHisSettingsOpen(true)} />
+                  <ControlTile kind="slim" className="col-span-2" id="copy-handover-text-btn" icon={copiedHandover ? <Check size={15} /> : <ClipboardCopy size={15} />} tone="lime" label={copiedHandover ? '已複製交班簡報' : '複製交班簡報'} onClick={handleCopyHandover} />
+                </div>
+  
+                {/* 四個 app 都相同 */}
+                <SettingsCommon
+                  dark={isDarkMode}
+                  onDark={onChangeDarkMode}
+                  mascot={iconStyle === 'mascot'}
+                  onMascot={mascot => chooseIconStyle(mascot ? 'mascot' : 'pro')}
+                  copied={copiedLink}
+                  onShare={shareApp}
+                  installed={!!iconGuidePlatform}
+                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : (setIsSidebarOpen(false), handleInstallApp()))}
+                  onTour={appMode === 'duty' ? () => { setIsSidebarOpen(false); setIsTourOpen(true); } : undefined}
+                  onChangelog={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }}
+                  onFeedback={() => setIsFeedbackOpen(true)}
+                />
+  
+                {/* 關於 */}
+                <div className="pt-1 text-center text-[11px] text-slate-600">
+                  <p className="flex items-center justify-center gap-1.5">
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 text-indigo-600" />
+                    <span className="text-xs font-bold text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</span>
+                    v{version}
+                  </p>
+                  <p className="mt-1">僅供個人值班紀錄使用</p>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {isShiftSectionOpen && (
-        <ShiftManager
-          shifts={availableShifts}
-          selectedShiftId={selectedShiftId}
-          isDarkMode={isDarkMode}
-          onSelect={id => { onSelectShift?.(id); setIsShiftSectionOpen(false); setIsSidebarOpen(false); }}
-          onEdit={(id, start, end) => onEditShift?.(id, start, end)}
-          onDelete={id => onDeleteShift?.(id)}
-          onFindLost={onFindLostShifts}
-          onRestore={onRestoreShifts}
-          onClose={() => setIsShiftSectionOpen(false)}
-        />
-      )}
-      {isFavoritesOpen && (
-        <FavoritesManager isDarkMode={isDarkMode} favorites={favorites} onChange={onFavoritesChange} onClose={() => setIsFavoritesOpen(false)} />
-      )}
-      {isHisSettingsOpen && (
-        <HisSettingsModal
-          isDarkMode={isDarkMode}
-          onClose={() => setIsHisSettingsOpen(false)}
-          onSaved={onHisSettingsChange}
-        />
-      )}
-      {isIconGuideOpen && iconGuidePlatform && (
-        <HomeIconGuide
-          platform={iconGuidePlatform}
-          iconStyle={iconStyle}
-          iconSrc={appIconSrc}
-          his={hisEnabled}
-          isDarkMode={isDarkMode}
-          onClose={() => setIsIconGuideOpen(false)}
-          onLater={() => { localStorage.setItem('duty_icon_guide_off', '1'); setIsIconGuideOpen(false); }}
-        />
-      )}
-      {isFeedbackOpen && <Feedback user={user} isDarkMode={isDarkMode} onClose={() => setIsFeedbackOpen(false)} />}
-      {isHelpOpen && (
-        <HelpModal
-          isDarkMode={isDarkMode}
-          onClose={() => setIsHelpOpen(false)}
-          // 教學講的是值班列表的畫面，病歷紀錄模式不提供
-          onStartTour={appMode === 'duty' ? () => { setIsHelpOpen(false); setIsTourOpen(true); } : undefined}
-        />
-      )}
-      {isTourOpen && <Tour steps={TOUR_STEPS} isDarkMode={isDarkMode} onClose={() => setIsTourOpen(false)} />}
+      <AnimatePresence>
+        {isShiftSectionOpen && (
+          <ShiftManager
+            shifts={availableShifts}
+            selectedShiftId={selectedShiftId}
+            isDarkMode={isDarkMode}
+            onSelect={id => { onSelectShift?.(id); setIsShiftSectionOpen(false); setIsSidebarOpen(false); }}
+            onEdit={(id, start, end) => onEditShift?.(id, start, end)}
+            onDelete={id => onDeleteShift?.(id)}
+            onFindLost={onFindLostShifts}
+            onRestore={onRestoreShifts}
+            onClose={() => setIsShiftSectionOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {isFavoritesOpen && (
+          <FavoritesManager isDarkMode={isDarkMode} favorites={favorites} onChange={onFavoritesChange} onClose={() => setIsFavoritesOpen(false)} />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {isHisSettingsOpen && (
+          <HisSettingsModal
+            isDarkMode={isDarkMode}
+            onClose={() => setIsHisSettingsOpen(false)}
+            onSaved={onHisSettingsChange}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {isIconGuideOpen && iconGuidePlatform && (
+          <HomeIconGuide
+            platform={iconGuidePlatform}
+            iconStyle={iconStyle}
+            iconSrc={appIconSrc}
+            his={hisEnabled}
+            isDarkMode={isDarkMode}
+            onClose={() => setIsIconGuideOpen(false)}
+            onLater={() => { localStorage.setItem('duty_icon_guide_off', '1'); setIsIconGuideOpen(false); }}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {isFeedbackOpen && <Feedback user={user} isDarkMode={isDarkMode} onClose={() => setIsFeedbackOpen(false)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {isHelpOpen && (
+          <HelpModal
+            isDarkMode={isDarkMode}
+            onClose={() => setIsHelpOpen(false)}
+            // 教學講的是值班列表的畫面，病歷紀錄模式不提供
+            onStartTour={appMode === 'duty' ? () => { setIsHelpOpen(false); setIsTourOpen(true); } : undefined}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {isTourOpen && <Tour steps={TOUR_STEPS} isDarkMode={isDarkMode} onClose={() => setIsTourOpen(false)} />}
+      </AnimatePresence>
       <InstallPrompt
         appName="Pheluna"
         isDarkMode={isDarkMode}
@@ -315,12 +333,15 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         hasDeferredPrompt={!!deferredPrompt}
         onInstall={handleInstallApp}
       />
-      <InstallGuideModal
-        open={isInstallGuideOpen}
-        appName="Pheluna"
-        isDarkMode={isDarkMode}
-        onClose={() => setIsInstallGuideOpen(false)}
-      />
+      <AnimatePresence>
+        {isInstallGuideOpen && (
+          <InstallGuideModal
+            appName="Pheluna"
+            isDarkMode={isDarkMode}
+            onClose={() => setIsInstallGuideOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }

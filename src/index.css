@@ -110,20 +110,9 @@
   --color-violet-700: #5c546f;
 }
 
-/* --- 過渡動畫：快（150–220ms）、只做淡入＋小位移，不做會擋手的長動畫 --- */
-/* 抽屜、彈窗原本就掛著這幾個 class，但一直沒定義，所以之前都是瞬間出現 */
 @theme {
-  --animate-fade-in: fade-in 0.16s ease-out;
-  --animate-scale-up: scale-up 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
-  --animate-slide-in-right: slide-in-right 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
   --animate-pulse-once: pulse-once 0.5s ease-out;
-  --animate-menu-in: menu-in 0.14s ease-out;
-
-  @keyframes fade-in { from { opacity: 0; } }
-  @keyframes scale-up { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
-  @keyframes slide-in-right { from { transform: translateX(100%); } }
   @keyframes pulse-once { 50% { opacity: 0.45; } }
-  @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
 }
 
 /* 按鈕、輸入框的顏色／大小變化一律帶短過渡；放在 base 層，個別寫了 duration 的照自己的 */
@@ -347,24 +336,6 @@ body {
 
 .dark ::placeholder {
   color: #9c9c91 !important;
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
 }
 
 @utility no-scrollbar {

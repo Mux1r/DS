@@ -4,6 +4,8 @@ import { FavoritePatient } from '../types';
 import { formatDate } from '../utils';
 import { cleanMrnDigits, fetchHisInpatients, fetchHisPatientDetail, isHisFeatureEnabled, loadHisConfig } from '../services/hisService';
 import { HisPatientReportModal } from './HisModals';
+import { motion, AnimatePresence } from 'motion/react';
+import * as anim from '../motion';
 
 const MAX_NOTE = 2000;
 const panelClass = (dark: boolean) =>
@@ -103,8 +105,8 @@ function Modal({ isDarkMode, title, onClose, children }: {
 }) {
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+8vh)]" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
-      <div className={`relative w-full max-w-md max-h-[84vh] rounded-3xl glass-modal flex flex-col overflow-hidden animate-scale-up ${panelClass(isDarkMode)}`}>
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal} className={`relative w-full max-w-md max-h-[84vh] rounded-3xl glass-modal flex flex-col overflow-hidden ${panelClass(isDarkMode)}`}>
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
           <h3 className="text-sm font-bold">{title}</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
@@ -112,7 +114,7 @@ function Modal({ isDarkMode, title, onClose, children }: {
           </button>
         </div>
         <div className="p-4 overflow-y-auto">{children}</div>
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -209,23 +211,25 @@ export function FavoritesManager({ isDarkMode, favorites, onChange, onClose }: {
           );
         })}
       </div>
-      {reportFav && (
-        <HisPatientReportModal
-          isDarkMode={isDarkMode}
-          mrn={reportFav.mrn}
-          patientLabel={[reportFav.bed, reportFav.diagnosis].filter(Boolean).join(' · ') || undefined}
-          onAppendNote={summary => {
-            onChange(
-              favorites.map(x =>
-                x.id === reportFav.id
-                  ? { ...x, note: (x.note ? `${x.note}\n\n${summary}` : summary).slice(0, MAX_NOTE) }
-                  : x
-              )
-            );
-          }}
-          onClose={() => setReportFav(null)}
-        />
-      )}
+      <AnimatePresence>
+        {reportFav && (
+          <HisPatientReportModal
+            isDarkMode={isDarkMode}
+            mrn={reportFav.mrn}
+            patientLabel={[reportFav.bed, reportFav.diagnosis].filter(Boolean).join(' · ') || undefined}
+            onAppendNote={summary => {
+              onChange(
+                favorites.map(x =>
+                  x.id === reportFav.id
+                    ? { ...x, note: (x.note ? `${x.note}\n\n${summary}` : summary).slice(0, MAX_NOTE) }
+                    : x
+                )
+              );
+            }}
+            onClose={() => setReportFav(null)}
+          />
+        )}
+      </AnimatePresence>
     </Modal>
   );
 }

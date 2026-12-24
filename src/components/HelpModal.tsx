@@ -1,11 +1,13 @@
 import { ChevronRight, CircleQuestionMark, X } from 'lucide-react';
 import { CHANGELOG } from '../changelog';
+import { motion } from 'motion/react';
+import * as anim from '../motion';
 
 export default function HelpModal({ isDarkMode, onClose, onStartTour }: { isDarkMode: boolean; onClose: () => void; onStartTour?: () => void }) {
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+7vh)]" role="dialog" aria-modal="true" aria-labelledby="help-title">
-      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
-      <div className={`relative w-full max-w-md max-h-[80vh] flex flex-col rounded-3xl glass-modal animate-scale-up ${isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]'}`}>
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal} className={`relative w-full max-w-md max-h-[80vh] flex flex-col rounded-3xl glass-modal ${isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]'}`}>
         <div className="flex items-center justify-between px-5 pt-5 pb-3">
           <h3 id="help-title" className="text-base font-bold">更新紀錄</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
@@ -34,7 +36,7 @@ export default function HelpModal({ isDarkMode, onClose, onStartTour }: { isDark
             </button>
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

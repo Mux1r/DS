@@ -4,6 +4,8 @@ import { User } from 'firebase/auth';
 import { X, Loader2, Send, Check, ImagePlus, Trash2 } from 'lucide-react';
 import { db } from '../firebase';
 import { version } from '@/package.json';
+import { motion } from 'motion/react';
+import * as anim from '../motion';
 
 interface Props {
   user?: User | null;
@@ -89,8 +91,8 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
   const panel = isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]';
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+8vh)]" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
-      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
-      <div className={`relative w-full max-w-md max-h-[84vh] rounded-3xl glass-modal flex flex-col overflow-hidden animate-scale-up ${panel}`}>
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal} className={`relative w-full max-w-md max-h-[84vh] rounded-3xl glass-modal flex flex-col overflow-hidden ${panel}`}>
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
           <h3 id="feedback-title" className="text-sm font-bold">意見回報</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
@@ -143,7 +145,7 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
             {sent ? '已送出，謝謝' : sending ? '送出中…' : '送出'}
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

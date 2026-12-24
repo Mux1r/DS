@@ -48,6 +48,8 @@ import {
 } from '../services/hisService';
 import { ChartRecord, NewPatient } from '../types';
 import { WARDS } from '../utils';
+import { motion, AnimatePresence } from 'motion/react';
+import * as anim from '../motion';
 
 const panelClass = (dark: boolean) =>
   dark
@@ -89,9 +91,9 @@ function HisModalShell({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
-      <div
-        className={`relative w-full ${maxWidth} max-h-[88vh] rounded-3xl glass-modal flex flex-col overflow-hidden animate-scale-up ${panelClass(isDarkMode)}`}
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal}
+        className={`relative w-full ${maxWidth} max-h-[88vh] rounded-3xl glass-modal flex flex-col overflow-hidden ${panelClass(isDarkMode)}`}
       >
         <div className="px-5 py-4 border-b border-inherit flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
@@ -114,7 +116,7 @@ function HisModalShell({
           </div>
         </div>
         <div className="p-4 overflow-y-auto flex-1">{children}</div>
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -647,17 +649,19 @@ export function HisOrImportModal({
         </div>
       </HisModalShell>
 
-      {showSettings && (
-        <HisSettingsModal
-          isDarkMode={isDarkMode}
-          onClose={() => setShowSettings(false)}
-          onSaved={next => {
-            setCfg(next);
-            setDivision(next.division);
-            loadSurgeries(next, next.division, d1, d2);
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {showSettings && (
+          <HisSettingsModal
+            isDarkMode={isDarkMode}
+            onClose={() => setShowSettings(false)}
+            onSaved={next => {
+              setCfg(next);
+              setDivision(next.division);
+              loadSurgeries(next, next.division, d1, d2);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }
@@ -1005,17 +1009,19 @@ export function HisInpatientImportModal({
         </div>
       </HisModalShell>
 
-      {showSettings && (
-        <HisSettingsModal
-          isDarkMode={isDarkMode}
-          onClose={() => setShowSettings(false)}
-          onSaved={next => {
-            setCfg(next);
-            setDivision(next.division);
-            loadPatients(next, next.division, '');
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {showSettings && (
+          <HisSettingsModal
+            isDarkMode={isDarkMode}
+            onClose={() => setShowSettings(false)}
+            onSaved={next => {
+              setCfg(next);
+              setDivision(next.division);
+              loadPatients(next, next.division, '');
+            }}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }
@@ -1310,16 +1316,18 @@ export function HisPatientReportModal({
         </div>
       </HisModalShell>
 
-      {showSettings && (
-        <HisSettingsModal
-          isDarkMode={isDarkMode}
-          onClose={() => setShowSettings(false)}
-          onSaved={next => {
-            setCfg(next);
-            load(next);
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {showSettings && (
+          <HisSettingsModal
+            isDarkMode={isDarkMode}
+            onClose={() => setShowSettings(false)}
+            onSaved={next => {
+              setCfg(next);
+              load(next);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }

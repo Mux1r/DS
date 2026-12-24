@@ -9,6 +9,7 @@ import { Plus, Trash2, Check, X, Tag, Pencil, Send, Eye, EyeOff, MessageSquare, 
 import { applyEpaReview, applyTagPatch, buildCaselogPrompt, buildEpaPrompt, buildNewRecords, buildOpeningLine, currentRank, epaCode, hasCaselogTag, hasEpaTag, EmywayForm, NewRecord, TagPatch } from '../emyway';
 import { formatDate } from '../utils';
 import { HisOrImportModal, HisPatientReportModal } from './HisModals';
+import { AnimatePresence } from 'motion/react';
 
 interface ChartsTabProps {
   records: ChartRecord[];
@@ -915,28 +916,32 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           {fullTip}
         </div>
       )}
-      {showHisOrImport && (
-        <HisOrImportModal
-          isDarkMode={isDarkMode}
-          existingRecords={records}
-          library={library}
-          onImport={added => onChange([...added, ...records])}
-          onClose={() => setShowHisOrImport(false)}
-        />
-      )}
-      {reportTarget && (
-        <HisPatientReportModal
-          isDarkMode={isDarkMode}
-          mrn={reportTarget.mrn}
-          patientLabel={reportTarget.label}
-          onAppendNote={
-            reportTarget.appendToForm
-              ? summary => setForm(f => ({ ...f, note: f.note.trim() ? `${f.note.trim()}\n\n${summary}` : summary }))
-              : undefined
-          }
-          onClose={() => setReportTarget(null)}
-        />
-      )}
+      <AnimatePresence>
+        {showHisOrImport && (
+          <HisOrImportModal
+            isDarkMode={isDarkMode}
+            existingRecords={records}
+            library={library}
+            onImport={added => onChange([...added, ...records])}
+            onClose={() => setShowHisOrImport(false)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {reportTarget && (
+          <HisPatientReportModal
+            isDarkMode={isDarkMode}
+            mrn={reportTarget.mrn}
+            patientLabel={reportTarget.label}
+            onAppendNote={
+              reportTarget.appendToForm
+                ? summary => setForm(f => ({ ...f, note: f.note.trim() ? `${f.note.trim()}\n\n${summary}` : summary }))
+                : undefined
+            }
+            onClose={() => setReportTarget(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

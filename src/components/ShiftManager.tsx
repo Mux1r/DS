@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { X, Pencil, Trash2, Check, History, Loader2 } from 'lucide-react';
 import { Shift, LostShift } from '../types';
+import { motion } from 'motion/react';
+import * as anim from '../motion';
 
 interface Props {
   shifts: Shift[];
@@ -48,8 +50,8 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
   const panel = isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]';
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+8vh)]" role="dialog" aria-modal="true" aria-labelledby="shift-manager-title">
-      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
-      <div className={`relative w-full max-w-md max-h-[80vh] rounded-3xl glass-modal flex flex-col overflow-hidden animate-scale-up ${panel}`}>
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal} className={`relative w-full max-w-md max-h-[80vh] rounded-3xl glass-modal flex flex-col overflow-hidden ${panel}`}>
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
           <h3 id="shift-manager-title" className="text-sm font-bold">值班管理</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
@@ -155,7 +157,7 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
             )}
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }
