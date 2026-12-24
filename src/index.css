@@ -371,18 +371,37 @@ body {
 }
 
 /* 資料夾式分頁：底部左右凹圓角，和下方面板同色相連（與 Vitas 相同） */
-:root { --surface: #ffffff; }
-.dark { --surface: #2c2c27; }
+:root {
+  --surface: #ffffff;
+  --lift-line: rgb(34 34 27 / 0.1);
+  --lift-shine: rgb(255 255 255 / 0);
+  --lift-shadow: rgb(34 34 27 / 0.16);
+}
+.dark {
+  --surface: #2c2c27;
+  --lift-line: rgb(255 255 255 / 0.1);
+  --lift-shine: rgb(255 255 255 / 0.1);
+  --lift-shadow: rgb(0 0 0 / 0.55);
+}
+/* 分頁和面板一起浮在背景上：細邊、上緣反光、淡陰影。分頁疊在面板上，陰影只留上半，交界才沒有線 */
+@utility folder-panel {
+  box-shadow: 0 0 0 0.5px var(--lift-line), inset 0 1px 0 var(--lift-shine), 0 4px 14px -2px var(--lift-shadow);
+}
 @utility folder-tab-active {
   position: relative;
   background-color: var(--surface);
   border-radius: 0.75rem 0.75rem 0 0;
+  box-shadow: 0 0 0 0.5px var(--lift-line), inset 0 1px 0 var(--lift-shine), 0 0 12px -1px var(--lift-shadow);
+  clip-path: inset(-14px -14px 0);
+  min-height: calc(2.25rem + 1px); /* 多 1px 蓋住面板的上緣反光 */
+  margin-bottom: -1px;
+  &:first-child::before, &:last-child::after { display: none; }
 
   &::before,
   &::after {
     content: "";
     position: absolute;
-    bottom: 0;
+    bottom: 1px;
     width: 10px;
     height: 10px;
     pointer-events: none;
@@ -390,12 +409,12 @@ body {
 
   &::before {
     left: -10px;
-    background: radial-gradient(circle at 0 0, transparent 10px, var(--surface) 10.5px);
+    background: radial-gradient(circle at 0 0, transparent 9.5px, var(--lift-line) 9.5px 10px, var(--surface) 10.5px);
   }
 
   &::after {
     right: -10px;
-    background: radial-gradient(circle at 100% 0, transparent 10px, var(--surface) 10.5px);
+    background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--lift-line) 9.5px 10px, var(--surface) 10.5px);
   }
 }
 

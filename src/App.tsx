@@ -2579,7 +2579,7 @@ export default function App() {
           <div
             ref={panelNewRef}
             id="panel-new-patients"
-            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-tr-xl md:rounded-b-xl px-2.5 pt-2.5 shadow-xs ${
+            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-tr-xl md:rounded-b-xl px-2.5 pt-2.5 folder-panel ${
               mobileTab !== 'new' ? 'hidden' : 'flex'
             }`}
           >
@@ -3221,7 +3221,7 @@ export default function App() {
           <div
             ref={panelOrdersRef}
             id="panel-general-orders"
-            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-t-xl md:rounded-b-xl px-2.5 pt-2.5 shadow-xs ${
+            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-t-xl md:rounded-b-xl px-2.5 pt-2.5 folder-panel ${
               mobileTab !== 'orders' ? 'hidden' : 'flex'
             }`}
           >
@@ -3643,7 +3643,7 @@ export default function App() {
           <div
             ref={panelHandoversRef}
             id="panel-handovers"
-            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-tl-xl md:rounded-b-xl px-2.5 pt-2.5 shadow-xs ${
+            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-tl-xl md:rounded-b-xl px-2.5 pt-2.5 folder-panel ${
               mobileTab !== 'handovers' ? 'hidden' : 'flex'
             }`}
           >

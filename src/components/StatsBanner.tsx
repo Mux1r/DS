@@ -27,7 +27,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
 
   return (
     <div
-      className="flex shrink-0 overflow-hidden"
+      className="relative z-1 flex shrink-0"
       id="stats-tab-banner-container"
       data-tour="tabs"
     >
