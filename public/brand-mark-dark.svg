@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+      <defs>
+        <linearGradient id="lun-d-m" x1="8" y1="14" x2="46" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FAF7F0"/><stop offset="55%" stop-color="#E3EBF4"/><stop offset="100%" stop-color="#B2C5DC"/></linearGradient>
+        <linearGradient id="lun-d-r" x1="30" y1="19" x2="48" y2="37" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#E6BAC2"/><stop offset="100%" stop-color="#CA919B"/></linearGradient>
+        <linearGradient id="lun-d-g" x1="48" y1="7" x2="58" y2="17" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F1D896"/><stop offset="100%" stop-color="#CCA55B"/></linearGradient>
+      </defs>
+      <path d="M 35.04 10.69 A 23.50 23.50 0 1 0 54.30 33.80 A 18.20 18.20 0 1 1 35.04 10.69 Z" fill="url(#lun-d-m)" stroke="url(#lun-d-m)" stroke-width="1.2" stroke-linejoin="round"/>
+      <!-- EXACT mathematically concentric specular highlight arc (r = r1 - 2.4 = 21.1, uniform 2.4px inset!) -->
+      <path d="M 10.02 37.46 A 21.10 21.10 0 0 1 21.55 14.84" stroke="#FFFFFF" stroke-opacity="0.52" stroke-width="1.75" stroke-linecap="round"/>
+      <circle cx="36.8" cy="28.8" r="11.4" fill="url(#lun-d-r)" stroke="#E5CA88" stroke-width="1.4"/>
+      <path d="M31.8 29.0 L35.2 32.4 L42.0 25.4" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M52.8 7.6 L54.0 11.6 L58.0 12.8 L54.0 14.0 L52.8 18.0 L51.6 14.0 L47.6 12.8 L51.6 11.6 Z" fill="url(#lun-d-g)"/>
+    </svg>
