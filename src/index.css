@@ -139,29 +139,6 @@
   }
 }
 
-/* Custom classes for cozy, calm medical UI styling */
-html {
-  font-size: 14px; /* Scale down rem base: monospace CJK renders visually larger than proportional fonts */
-}
-/* 電腦螢幕看起來太小（使用者要 110~120%），寬螢幕把 rem 基準放大到 16px ≈ 114%。
-   字級和間距都用 rem，所以整體等比放大；手機維持 14px。 */
-@media (min-width: 1024px) {
-  html { font-size: 16px; }
-}
-
-/* 設定頁和 Rixvia 用同樣的尺寸：手機的 rem 基準是 14px，會整體縮小，這裡把 Tailwind 的單位固定成 px */
-#sidebar-drawer-portal {
-  --spacing: 4px;
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-base: 16px;
-  --text-2xl: 24px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --container-md: 448px;
-}
-
 html, body {
   width: 100%;
   max-width: 100vw;

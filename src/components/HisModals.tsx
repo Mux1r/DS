@@ -99,7 +99,7 @@ function HisModalShell({
               <Building2 size={15} className="text-indigo-600 shrink-0" />
               <span className="truncate">{title}</span>
             </h3>
-            {subtitle && <p className="text-[0.75rem] mt-0.5 opacity-60 truncate">{subtitle}</p>}
+            {subtitle && <p className="text-[11px] mt-0.5 opacity-60 truncate">{subtitle}</p>}
           </div>
           <div className="flex items-center gap-1 shrink-0">
             {headerRight}
@@ -246,7 +246,7 @@ export function HisSettingsModal({
                     </div>
                   </fieldset>
                 ))}
-                <p className="text-[0.75rem] opacity-60">兩種都選時要同時符合。只選病房會比較慢。</p>
+                <p className="text-[11px] opacity-60">兩種都選時要同時符合。只選病房會比較慢。</p>
               </div>
             )}
           </>
@@ -265,7 +265,7 @@ export function HisSettingsModal({
                   placeholder={DEFAULT_HIS_CONFIG.baseUrl}
                   className={`${fieldClass} font-mono`}
                 />
-                <span className="block text-[0.75rem] opacity-60">留空會自動挑選可用的院內電腦</span>
+                <span className="block text-[11px] opacity-60">留空會自動挑選可用的院內電腦</span>
               </label>
               <label className="block space-y-1">
                 <span className="font-bold">匯入和查報告的預設科別代碼</span>
@@ -1208,7 +1208,7 @@ export function HisPatientReportModal({
                           <span className="font-mono text-[0.715rem] opacity-60">{ex.orderedDate}</span>
                         </div>
                         {ex.finding ? (
-                          <p className="whitespace-pre-wrap leading-relaxed opacity-85 font-mono text-[0.75rem]">
+                          <p className="whitespace-pre-wrap leading-relaxed opacity-85 font-mono text-[11px]">
                             {ex.finding}
                           </p>
                         ) : (

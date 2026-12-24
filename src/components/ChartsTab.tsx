@@ -765,9 +765,9 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               role="tab"
               aria-selected={kind === k}
               onClick={() => switchKind(k)}
-              className={`px-3 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${kind === k ? ACCENT[k].tab : 'text-slate-500 hover:text-slate-700'}`}
+              className={`px-2 py-1 whitespace-nowrap font-bold rounded-md transition-all cursor-pointer ${kind === k ? ACCENT[k].tab : 'text-slate-500 hover:text-slate-700'}`}
             >
-              {k === 'epa' ? 'EPA' : 'Case Log'}
+              <span className="text-xs">{k === 'epa' ? 'EPA' : 'Case Log'}</span>
             </button>
           ))}
         </div>

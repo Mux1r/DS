@@ -238,7 +238,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                       onClick={() => isDarkMode && onToggleDarkMode()}
                       aria-label="淺色"
                       aria-pressed={!isDarkMode}
-                      className={`relative flex-1 h-full flex items-center justify-center cursor-pointer ${!isDarkMode ? 'text-amber-500' : 'text-slate-400'}`}
+                      className={`relative flex-1 h-full flex items-center justify-center cursor-pointer ${!isDarkMode ? 'text-amber-500' : 'text-slate-600'}`}
                     >
                       <Sun size={16} />
                     </button>
@@ -247,7 +247,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                       onClick={() => !isDarkMode && onToggleDarkMode()}
                       aria-label="深色"
                       aria-pressed={isDarkMode}
-                      className={`relative flex-1 h-full flex items-center justify-center cursor-pointer ${isDarkMode ? 'text-indigo-500' : 'text-slate-400'}`}
+                      className={`relative flex-1 h-full flex items-center justify-center cursor-pointer ${isDarkMode ? 'text-indigo-500' : 'text-slate-600'}`}
                     >
                       <Moon size={16} />
                     </button>
@@ -265,19 +265,19 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                       type="button"
                       onClick={() => chooseIconStyle('pro')}
                       aria-pressed={iconStyle === 'pro'}
-                      className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'pro' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
+                      className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'pro' ? 'text-slate-800' : 'text-slate-600'}`}
                     >
                       <BrandMark mascot={false} className="w-[18px] h-[18px] shrink-0" />
-                      <span className="text-xs">原始</span>
+                      <span className="text-xs font-bold">原始</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => chooseIconStyle('mascot')}
                       aria-pressed={iconStyle === 'mascot'}
-                      className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'mascot' ? 'text-slate-800 font-bold' : 'text-slate-400'}`}
+                      className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'mascot' ? 'text-slate-800' : 'text-slate-600'}`}
                     >
                       <BrandMark mascot className="w-[18px] h-[18px] shrink-0" />
-                      <span className="text-xs">醫療姬</span>
+                      <span className="text-xs font-bold">醫療姬</span>
                     </button>
                   </div>
                 </div>

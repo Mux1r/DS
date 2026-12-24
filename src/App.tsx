@@ -2385,17 +2385,17 @@ export default function App() {
               {/* Header: dispatch buttons left, continue+close right */}
               <div className="flex items-center justify-between px-4 py-2 border-b border-emerald-100/50 shrink-0">
                 <div className="flex items-center gap-1.5">
-                  <button type="button" onClick={dispatchToPatient} className="flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
-                    <Plus size={11} className="stroke-[3]" /><span>新病人</span>
+                  <button type="button" onClick={dispatchToPatient} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
+                    <Plus size={11} className="stroke-[3]" /><span className="text-sm">新病人</span>
                   </button>
-                  <button type="button" onClick={dispatchToOrder} className="flex items-center gap-1 px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
-                    <Plus size={11} className="stroke-[3]" /><span>醫囑</span>
+                  <button type="button" onClick={dispatchToOrder} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
+                    <Plus size={11} className="stroke-[3]" /><span className="text-sm">醫囑</span>
                   </button>
-                  <button type="button" onClick={() => dispatchToHandover()} className="flex items-center gap-1 px-2.5 py-1.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
-                    <Plus size={11} className="stroke-[3]" /><span>交班</span>
+                  <button type="button" onClick={() => dispatchToHandover()} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
+                    <Plus size={11} className="stroke-[3]" /><span className="text-sm">交班</span>
                   </button>
-                  <button type="button" onClick={() => dispatchToHandover(true)} className="flex items-center gap-1 px-2.5 py-1.5 bg-violet-500 hover:bg-violet-600 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
-                    <Plus size={11} className="stroke-[3]" /><span>會診</span>
+                  <button type="button" onClick={() => dispatchToHandover(true)} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-violet-500 hover:bg-violet-600 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
+                    <Plus size={11} className="stroke-[3]" /><span className="text-sm">會診</span>
                   </button>
                 </div>
                 <div className="flex items-center gap-1">
@@ -2414,7 +2414,7 @@ export default function App() {
               <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
                 {/* Row 1: compact Bed, Diagnosis, and Detail popup button */}
                 <div className="flex items-center gap-1.5 w-full">
-                  <div className="w-[62px] shrink-0 flex items-center bg-emerald-50/50 px-1.5 py-1.5 rounded-xl border border-emerald-150">
+                  <div className="w-[4.75rem] shrink-0 flex items-center bg-emerald-50/50 px-1.5 py-1.5 rounded-xl border border-emerald-150">
                     <input
                       ref={qpBedRef}
                       required
@@ -2683,7 +2683,7 @@ export default function App() {
                     <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
                       {/* Main elements fields: compact Bed, Diagnosis, and Detail popup button (no inline VS/MRN) */}
                       <div className="flex items-center gap-1.5 w-full">
-                        <div className="w-[62px] shrink-0 flex items-center bg-indigo-50/50 px-1.5 py-1.5 rounded-xl border border-indigo-150">
+                        <div className="w-[4.75rem] shrink-0 flex items-center bg-indigo-50/50 px-1.5 py-1.5 rounded-xl border border-indigo-150">
                           <input
                             ref={pBedRef}
                             required
@@ -3285,7 +3285,7 @@ export default function App() {
                     <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
                       {/* compact Bed, Diagnosis, and Detail popup button */}
                       <div className="flex items-center gap-1.5 w-full">
-                        <div className="w-[62px] shrink-0 flex items-center bg-amber-50/55 px-1.5 py-1.5 rounded-xl border border-amber-150">
+                        <div className="w-[4.75rem] shrink-0 flex items-center bg-amber-50/55 px-1.5 py-1.5 rounded-xl border border-amber-150">
                           <input
                             ref={oBedRef}
                             required
@@ -3690,7 +3690,7 @@ export default function App() {
                     <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
                       {/* compact Bed, Diagnosis, and Detail popup button */}
                       <div className="flex items-center gap-1.5 w-full">
-                        <div className="w-[62px] shrink-0 flex items-center bg-rose-50/50 px-1.5 py-1.5 rounded-xl border border-rose-150">
+                        <div className="w-[4.75rem] shrink-0 flex items-center bg-rose-50/50 px-1.5 py-1.5 rounded-xl border border-rose-150">
                           <input
                             ref={hBedRef}
                             required

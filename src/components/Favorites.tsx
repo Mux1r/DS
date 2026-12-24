@@ -185,7 +185,7 @@ export function FavoritesManager({ isDarkMode, favorites, onChange, onClose }: {
                   <span className="font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg select-all">{f.mrn}</span>
                   {f.bed && <span className="font-mono text-xs opacity-70">{f.bed}</span>}
                   {f.diagnosis && <span className="text-xs font-semibold">{f.diagnosis}</span>}
-                  <span className="ml-auto text-[0.715rem] opacity-50 tabular-nums">{formatDate(f.createdAt)}</span>
+                  <span className="ml-auto text-[10px] opacity-50 tabular-nums">{formatDate(f.createdAt)}</span>
                 </div>
                 {f.note && <p className="text-xs leading-relaxed whitespace-pre-wrap opacity-80">{f.note}</p>}
               </div>
