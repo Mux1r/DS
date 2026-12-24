@@ -378,62 +378,39 @@ body {
 
 :root {
   --surface: #ffffff;
-  --lift-line: #dddcd6;
   --lift-shadow: rgb(34 34 27 / 0.16);
 }
 .dark {
   --surface: #2c2c27;
-  --lift-line: #484842;
   --lift-shadow: rgb(0 0 0 / 0.55);
 }
-/* 面板自己畫完整細框與淡陰影，作用中分頁下沉 1px 蓋住正下方的上框線，不靠 300% 偽元素，切換不露餡 */
-@utility folder-panel {
-  border: 1px solid var(--lift-line);
-  box-shadow: 0 6px 18px -6px var(--lift-shadow);
-}
-/* 資料夾式分頁：左右凹弧角只畫在按鈕外側，不重疊本體、不灑陰影到下方內容 */
-@utility folder-tab-active {
+/* 資料夾式分頁：外形由 FolderShape 畫在最底層，分頁和面板自己都不上色、不描邊。
+   .folder 不可以自成圖層（isolation、z-index），不然裡面的彈窗會被 top bar 蓋住 */
+@utility folder {
   position: relative;
-  z-index: 2;
-  background: var(--surface);
-  border: 1px solid var(--lift-line);
-  border-bottom: none;
-  border-radius: 0.75rem 0.75rem 0 0;
-  margin-bottom: -1px;
-  padding-bottom: 1px;
-  transition: color 150ms ease !important;
-
-  &::before,
-  &::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    width: 11px;
-    height: 11px;
-    pointer-events: none;
+}
+@utility folder-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  fill: var(--sheet);
+  stroke: var(--glass-line);
+  pointer-events: none;
+}
+@utility folder-shadow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  & > svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--lift-shadow);
+    filter: blur(7px);
   }
-  &::before {
-    left: -11px;
-    background: radial-gradient(
-      circle at 0 0,
-      transparent 9.8px,
-      var(--lift-line) 10.1px,
-      var(--lift-line) 10.9px,
-      var(--surface) 11.2px
-    );
-  }
-  &::after {
-    right: -11px;
-    background: radial-gradient(
-      circle at 100% 0,
-      transparent 9.8px,
-      var(--lift-line) 10.1px,
-      var(--lift-line) 10.9px,
-      var(--surface) 11.2px
-    );
-  }
-  &:first-child::before { display: none; }
-  &:last-child::after { display: none; }
 }
 
 /* 透明玻璃：功能列、下拉選單、彈窗共用（與 Rixvia、Vitas 相同） */
@@ -449,9 +426,9 @@ body {
   --seg-thumb: #fafaf9;
   --field: #fff;
   --page: #f5f5f2; /* Soft plaster gray-cream background */
-  --wash-a: color-mix(in srgb, #e3b384 17%, transparent);
-  --wash-b: color-mix(in srgb, #94a8c6 12%, transparent);
-  --wash-c: color-mix(in srgb, #dfa870 13%, transparent);
+  --wash-a: color-mix(in srgb, #ecb277 27%, transparent);
+  --wash-b: color-mix(in srgb, #91a8cb 18%, transparent);
+  --wash-c: color-mix(in srgb, #e8a561 23%, transparent);
   --tone-hue: 248;
 }
 .dark {
@@ -466,9 +443,9 @@ body {
   --seg-thumb: #4a4a43;
   --field: #1f1f1c;
   --page: #232320; /* darker than cards (#2c2c27) so cards read as raised surfaces */
-  --wash-a: color-mix(in srgb, #a97b4c 13%, transparent);
-  --wash-b: color-mix(in srgb, #6b80a5 12%, transparent);
-  --wash-c: color-mix(in srgb, #966540 11%, transparent);
+  --wash-a: color-mix(in srgb, #b9834a 21%, transparent);
+  --wash-b: color-mix(in srgb, #6c84ad 19%, transparent);
+  --wash-c: color-mix(in srgb, #a76c37 18%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
   :root, .dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }

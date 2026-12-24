@@ -17,6 +17,7 @@ import Header from './components/Header';
 import type { IconStyle } from './homeIcon';
 import switchTheme from './switchTheme';
 import BrandMark from './components/BrandMark';
+import FolderShape from './components/FolderShape';
 import StatsBanner from './components/StatsBanner';
 import ChartsTab from './components/ChartsTab';
 import {
@@ -2476,28 +2477,23 @@ export default function App() {
           <ChartsTab records={chartRecords} onChange={setChartRecords} tags={chartTags} onTagsChange={setChartTags} search={searchQuery} isDarkMode={isDarkMode} />
         )}
 
-        {/* Fused Clinically Essential Metrics & Navigation Tab Switcher */}
-        {appMode === 'duty' && (
+        {/* 分頁和下方清單，外形由 FolderShape 一次畫完 */}
+        <div
+          id="dashboard-columns-grid"
+          className={`folder w-full flex-1 min-h-0 flex-col md:rounded-b-xl ${appMode === 'duty' ? 'flex' : 'hidden'}`}
+        >
+          <FolderShape active={mobileTab} />
           <StatsBanner
             state={currentDutyState}
             activeTab={mobileTab}
             onTabChange={setMobileTab}
           />
-        )}
-
-        <div className="page-veil" aria-hidden="true" />
-
-        {/* 3. One-Page Responsive Full-Screen Cockpit Panel */}
-        <div
-          id="dashboard-columns-grid"
-          className={`w-full flex-1 min-h-0 flex-col ${appMode === 'duty' ? 'flex' : 'hidden'}`}
-        >
           
           {/* ================= COLUMN 1: 新病人 Checklist ================= */}
           <div
             ref={panelNewRef}
             id="panel-new-patients"
-            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-tr-xl md:rounded-b-xl px-2.5 pt-2.5 folder-panel ${
+            className={`relative flex-1 min-h-0 flex flex-col gap-2 rounded-tr-xl md:rounded-b-xl px-2.5 pt-2.5 ${
               mobileTab !== 'new' ? 'hidden' : 'flex'
             }`}
           >
@@ -2567,7 +2563,7 @@ export default function App() {
               onClick={() => {
                 setShowAddPatient(!showAddPatient);
               }}
-              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-indigo-150 text-indigo-700 transition-all cursor-pointer hover:brightness-95 active:scale-95"
+              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-indigo-150/60 text-indigo-700 transition-all cursor-pointer hover:brightness-95 active:scale-95"
               title="新增新病人"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -2767,7 +2763,7 @@ export default function App() {
                           dragOverPatientId === p.id ? 'border-indigo-400 bg-indigo-50/50 dark:bg-indigo-50' :
                           allDone
                             ? 'border-slate-200 bg-slate-100 grayscale opacity-55 hover:opacity-100 hover:grayscale-0'
-                            : 'border-slate-150/80 bg-white hover:border-slate-200 hover:shadow-3xs'
+                            : 'border-slate-150/80 bg-[var(--sheet)] hover:border-slate-200 hover:shadow-3xs'
                         }`}
                       >
                         {/* Compact bed, name, diagnosis, triggers, and action buttons in one line */}
@@ -2984,7 +2980,7 @@ export default function App() {
                       className={`border rounded-xl p-3.5 flex flex-col gap-3 transition-all cursor-pointer ${
                         allDone
                           ? 'border-slate-200 bg-slate-100 grayscale opacity-55 hover:opacity-100 hover:grayscale-0'
-                          : 'border-slate-100 bg-white hover:border-slate-200 hover:shadow-xs'
+                          : 'border-slate-100 bg-[var(--sheet)] hover:border-slate-200 hover:shadow-xs'
                       }`}
                     >
                       {/* Top Bed, Name & Delete Row */}
@@ -3139,7 +3135,7 @@ export default function App() {
           <div
             ref={panelOrdersRef}
             id="panel-general-orders"
-            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-t-xl md:rounded-b-xl px-2.5 pt-2.5 folder-panel ${
+            className={`relative flex-1 min-h-0 flex flex-col gap-2 rounded-t-xl md:rounded-b-xl px-2.5 pt-2.5 ${
               mobileTab !== 'orders' ? 'hidden' : 'flex'
             }`}
           >
@@ -3169,7 +3165,7 @@ export default function App() {
               onClick={() => {
                 setShowAddOrder(!showAddOrder);
               }}
-              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-amber-150 text-amber-700 transition-all cursor-pointer hover:brightness-95 active:scale-95"
+              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-amber-150/60 text-amber-700 transition-all cursor-pointer hover:brightness-95 active:scale-95"
               title="新增醫囑"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -3375,7 +3371,7 @@ export default function App() {
                           dragOverOrderId === o.id ? 'border-amber-400 bg-amber-50/50 dark:bg-amber-50' :
                           o.isCompleted
                             ? 'border-slate-100 bg-slate-100/30 dark:bg-slate-50 opacity-60'
-                            : 'border-slate-150/80 bg-white hover:border-slate-200 shadow-3xs'
+                            : 'border-slate-150/80 bg-[var(--sheet)] hover:border-slate-200 shadow-3xs'
                         }`}
                       >
                         {/* Edit mode grip */}
@@ -3466,7 +3462,7 @@ export default function App() {
                       className={`border rounded-xl p-3.5 flex items-center gap-2.5 transition-all cursor-pointer ${
                         o.isCompleted
                           ? 'border-slate-100 bg-slate-100/50 dark:bg-slate-50 opacity-60'
-                          : 'border-slate-200/80 bg-white hover:border-slate-300 shadow-xs'
+                          : 'border-slate-200/80 bg-[var(--sheet)] hover:border-slate-300 shadow-xs'
                       }`}
                     >
                       {/* Interactive complete checkmark — wrapper expands hit zone */}
@@ -3561,7 +3557,7 @@ export default function App() {
           <div
             ref={panelHandoversRef}
             id="panel-handovers"
-            className={`relative flex-1 min-h-0 flex flex-col gap-2 bg-white rounded-tl-xl md:rounded-b-xl px-2.5 pt-2.5 folder-panel ${
+            className={`relative flex-1 min-h-0 flex flex-col gap-2 rounded-tl-xl md:rounded-b-xl px-2.5 pt-2.5 ${
               mobileTab !== 'handovers' ? 'hidden' : 'flex'
             }`}
           >
@@ -3590,7 +3586,7 @@ export default function App() {
               onClick={() => {
                 setShowAddHandover(!showAddHandover);
               }}
-              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-rose-150 text-rose-700 transition-all cursor-pointer hover:brightness-95 active:scale-95"
+              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-rose-150/60 text-rose-700 transition-all cursor-pointer hover:brightness-95 active:scale-95"
               title="新增交班"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -3808,7 +3804,7 @@ export default function App() {
                           h.isConsult ? 'border-violet-300 bg-violet-100/40 dark:bg-violet-100 shadow-3xs' :
                           critical
                             ? 'border-rose-200 bg-rose-50/25 dark:bg-rose-50 shadow-3xs'
-                            : 'border-slate-150 bg-white hover:border-slate-200 shadow-3xs'
+                            : 'border-slate-150 bg-[var(--sheet)] hover:border-slate-200 shadow-3xs'
                         }`}
                       >
                         {/* Edit mode grip */}
@@ -3911,7 +3907,7 @@ export default function App() {
                     );
                   }
 
-                  let borderStyle = 'border-slate-200/80 bg-white hover:border-slate-300 shadow-xs';
+                  let borderStyle = 'border-slate-200/80 bg-[var(--sheet)] hover:border-slate-300 shadow-xs';
                   if (h.isHandedOver) {
                     borderStyle = 'border-slate-100 bg-slate-100/40 dark:bg-slate-50 opacity-60';
                   } else if (h.isConsult) {
