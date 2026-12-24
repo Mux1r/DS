@@ -62,8 +62,7 @@ import {
   HeartCrack,
   Activity,
   FileText,
-  ChevronsUpDown,
-  CalendarDays,
+  ChevronDown,
   ChevronUp,
   Sun,
   Moon,
@@ -1705,7 +1704,7 @@ export default function App() {
             <div className="fixed inset-0 z-30" onClick={closeDetailPopover} />
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-full mt-1.5 z-40 w-[min(18.5rem,calc(100vw-2.5rem))] glass [--tone:var(--surface)] rounded-[14px] p-3 text-xs animate-menu-in"
+              className="absolute right-0 top-full mt-1.5 z-40 w-[min(18.5rem,calc(100vw-2.5rem))] bg-white dark:bg-slate-100 rounded-xl shadow-xl border border-slate-200 p-3 text-xs"
             >
               <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-slate-100">
                 <span className="font-bold text-slate-700 text-[11px]">病患資料</span>
@@ -1980,7 +1979,7 @@ export default function App() {
         {/* Compact, tightly-spaced control ribbon replacing bulky header */}
         <div className="flex flex-col gap-2 mb-2 shrink-0 text-xs" id="inline-sys-controls">
           {/* Row 1: single top bar (mobile + desktop) */}
-          <div className="flex flex-row items-center gap-1 h-12 glass-bar z-30 px-1.5 rounded-[14px] w-full select-none">
+          <div className="flex flex-row items-center gap-1 h-12 bg-white border border-slate-200/50 px-1.5 rounded-xl shadow-sm w-full select-none">
 
             {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
             <div className={`items-center gap-1 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
@@ -1990,7 +1989,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setIsModeMenuOpen(o => !o)}
-                    className="flex items-center gap-1.5 h-9 px-1.5 rounded-lg text-slate-800 active:opacity-60 cursor-pointer whitespace-nowrap"
+                    className="flex items-center gap-1.5 h-9 px-1.5 rounded-lg text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
                     title="切換功能"
                     aria-haspopup="menu"
                     aria-expanded={isModeMenuOpen}
@@ -2002,7 +2001,7 @@ export default function App() {
                     <>
                       {/* ponytail: 透明背景代替 click-outside listener */}
                       <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
-                      <div role="menu" className="absolute left-0 top-full mt-3 p-[5px] min-w-[200px] glass rounded-[14px] z-50 animate-menu-in">
+                      <div role="menu" className="absolute left-0 top-full mt-2 bg-white border border-slate-200/80 rounded-xl z-50 py-1.5 min-w-40 shadow-lg">
                         {([['duty', 'Luna', '值班', Clipboard, 'text-indigo-600'], ['charts', 'Selene', '病歷紀錄', FileText, 'text-amber-600']] as const).map(([m, label, desc, Icon, tone]) => (
                           <button
                             key={m}
@@ -2010,13 +2009,13 @@ export default function App() {
                             role="menuitemradio"
                             aria-checked={appMode === m}
                             onClick={() => { setAppMode(m); setIsModeMenuOpen(false); }}
-                            className={`w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-[9px] text-[13px] font-semibold text-left hover:bg-slate-50 cursor-pointer ${
-                              appMode === m ? 'text-slate-900' : 'text-slate-600'
+                            className={`w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left transition-colors cursor-pointer ${
+                              appMode === m ? 'font-semibold text-slate-900 bg-slate-50' : 'text-slate-600 hover:bg-slate-50'
                             }`}
                           >
-                            <Icon size={15} className={`${tone} shrink-0`} />
-                            <span className="flex-1">{label} <span className="text-[11px] font-normal text-slate-500">{desc}</span></span>
-                            {appMode === m && <Check size={14} className="text-indigo-600 shrink-0" />}
+                            <Icon size={16} className={`${tone} shrink-0`} />
+                            <span className="flex-1">{label} <span className="text-[11px] text-slate-400">{desc}</span></span>
+                            {appMode === m && <Check size={14} className="text-slate-400 shrink-0" />}
                           </button>
                         ))}
                       </div>
@@ -2031,7 +2030,6 @@ export default function App() {
               )}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}
               {appMode === 'duty' && <>
-              <span aria-hidden="true" className="bar-seam ml-1 max-[380px]:ml-0" />
               {/* Shift selector + add button (shared ref for click-outside) */}
               <div ref={dateDropdownRef} className="relative flex items-center">
                 {/* Dropdown toggle */}
@@ -2039,9 +2037,10 @@ export default function App() {
                   type="button"
                   onClick={() => { setIsDateDropdownOpen(o => !o); setShowAddShiftForm(false); }}
                   data-tour="shift"
-                  className="group flex items-center gap-1.5 h-9 px-2 max-[380px]:px-1 text-[13px] font-semibold tabular-nums whitespace-nowrap rounded-lg text-slate-700 active:opacity-60 cursor-pointer"
+                  className={`flex items-center gap-1.5 h-8 text-sm font-semibold tabular-nums whitespace-nowrap px-2.5 max-[350px]:px-2 rounded-lg transition-colors cursor-pointer bg-slate-100 hover:bg-slate-150 dark:bg-slate-150 ${
+                    isDateDropdownOpen ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                  }`}
                   title="選擇值班區間"
-                  aria-expanded={isDateDropdownOpen}
                 >
                   {(() => {
                     const shift = availableShifts.find(s => s.id === selectedShiftId);
@@ -2053,12 +2052,12 @@ export default function App() {
                       : `${shift.startDate.slice(5).replace('-', '/')}–${shift.endDate.slice(5).replace('-', '/')}`;
                     return (
                       <>
-                        <CalendarDays size={15} className={`shrink-0 max-[350px]:hidden ${isActive ? 'text-emerald-600' : 'text-slate-400'}`} />
+                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0 max-[350px]:hidden" />}
                         <span>{label}</span>
                       </>
                     );
                   })()}
-                  <ChevronsUpDown size={12} className={`shrink-0 max-[350px]:hidden ${isDateDropdownOpen ? '' : 'opacity-45 group-hover:opacity-100'}`} />
+                  <ChevronDown size={11} className={`max-[350px]:hidden text-slate-400 transition-transform duration-200 ${isDateDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {/* Shift list dropdown */}
@@ -2071,7 +2070,7 @@ export default function App() {
                   const visibleShifts = showAllShifts ? availableShifts : recentShifts;
                   const hiddenCount = availableShifts.length - recentShifts.length;
                   return (
-                  <div className="absolute left-0 top-full mt-3 p-[5px] min-w-[200px] max-h-[70vh] overflow-y-auto glass rounded-[14px] z-50 animate-menu-in">
+                  <div className="absolute left-0 top-full mt-1.5 bg-white border border-slate-200/80 rounded-xl z-50 py-1.5 min-w-[180px] shadow-lg">
                     {availableShifts.length === 0 && (
                       <div className="px-3 py-2 text-xs text-slate-400">尚無值班記錄</div>
                     )}
@@ -2087,7 +2086,7 @@ export default function App() {
                       if (isEditingThis) {
                         return (
                           <div key={s.id} className="px-2.5 py-2 space-y-1.5 border-b border-slate-100 last:border-0">
-                            <p className="text-[11px] text-slate-500 font-semibold">{s.startDate.slice(5).replace('-','/')} 開始 → 結束日</p>
+                            <p className="text-[11px] text-slate-400 font-semibold">{s.startDate.slice(5).replace('-','/')} 開始 → 結束日</p>
                             <input
                               type="date"
                               value={dropdownEditEnd}
@@ -2100,7 +2099,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => setEditingDropdownShiftId(null)}
-                                className="flex-1 py-1 text-[11px] text-slate-500 hover:bg-slate-100 rounded-lg cursor-pointer"
+                                className="flex-1 py-1 text-[11px] text-slate-400 hover:bg-slate-100 rounded-lg cursor-pointer"
                               >取消</button>
                               <button
                                 type="button"
@@ -2120,7 +2119,9 @@ export default function App() {
                       return (
                         <div
                           key={s.id}
-                          className="flex items-center gap-1 pl-2.5 pr-1 h-[38px] rounded-[9px] hover:bg-slate-50"
+                          className={`flex items-center gap-1 px-2 py-1.5 transition-colors ${
+                            isSelected ? 'bg-slate-50' : 'hover:bg-slate-50'
+                          }`}
                         >
                           <button
                             type="button"
@@ -2130,11 +2131,11 @@ export default function App() {
                               setIsDateDropdownOpen(false);
                               setEditingDropdownShiftId(null);
                             }}
-                            className="flex-1 h-full flex items-center gap-2.5 text-left cursor-pointer"
+                            className="flex-1 flex items-center gap-2 text-left cursor-pointer"
                           >
                             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-200'}`} />
-                            <span className={`text-[13px] font-semibold tabular-nums ${isSelected ? 'text-slate-900' : 'text-slate-600'}`}>{label}</span>
-                            {isSelected && <Check size={14} className="ml-auto text-indigo-600 shrink-0" />}
+                            <span className={`text-sm font-${isSelected ? 'semibold text-slate-900' : 'medium text-slate-600'}`}>{label}</span>
+                            {isSelected && <Check size={10} className="text-slate-400 shrink-0" />}
                           </button>
                           <button
                             type="button"
@@ -2144,9 +2145,9 @@ export default function App() {
                               setEditingDropdownShiftId(s.id);
                               setDropdownEditEnd(s.endDate);
                             }}
-                            className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-indigo-600 rounded-lg cursor-pointer shrink-0"
+                            className="w-6 h-6 flex items-center justify-center text-slate-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer shrink-0"
                           >
-                            <Pencil size={12} />
+                            <Pencil size={10} />
                           </button>
                         </div>
                       );
@@ -2155,7 +2156,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setShowAllShifts(o => !o)}
-                        className="w-full h-[34px] rounded-[9px] text-xs text-slate-500 hover:bg-slate-50 cursor-pointer"
+                        className="w-full px-3 py-1.5 mt-0.5 border-t border-slate-100 text-xs text-slate-400 hover:text-indigo-600 hover:bg-slate-50 transition-colors cursor-pointer"
                       >
                         {showAllShifts ? '收合' : `顯示更多（${hiddenCount}）`}
                       </button>
@@ -2192,7 +2193,7 @@ export default function App() {
 
                 {/* Add shift popover form */}
                 {showAddShiftForm && (
-                  <div className="absolute left-0 top-full mt-3 p-3 min-w-[200px] glass rounded-[14px] z-50 animate-menu-in">
+                  <div className="absolute left-0 top-full mt-1.5 bg-white border border-slate-200/80 rounded-xl z-50 p-3 shadow-lg min-w-[200px]">
                     <p className="text-xs font-semibold text-slate-500 mb-2">新增值班區間</p>
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-1.5">
@@ -2385,11 +2386,11 @@ export default function App() {
         {showQuickPhoneAdd && (
           <div 
             id="panel-quick-phone-add"
-            className="fixed inset-0 z-50 scrim flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
           >
-            <div className="w-full max-w-4xl glass-modal rounded-2xl flex flex-col max-h-[92vh] animate-scale-up duration-200">
+            <div className="w-full max-w-4xl bg-gradient-to-b from-emerald-50 to-white dark:to-slate-100 rounded-2xl shadow-2xl border border-emerald-100 dark:border-slate-200/40 flex flex-col max-h-[92vh] animate-scale-up duration-200">
               {/* Header: dispatch buttons left, continue+close right */}
-              <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
+              <div className="flex items-center justify-between px-4 py-2 border-b border-emerald-100/50 shrink-0">
                 <div className="flex items-center gap-1.5">
                   <button type="button" onClick={dispatchToPatient} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
                     <Plus size={11} className="stroke-[3]" /><span>新病人</span>
@@ -2660,11 +2661,11 @@ export default function App() {
             {showAddPatient && (
               <div 
                 id="inline-add-patient-form-modal"
-                className="fixed inset-0 z-50 scrim flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
+                className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
               >
-                <div className="w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[90vh] animate-scale-up duration-200">
+                <div className="w-full max-w-2xl bg-gradient-to-b from-indigo-50 to-white dark:to-slate-100 rounded-2xl shadow-2xl border border-indigo-150 dark:border-slate-200/40 flex flex-col max-h-[90vh] animate-scale-up duration-200">
                   <form onSubmit={handleAddPatientSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
-                    <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
+                    <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-indigo-100/50 shrink-0">
                       <FavoriteButton onClick={() => openFavPrompt(pBed, pDiagnosis, pNote, pMrn)} justSaved={favJustSaved} />
                       <button
                         type="button"
@@ -3262,11 +3263,11 @@ export default function App() {
             {showAddOrder && (
               <div 
                 id="inline-add-order-form-modal"
-                className="fixed inset-0 z-50 scrim flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
+                className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
               >
-                <div className="w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh] animate-scale-up duration-200">
+                <div className="w-full max-w-2xl bg-gradient-to-b from-amber-50 to-white dark:to-slate-100 rounded-2xl shadow-2xl border border-amber-150 dark:border-slate-200/40 flex flex-col max-h-[92vh] animate-scale-up duration-200">
                   <form onSubmit={handleAddOrderSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
-                    <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
+                    <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-amber-100/50 shrink-0">
                       <FavoriteButton onClick={() => openFavPrompt(oBed, oDiagnosis, [oTask, oNote].filter(Boolean).join('\n'))} justSaved={favJustSaved} />
                       <button
                         type="button"
@@ -3682,11 +3683,11 @@ export default function App() {
             {showAddHandover && (
               <div 
                 id="inline-add-handover-form-modal"
-                className="fixed inset-0 z-50 scrim flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
+                className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
               >
-                <div className="w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh] animate-scale-up duration-200">
+                <div className="w-full max-w-2xl bg-gradient-to-b from-rose-50 to-white dark:to-slate-100 rounded-2xl shadow-2xl border border-rose-150 dark:border-slate-200/40 flex flex-col max-h-[92vh] animate-scale-up duration-200">
                   <form onSubmit={handleAddHandoverSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
-                    <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
+                    <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-rose-100/50 shrink-0">
                       <div className="mr-auto"><FavoriteButton onClick={() => openFavPrompt(hBed, hDiagnosis, hNote)} justSaved={favJustSaved} /></div>
                       <button type="submit" className="w-8 h-8 rounded-full flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white transition-colors cursor-pointer" title="確認">
                         <Check size={15} className="stroke-[3]" />

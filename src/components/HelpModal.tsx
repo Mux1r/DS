@@ -4,8 +4,8 @@ import { CHANGELOG } from '../changelog';
 export default function HelpModal({ isDarkMode, onClose, onStartTour }: { isDarkMode: boolean; onClose: () => void; onStartTour?: () => void }) {
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+7vh)]" role="dialog" aria-modal="true" aria-labelledby="help-title">
-      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
-      <div className={`relative w-full max-w-md max-h-[80vh] flex flex-col rounded-3xl glass-modal animate-scale-up ${isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]'}`}>
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
+      <div className={`relative w-full max-w-md max-h-[80vh] flex flex-col rounded-3xl border shadow-2xl animate-scale-up ${isDarkMode ? 'bg-[#2c2c27] border-white/10 text-[#eaeade]' : 'bg-[#fafaf9] border-[#e8e8e3] text-[#33332d]'}`}>
         <div className="flex items-center justify-between px-5 pt-5 pb-3">
           <h3 id="help-title" className="text-base font-bold">更新項目</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
