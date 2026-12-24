@@ -15,6 +15,7 @@ import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favori
 // Import UI components
 import Header from './components/Header';
 import type { IconStyle } from './homeIcon';
+import switchTheme from './switchTheme';
 import BrandMark from './components/BrandMark';
 import StatsBanner from './components/StatsBanner';
 import ChartsTab from './components/ChartsTab';
@@ -109,11 +110,7 @@ export default function App() {
 
   // Side-effect to apply the dark theme class to the document node
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    switchTheme(() => document.documentElement.classList.toggle('dark', isDarkMode));
     localStorage.setItem('duty_dark_mode', String(isDarkMode));
   }, [isDarkMode]);
 
@@ -1939,7 +1936,7 @@ export default function App() {
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
         isDarkMode={isDarkMode}
-        onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+        onChangeDarkMode={setIsDarkMode}
         iconStyle={iconStyle}
         onChangeIconStyle={setIconStyle}
         user={user}

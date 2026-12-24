@@ -2,7 +2,7 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
-    version: '3.26.3',
+    version: '3.26.4',
     date: '2026-12-24',
     items: ['設定改成像手機控制中心，依功能分塊，每個功能各有顏色，一頁就看得完。', '設定裡新增「分享網址」。'],
   },

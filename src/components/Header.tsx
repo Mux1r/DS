@@ -37,7 +37,7 @@ interface HeaderProps {
   isSidebarOpen: boolean;
   setIsSidebarOpen: (open: boolean) => void;
   isDarkMode: boolean;
-  onToggleDarkMode: () => void;
+  onChangeDarkMode: (dark: boolean) => void;
   iconStyle: IconStyle;
   onChangeIconStyle: (style: IconStyle) => void;
   user?: User | null;
@@ -67,7 +67,7 @@ const TOUR_STEPS: TourStep[] = [
   { target: 'settings', title: '設定', body: '值班管理、收藏病人、院內連線、主題、圖示和更新紀錄都在這裡。' },
 ];
 
-export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, isHelpOpen, setIsHelpOpen }: HeaderProps) {
+export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onChangeDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, isHelpOpen, setIsHelpOpen }: HeaderProps) {
   const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'icon-192.png?v=4'}`;
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
@@ -114,7 +114,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [isIconGuideOpen, setIsIconGuideOpen] = useState(false);
   const [iconGuidePlatform] = useState(installedPlatform);
   const chooseIconStyle = (style: IconStyle) => {
-    if (style === iconStyle) return;
     onChangeIconStyle(style);
     // 拿掉專用連結的參數，不然重新整理會蓋掉剛選的
     if (new URLSearchParams(window.location.search).has('icon')) {
@@ -239,7 +238,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
               {/* 四個 app 都相同 */}
               <SettingsCommon
                 dark={isDarkMode}
-                onDark={dark => dark !== isDarkMode && onToggleDarkMode()}
+                onDark={onChangeDarkMode}
                 mascot={iconStyle === 'mascot'}
                 onMascot={mascot => chooseIconStyle(mascot ? 'mascot' : 'pro')}
                 copied={copiedLink}
