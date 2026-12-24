@@ -1904,7 +1904,7 @@ export default function App() {
                     aria-haspopup="menu"
                     aria-expanded={isModeMenuOpen}
                   >
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-indigo-600 max-[380px]:hidden" />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-indigo-600 max-[340px]:hidden" />
                     <span className="text-[14px] font-bold">{appMode === 'charts' ? 'Selene' : <>Phe<span className="text-indigo-600">luna</span></>}</span>
                   </button>
                   <AnimatePresence>
@@ -1936,7 +1936,7 @@ export default function App() {
                 </div>
               ) : (
                 <span className="flex items-center gap-1.5 h-9 px-1.5 text-slate-800 shrink-0">
-                  <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-indigo-600 max-[380px]:hidden" />
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-indigo-600 max-[340px]:hidden" />
                   <span className="text-[14px] font-bold">Phe<span className="text-indigo-600">luna</span></span>
                 </span>
               )}
