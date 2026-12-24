@@ -21,5 +21,13 @@ while read local_ref local_sha remote_ref remote_sha; do
     echo ""
     exit 1
   fi
+
+  version=$(git show "$local_sha:package.json" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+  if ! git show "$local_sha:src/changelog.ts" | grep -qF "version: '$version'"; then
+    echo ""
+    echo "[更新項目] src/changelog.ts 還沒有 v$version 的更新項目，請補上再推送。"
+    echo ""
+    exit 1
+  fi
 done
 exit 0

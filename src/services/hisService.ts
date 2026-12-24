@@ -3,12 +3,26 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { parseBed } from '../utils';
+
 const HIS_ENABLED_KEY = 'ds_his_enabled';
+const HIS_ROLE_KEY = 'ds_his_role';
+
+/** Bridge 依 PIN 回傳的身分（開 Tailscale 直連時不用 PIN，一律是 admin）。空字串＝還沒連過。 */
+export type HisRole = 'admin' | 'ent' | 'general' | '';
+
+export function getHisRole(): HisRole {
+  try {
+    return (localStorage.getItem(HIS_ROLE_KEY) || '') as HisRole;
+  } catch {
+    return '';
+  }
+}
 
 /**
- * 隱藏開關：預設關閉（一般使用者完全看不到院內功能與病歷紀錄）。
- * 開啟一次 https://mux1r.github.io/DS/?his=1 後會記在 localStorage；
- * 帶 ?his=0 即可關閉。
+ * 全部院內功能（病歷紀錄、匯入、查報告）只給管理員；其他身分只有新增時的床號帶入。
+ * 這裡只決定畫面上看不看得到，能查到什麼仍由 Bridge 依 PIN 把關。
+ * 還沒連過時沿用舊的隱藏開關：?his=1 開、?his=0 關（連同身分一起清掉）。
  */
 export function isHisFeatureEnabled(): boolean {
   try {
@@ -16,13 +30,14 @@ export function isHisFeatureEnabled(): boolean {
     const q = params.get('his');
     if (q === '1' || q === 'true') {
       localStorage.setItem(HIS_ENABLED_KEY, '1');
-      return true;
     }
     if (q === '0' || q === 'false') {
       localStorage.removeItem(HIS_ENABLED_KEY);
+      localStorage.removeItem(HIS_ROLE_KEY);
       return false;
     }
-    return localStorage.getItem(HIS_ENABLED_KEY) === '1';
+    const role = getHisRole();
+    return role ? role === 'admin' : localStorage.getItem(HIS_ENABLED_KEY) === '1';
   } catch {
     return false;
   }
@@ -33,6 +48,9 @@ export interface HisConfig {
   division: string;
   doctorCode: string;
   pin: string;
+  bedFill: boolean; // 新增時輸入床號自動帶入
+  divisions: string[]; // 帶入哪些科別（空＝全部）
+  floors: string[]; // 帶入哪些樓層（空＝全部）
 }
 
 export interface HisDivision {
@@ -151,7 +169,15 @@ export const DEFAULT_HIS_CONFIG: HisConfig = {
   division: '330',
   doctorCode: '',
   pin: '',
+  bedFill: false,
+  divisions: [],
+  floors: [],
 };
+
+/** 連過線、有打開帶入，而且至少選了一個科別或樓層 */
+export function isBedFillOn(cfg: HisConfig = loadHisConfig()): boolean {
+  return (!!getHisRole() || isHisFeatureEnabled()) && cfg.bedFill && (cfg.divisions.length > 0 || cfg.floors.length > 0);
+}
 
 export function isClusterBaseUrl(url: string): boolean {
   const clean = (url || '').trim().replace(/\/+$/, '').toLowerCase();
@@ -162,14 +188,14 @@ let cachedActiveNode: { url: string; at: number } | null = null;
 const ACTIVE_NODE_TTL_MS = 3 * 60 * 1000;
 
 // 節點有回應但不接受目前的 PIN（401）或已暫時鎖定（429）
-class HisPinError extends Error {}
+export class HisPinError extends Error {}
 
 function pinErrorFor(status: number, pin: string, serverMsg?: string): HisPinError {
   if (status === 429) return new HisPinError(serverMsg || 'PIN 碼錯誤次數過多，請稍後再試');
   return new HisPinError(
     pin.trim()
-      ? 'PIN 碼驗證失敗，請檢查院內 HIS 設定'
-      : '此連線需要 PIN 碼但尚未填寫（未直連 Tailscale，或經院內 Proxy 繞外網），請到院內 HIS 設定填入'
+      ? 'PIN 碼不正確，請到設定的「院內連線」重新填寫'
+      : '沒有開 Tailscale 時要填 PIN 碼，請到設定的「院內連線」填寫'
   );
 }
 
@@ -260,8 +286,7 @@ export function getActiveHisNodeLabel(): string {
 export function loadHisConfig(): HisConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_HIS_CONFIG };
-    const parsed = JSON.parse(raw);
+    const parsed = raw ? JSON.parse(raw) : {};
     let baseUrl = typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim()
       ? parsed.baseUrl.trim().replace(/\/+$/, '')
       : DEFAULT_HIS_CONFIG.baseUrl;
@@ -272,11 +297,18 @@ export function loadHisConfig(): HisConfig {
       }
       localStorage.setItem(MIGRATED_CLUSTER_KEY, '1');
     }
+    const division = typeof parsed.division === 'string' && parsed.division.trim()
+      ? parsed.division.trim()
+      : DEFAULT_HIS_CONFIG.division;
+    const codes = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => /^\d+$/.test(String(x))) : null);
+    // 這個設定出現之前，院內功能開著就會自動帶入預設科別 → 照舊
+    const legacyOn = parsed.bedFill === undefined && isHisFeatureEnabled();
     return {
       baseUrl,
-      division: typeof parsed.division === 'string' && parsed.division.trim()
-        ? parsed.division.trim()
-        : DEFAULT_HIS_CONFIG.division,
+      division,
+      bedFill: legacyOn || parsed.bedFill === true,
+      divisions: codes(parsed.divisions) ?? (legacyOn ? [division] : []),
+      floors: codes(parsed.floors) ?? [],
       doctorCode: typeof parsed.doctorCode === 'string' ? parsed.doctorCode.trim() : '',
       pin: typeof parsed.pin === 'string' ? parsed.pin.trim() : '',
     };
@@ -298,6 +330,15 @@ export function saveHisConfig(cfg: HisConfig): void {
   } catch {
     // ignore storage errors
   }
+}
+
+/** 登出時清掉 PIN、身分和病人名單，不留給共用電腦的下一個人；選過的科別、樓層留著 */
+export function clearHisAccess(): void {
+  saveHisConfig({ ...loadHisConfig(), pin: '' });
+  localStorage.removeItem(HIS_ROLE_KEY);
+  localStorage.removeItem(TOMORROW_OR_CACHE_KEY);
+  memoryTomorrowOrCache = null;
+  clearCachedHisInpatients();
 }
 
 async function singleHisFetch<T>(
@@ -337,6 +378,10 @@ async function hisFetch<T>(
   pin = '',
   timeoutMs = 15000
 ): Promise<T> {
+  // 本機預覽（?preview）用假的院內資料；正式 build 會整段移除
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('preview')) {
+    return (await import('./hisPreview')).previewHisFetch(path, pin) as T;
+  }
   const cleanBase = baseUrl.trim().replace(/\/+$/, '');
   if (!isClusterBaseUrl(cleanBase)) {
     return singleHisFetch<T>(cleanBase, path, pin, timeoutMs);
@@ -362,11 +407,14 @@ async function hisFetch<T>(
   }
 }
 
-export async function testHisConnection(baseUrl: string, pin = ''): Promise<{ ok: boolean; requirePin: boolean; server?: string; node?: string }> {
-  const auth = await hisFetch<{ ok: boolean; requirePin: boolean }>(baseUrl, '/api/auth', pin, 8000);
-  if (!auth.ok) throw new Error('PIN 碼錯誤');
-  const meta = await hisFetch<{ server?: string }>(baseUrl, '/api/meta', pin, 10000);
-  return { ...auth, server: meta.server, node: isClusterBaseUrl(baseUrl) ? getActiveHisNodeLabel() : undefined };
+/** 用這組 PIN 連一次，記下 Bridge 認得的身分 */
+export async function verifyHisAccess(baseUrl: string, pin = ''): Promise<HisRole> {
+  cachedActiveNode = null; // 換 PIN 後，之前選好的節點不一定還能用
+  const auth = await hisFetch<{ role?: string }>(baseUrl, '/api/auth', pin, 8000);
+  const role = (['admin', 'ent', 'general'] as const).find(r => r === auth.role);
+  if (!role) throw new Error('院內伺服器沒有回傳身分，請確認版本是最新的');
+  localStorage.setItem(HIS_ROLE_KEY, role);
+  return role;
 }
 
 export async function fetchHisMeta(baseUrl: string, pin = ''): Promise<{ divisions: HisDivision[]; doctors: HisDoctor[]; rooms: string[]; requirePin: boolean }> {
@@ -403,8 +451,7 @@ const INPATIENTS_CACHE_TTL_MS = 15 * 60 * 1000;
 const TOMORROW_OR_CACHE_KEY = 'ds_his_tomorrow_or_cache';
 
 interface CachedInpatientsEntry {
-  baseUrl: string;
-  division: string;
+  scope: string;
   fetchedAt: number;
   patients: HisInpatient[];
 }
@@ -545,34 +592,21 @@ export function filterHisInpatientsByBedPrefix(patients: HisInpatient[], inputBe
     .slice(0, limit);
 }
 
-export function getCachedHisInpatients(cfg?: Pick<HisConfig, 'baseUrl' | 'division'>): HisInpatient[] {
-  const target = cfg || loadHisConfig();
-  const base = target.baseUrl.trim().replace(/\/+$/, '');
-  const div = target.division.trim();
-  const now = Date.now();
+/** 帶入範圍的識別字串：換了科別、樓層或伺服器，舊名單就不能再用 */
+export function bedFillScope(cfg: HisConfig): string {
+  return [cfg.baseUrl, cfg.divisions.join(','), cfg.floors.join(',')].join('|');
+}
 
-  if (
-    memoryInpatientsCache &&
-    memoryInpatientsCache.baseUrl === base &&
-    memoryInpatientsCache.division === div &&
-    now - memoryInpatientsCache.fetchedAt < INPATIENTS_CACHE_TTL_MS
-  ) {
-    return memoryInpatientsCache.patients;
-  }
-
+export function getCachedHisInpatients(cfg: HisConfig = loadHisConfig()): HisInpatient[] {
+  if (!isBedFillOn(cfg)) return [];
+  const fresh = (e: CachedInpatientsEntry | null) =>
+    !!e && e.scope === bedFillScope(cfg) && Array.isArray(e.patients) && Date.now() - e.fetchedAt < INPATIENTS_CACHE_TTL_MS;
+  if (fresh(memoryInpatientsCache)) return memoryInpatientsCache!.patients;
   try {
-    const raw = sessionStorage.getItem(INPATIENTS_CACHE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as CachedInpatientsEntry;
-    if (
-      parsed &&
-      parsed.baseUrl === base &&
-      parsed.division === div &&
-      Array.isArray(parsed.patients) &&
-      now - parsed.fetchedAt < INPATIENTS_CACHE_TTL_MS
-    ) {
+    const parsed = JSON.parse(sessionStorage.getItem(INPATIENTS_CACHE_KEY) || 'null') as CachedInpatientsEntry | null;
+    if (fresh(parsed)) {
       memoryInpatientsCache = parsed;
-      return parsed.patients;
+      return parsed!.patients;
     }
   } catch {
     // ignore storage errors
@@ -580,22 +614,54 @@ export function getCachedHisInpatients(cfg?: Pick<HisConfig, 'baseUrl' | 'divisi
   return [];
 }
 
-export function setCachedHisInpatients(
-  patients: HisInpatient[],
-  cfg: Pick<HisConfig, 'baseUrl' | 'division'>
-): void {
-  const entry: CachedInpatientsEntry = {
-    baseUrl: cfg.baseUrl.trim().replace(/\/+$/, ''),
-    division: cfg.division.trim(),
-    fetchedAt: Date.now(),
-    patients,
-  };
-  memoryInpatientsCache = entry;
+export function setCachedHisInpatients(patients: HisInpatient[], cfg: HisConfig): void {
+  memoryInpatientsCache = { scope: bedFillScope(cfg), fetchedAt: Date.now(), patients };
   try {
-    sessionStorage.setItem(INPATIENTS_CACHE_KEY, JSON.stringify(entry));
+    sessionStorage.setItem(INPATIENTS_CACHE_KEY, JSON.stringify(memoryInpatientsCache));
   } catch {
     // ignore storage errors
   }
+}
+
+export function clearCachedHisInpatients(): void {
+  memoryInpatientsCache = null;
+  try {
+    sessionStorage.removeItem(INPATIENTS_CACHE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function filterByFloors(patients: HisInpatient[], floors: string[]): HisInpatient[] {
+  return floors.length ? patients.filter(p => floors.includes(parseBed(p.bedNumber)?.floor ?? '')) : patients;
+}
+
+/**
+ * 抓所選科別的在院名單（還沒依樓層過濾）。Bridge 只能一次查一科，所以只選樓層時要把全部科別查過一遍；
+ * 同時最多 4 個請求，避免塞爆院內系統。部分科別失敗就用抓到的，全部失敗才丟錯。
+ */
+export async function fetchBedFillInpatients(cfg: HisConfig): Promise<HisInpatient[]> {
+  const codes = cfg.divisions.length
+    ? cfg.divisions
+    : (await fetchHisMeta(cfg.baseUrl, cfg.pin)).divisions.map(d => d.code);
+  const found = new Map<string, HisInpatient>();
+  const queue = [...codes];
+  let failed = 0;
+  let lastErr: unknown = null;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (queue.length) {
+      try {
+        const list = await fetchHisInpatients(cfg.baseUrl, queue.shift()!, '', cfg.pin);
+        list.forEach(p => found.set(p.chartNumber || p.bedNumber, p));
+      } catch (err) {
+        failed += 1;
+        lastErr = err;
+        if (err instanceof HisPinError) queue.length = 0; // 再試只會被鎖
+      }
+    }
+  }));
+  if (lastErr && (failed === codes.length || lastErr instanceof HisPinError)) throw lastErr;
+  return [...found.values()];
 }
 
 export async function fetchHisInpatients(
@@ -612,11 +678,7 @@ export async function fetchHisInpatients(
     pin,
     18000
   );
-  const list = data.patients || [];
-  if (!doctorCode.trim()) {
-    setCachedHisInpatients(list, { baseUrl, division });
-  }
-  return list;
+  return data.patients || [];
 }
 
 export async function fetchHisPatientDetail(

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   Check,
@@ -26,6 +26,7 @@ import {
   HisInpatient,
   HisOrSurgery,
   HisPatientDetail,
+  HisRole,
   cleanMrnDigits,
   fetchHisDivDoctors,
   fetchHisInpatients,
@@ -37,10 +38,12 @@ import {
   formatSurgeryNote,
   formatOpdNote,
   fetchHisLatestEntOpd,
+  getHisRole,
+  isHisFeatureEnabled,
   loadHisConfig,
   saveHisConfig,
   suggestCaselogTags,
-  testHisConnection,
+  verifyHisAccess,
 } from '../services/hisService';
 import { ChartRecord, NewPatient } from '../types';
 
@@ -114,7 +117,25 @@ function HisModalShell({
   );
 }
 
-// ==================== 1. 院內 HIS 設定 Modal ====================
+// ==================== 1. 院內連線設定 Modal ====================
+export const HIS_ROLE_LABEL: Record<HisRole, string> = { admin: '管理員', ent: '耳鼻喉科', general: '一般', '': '未連線' };
+const FLOORS = Array.from({ length: 13 }, (_, i) => String(i + 9)); // 9～21 樓
+
+function Chip({ on, onClick, children }: { key?: string; on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`px-2.5 h-8 rounded-full border cursor-pointer ${
+        on ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-black/10 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10'
+      }`}
+    >
+      <span className="text-xs font-bold">{children}</span>
+    </button>
+  );
+}
+
 export function HisSettingsModal({
   isDarkMode,
   onClose,
@@ -125,123 +146,164 @@ export function HisSettingsModal({
   onSaved?: (cfg: HisConfig) => void;
 }) {
   const [cfg, setCfg] = useState<HisConfig>(() => loadHisConfig());
-  const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [pin, setPin] = useState(cfg.pin);
+  const [role, setRole] = useState<HisRole>(() => getHisRole());
+  const [divisions, setDivisions] = useState<HisDivision[]>([]);
+  const [search, setSearch] = useState('');
+  const [connecting, setConnecting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleTest = async () => {
-    setTesting(true);
-    setTestResult(null);
+  // 每個選項改了就存；關閉時（不管怎麼關）才通知外面重新抓一次名單
+  const changedRef = useRef(false);
+  const onSavedRef = useRef(onSaved);
+  onSavedRef.current = onSaved;
+  useEffect(() => () => { if (changedRef.current) onSavedRef.current?.(loadHisConfig()); }, []);
+  const save = (patch: Partial<HisConfig>) => {
+    const next = { ...cfg, ...patch };
+    setCfg(next);
+    saveHisConfig(next);
+    changedRef.current = true;
+  };
+
+  const loadDivisions = (withPin: string) =>
+    fetchHisMeta(cfg.baseUrl, withPin)
+      .then(m => setDivisions(m.divisions || []))
+      .catch(e => setError(e?.message || '讀不到科別清單'));
+  useEffect(() => { if (role) loadDivisions(cfg.pin); }, []); // 只在打開時讀一次
+
+  const connect = async () => {
+    setConnecting(true);
+    setError('');
     try {
-      const res = await testHisConnection(cfg.baseUrl, cfg.pin);
-      setTestResult({
-        ok: true,
-        msg: `連線成功！${res.node ? `節點：${res.node} · ` : ''}後端：${res.server || 'ORSERVER'}${res.requirePin ? '（已啟用 PIN）' : ''}`,
-      });
+      setRole(await verifyHisAccess(cfg.baseUrl, pin));
+      save({ pin: pin.trim() });
+      await loadDivisions(pin);
     } catch (e: any) {
-      setTestResult({ ok: false, msg: e?.message || '連線失敗' });
+      setError(e?.message || '連線失敗');
     } finally {
-      setTesting(false);
+      setConnecting(false);
     }
   };
 
-  const handleSave = () => {
-    const next: HisConfig = {
-      ...cfg,
-      baseUrl: cfg.baseUrl.trim().replace(/\/+$/, '') || DEFAULT_HIS_CONFIG.baseUrl,
-      division: cfg.division.trim() || DEFAULT_HIS_CONFIG.division,
-    };
-    saveHisConfig(next);
-    onSaved?.(next);
-    onClose();
-  };
+  const toggle = (key: 'divisions' | 'floors', v: string) =>
+    save({ [key]: cfg[key].includes(v) ? cfg[key].filter(x => x !== v) : [...cfg[key], v] });
+  const nameOf = (code: string) => divisions.find(d => d.code === code)?.fullName || code;
+  const q = search.trim();
+  const shownDivisions = q ? divisions.filter(d => `${d.code} ${d.shortName} ${d.fullName}`.includes(q)) : divisions;
+  const picked = [...cfg.divisions.map(nameOf), ...[...cfg.floors].sort((a, b) => +a - +b).map(x => `${x} 樓`)];
 
   return (
-    <HisModalShell
-      isDarkMode={isDarkMode}
-      title="院內 HIS 串接設定"
-      subtitle="需先開啟 Tailscale（不需 Exit Node）"
-      onClose={onClose}
-      maxWidth="max-w-md"
-    >
-      <div className="space-y-3 text-xs">
-        <label className="block space-y-1">
-          <span className="font-bold">院內 API 網址（預設固定入口自動選可用節點）</span>
-          <input
-            type="url"
-            value={cfg.baseUrl}
-            onChange={e => setCfg({ ...cfg, baseUrl: e.target.value })}
-            placeholder="https://mux1r.github.io/his-bridge"
-            className={`${fieldClass} font-mono`}
-          />
-          <span className="block text-[0.715rem] opacity-60">
-            填 https://mux1r.github.io/his-bridge（或留空）會自動從 wpb005 / wpb128 / wpb265 / wpi018 與本機挑選可用節點並故障轉移
-          </span>
-        </label>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          <label className="block space-y-1">
-            <span className="font-bold">預設科別代碼</span>
+    <HisModalShell isDarkMode={isDarkMode} title="院內連線" subtitle="新增病人時，輸入床號就帶入資料" onClose={onClose} maxWidth="max-w-md">
+      <div className="space-y-4 text-xs">
+        <form className="space-y-1.5" onSubmit={e => { e.preventDefault(); connect(); }}>
+          <div className="flex items-center justify-between">
+            <label htmlFor="his-pin" className="font-bold">PIN 碼</label>
+            <span className={`flex items-center gap-1 font-bold ${role ? 'text-emerald-700' : 'opacity-60'}`}>
+              {role && <Check size={12} className="stroke-[3]" />}
+              {role ? `已連線：${HIS_ROLE_LABEL[role]}` : HIS_ROLE_LABEL['']}
+            </span>
+          </div>
+          <div className="flex gap-2">
             <input
-              type="text"
-              value={cfg.division}
-              onChange={e => setCfg({ ...cfg, division: e.target.value })}
-              placeholder="330"
-              className={`${fieldClass} font-mono`}
-            />
-            <span className="block text-[0.715rem] opacity-60">耳鼻喉科 = 330</span>
-          </label>
-          <label className="block space-y-1">
-            <span className="font-bold">PIN 碼（選填）</span>
-            <input
+              id="his-pin"
               type="password"
-              value={cfg.pin}
-              onChange={e => setCfg({ ...cfg, pin: e.target.value })}
-              placeholder="未設定請留空"
+              inputMode="numeric"
+              autoComplete="off"
+              value={pin}
+              onChange={e => setPin(e.target.value)}
               className={`${fieldClass} font-mono`}
             />
-          </label>
-        </div>
+            <button
+              type="submit"
+              disabled={connecting}
+              className="shrink-0 px-4 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
+            >
+              <span className="text-xs font-bold">{connecting ? '連線中…' : '連線'}</span>
+            </button>
+          </div>
+          <p className="text-[0.75rem] opacity-60">有開 Tailscale 的裝置可以不填。只存在這台裝置，登出時會清掉。</p>
+        </form>
 
-        {testResult && (
-          <div
-            className={`px-3 py-2 rounded-xl text-xs font-medium flex items-start gap-2 ${
-              testResult.ok
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                : 'bg-rose-50 text-rose-700 border border-rose-200'
-            }`}
-          >
-            {testResult.ok ? <Check size={14} className="shrink-0 mt-0.5" /> : <AlertCircle size={14} className="shrink-0 mt-0.5" />}
-            <span>{testResult.msg}</span>
+        {error && (
+          <div role="alert" className="px-3 py-2 rounded-xl font-medium flex items-start gap-2 bg-rose-50 text-rose-700 border border-rose-200">
+            <AlertCircle size={14} className="shrink-0 mt-0.5" />
+            <span>{error}</span>
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-2">
-          <button
-            type="button"
-            onClick={handleTest}
-            disabled={testing}
-            className="flex items-center gap-1.5 px-3 h-9 rounded-xl border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw size={13} className={testing ? 'animate-spin' : ''} />
-            {testing ? '測試中…' : '測試連線'}
-          </button>
-          <div className="flex gap-2">
+        {(role || isHisFeatureEnabled()) && (
+          <>
             <button
               type="button"
-              onClick={onClose}
-              className="px-3 h-9 rounded-xl font-bold opacity-70 hover:opacity-100 cursor-pointer"
+              role="switch"
+              aria-checked={cfg.bedFill}
+              onClick={() => save({ bedFill: !cfg.bedFill })}
+              className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-black/10 dark:border-white/10 text-left cursor-pointer"
             >
-              取消
+              <span>
+                <span className="block text-sm font-bold">輸入床號自動帶入</span>
+                <span className="block text-[0.75rem] opacity-60 mt-0.5">姓名、病歷號、主治醫師和診斷</span>
+              </span>
+              <span aria-hidden className={`relative w-10 h-6 rounded-full shrink-0 transition-colors ${cfg.bedFill ? 'bg-emerald-600' : 'bg-black/20 dark:bg-white/20'}`}>
+                <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-[#fff] shadow transition-transform ${cfg.bedFill ? 'translate-x-4' : ''}`} />
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              className="flex items-center gap-1 px-4 h-9 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer"
-            >
-              <Check size={14} className="stroke-[3]" /> 儲存
-            </button>
-          </div>
-        </div>
+
+            {cfg.bedFill && (
+              <div className="space-y-4">
+                <p className={`leading-relaxed ${picked.length ? 'opacity-80' : 'text-rose-600 font-bold'}`}>
+                  {picked.length ? `已選：${picked.join('、')}` : '請至少選一個科別或樓層'}
+                </p>
+                <fieldset className="space-y-2">
+                  <legend className="font-bold">樓層（可多選）</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {FLOORS.map(x => <Chip key={x} on={cfg.floors.includes(x)} onClick={() => toggle('floors', x)}>{x} 樓</Chip>)}
+                  </div>
+                </fieldset>
+                <fieldset className="space-y-2">
+                  <legend className="font-bold">科別（可多選）</legend>
+                  <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="搜尋科別" aria-label="搜尋科別" className={fieldClass} />
+                  <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
+                    {shownDivisions.map(d => <Chip key={d.code} on={cfg.divisions.includes(d.code)} onClick={() => toggle('divisions', d.code)}>{d.fullName || d.shortName}</Chip>)}
+                    {q && !shownDivisions.length && <p className="opacity-60 py-2">找不到這個科別</p>}
+                  </div>
+                </fieldset>
+                <p className="text-[0.75rem] leading-relaxed opacity-60">
+                  科別和樓層都選時，只帶入所選科別住在這些樓層的病人。只選樓層會把全部科別查一遍，第一次要等比較久。
+                </p>
+              </div>
+            )}
+          </>
+        )}
+
+        {isHisFeatureEnabled() && (
+          <details>
+            <summary className="font-bold cursor-pointer opacity-70">進階</summary>
+            <div className="space-y-3 pt-3">
+              <label className="block space-y-1">
+                <span className="font-bold">院內 API 網址</span>
+                <input
+                  type="url"
+                  defaultValue={cfg.baseUrl}
+                  onBlur={e => { if (e.target.value.trim() !== cfg.baseUrl) save({ baseUrl: e.target.value.trim() || DEFAULT_HIS_CONFIG.baseUrl }); }}
+                  placeholder={DEFAULT_HIS_CONFIG.baseUrl}
+                  className={`${fieldClass} font-mono`}
+                />
+                <span className="block text-[0.75rem] opacity-60">留空會自動挑選可用的院內電腦</span>
+              </label>
+              <label className="block space-y-1">
+                <span className="font-bold">匯入和查報告的預設科別代碼</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  defaultValue={cfg.division}
+                  onBlur={e => { if (e.target.value.trim() !== cfg.division) save({ division: e.target.value.trim() || DEFAULT_HIS_CONFIG.division }); }}
+                  className={`${fieldClass} font-mono`}
+                />
+              </label>
+            </div>
+          </details>
+        )}
       </div>
     </HisModalShell>
   );

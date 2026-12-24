@@ -20,15 +20,23 @@ import ChartsTab from './components/ChartsTab';
 import {
   HisInpatient,
   HisOrSurgery,
-  fetchHisInpatients,
+  HisPinError,
+  clearCachedHisInpatients,
+  clearHisAccess,
+  fetchBedFillInpatients,
   fetchTomorrowOrSurgeries,
+  filterByFloors,
   filterHisInpatientsByBedPrefix,
   findTomorrowSurgeryForPatient,
   getCachedHisInpatients,
   getCachedTomorrowOrSurgeries,
+  getHisRole,
+  isBedFillOn,
   isHisFeatureEnabled,
   loadHisConfig,
   matchHisInpatientByBed,
+  setCachedHisInpatients,
+  verifyHisAccess,
 } from './services/hisService';
 
 // Icons for clinical cockpit
@@ -64,7 +72,8 @@ import {
   Eye,
   EyeOff,
   Info,
-  RefreshCw
+  RefreshCw,
+  HelpCircle
 } from 'lucide-react';
 
 // 本機開發專用預覽：網址加 ?preview 跳過登入、塞假資料。user 維持 null，所有 Firebase 讀寫本來就會跳過。
@@ -87,12 +96,14 @@ export default function App() {
   const [mobileTab, setMobileTab] = useState<'new' | 'orders' | 'handovers'>('new');
 
   // Top-level mode: duty board (per shift) vs chart notes (cross-shift)
-  const [hisEnabled] = useState(() => isHisFeatureEnabled());
+  const [hisEnabled, setHisEnabled] = useState(() => isHisFeatureEnabled()); // 全部院內功能：只有管理員
+  const [bedFillOn, setBedFillOn] = useState(() => isBedFillOn()); // 輸入床號自動帶入：各種身分都可以開
   const [appMode, setAppMode] = useState<'duty' | 'charts'>(
     () => (isHisFeatureEnabled() && localStorage.getItem('duty_app_mode') === 'charts' ? 'charts' : 'duty')
   );
   useEffect(() => { localStorage.setItem('duty_app_mode', appMode); }, [appMode]);
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // Side-effect to apply the dark theme class to the document node
   useEffect(() => {
@@ -174,10 +185,13 @@ export default function App() {
   const lastHisCacheAtRef = useRef<number>(0);
   const lastHisFailAtRef = useRef<number>(0);
   const hisCachePromiseRef = useRef<Promise<HisInpatient[]> | null>(null);
+  const hisErrorRef = useRef(''); // 上次抓名單失敗的原因
+  const hisPinBlockedRef = useRef(false); // PIN 不對就別再自動重試，不然會被鎖
   const [hisBedHint, setHisBedHint] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const syncHisInpatients = (force = false): Promise<HisInpatient[]> => {
-    if (!hisEnabled) return Promise.resolve([]);
+    const cfg = loadHisConfig();
+    if (!isBedFillOn(cfg) || hisPinBlockedRef.current) return Promise.resolve([]);
     const now = Date.now();
     if (!force && lastHisCacheAtRef.current > 0 && now - lastHisCacheAtRef.current < 10 * 60 * 1000) {
       return Promise.resolve(hisInpatients.length > 0 ? hisInpatients : getCachedHisInpatients());
@@ -187,21 +201,29 @@ export default function App() {
     }
     if (hisCachePromiseRef.current) return hisCachePromiseRef.current;
 
-    const cfg = loadHisConfig();
-    const div = cfg.division || '330';
-    const task = (async () => {
+    const task: Promise<HisInpatient[]> = (async () => {
       try {
+        // 舊版設定沒有記身分：先問一次，不是管理員就收起其他院內功能
+        if (!getHisRole()) {
+          await verifyHisAccess(cfg.baseUrl, cfg.pin);
+          setHisEnabled(isHisFeatureEnabled());
+        }
         const [inpatients, orRows] = await Promise.all([
-          fetchHisInpatients(cfg.baseUrl, div, '', cfg.pin).catch(() => null),
-          fetchTomorrowOrSurgeries(cfg.baseUrl, div, cfg.pin).catch(() => null),
+          fetchBedFillInpatients(cfg),
+          isHisFeatureEnabled() ? fetchTomorrowOrSurgeries(cfg.baseUrl, cfg.division, cfg.pin).catch(() => null) : null,
         ]);
+        if (hisCachePromiseRef.current !== task) return []; // 等待期間換了設定，這份作廢
         if (orRows) {
           setTomorrowOrSurgeries(orRows);
         }
-        if (inpatients && inpatients.length > 0) {
-          lastHisCacheAtRef.current = Date.now();
-          lastHisFailAtRef.current = 0;
-          setHisInpatients(inpatients);
+        lastHisCacheAtRef.current = Date.now();
+        lastHisFailAtRef.current = 0;
+        hisErrorRef.current = '';
+        const inScope = filterByFloors(inpatients, cfg.floors);
+        setCachedHisInpatients(inScope, cfg);
+        setHisInpatients(inScope);
+        if (inpatients.length > 0) {
+          // 換床更新用整份名單：病人可能轉到沒選的樓層
           const bedByMrn = new Map<string, string>();
           inpatients.forEach(hp => {
             const mrn = (hp.chartNumber || '').trim();
@@ -249,32 +271,50 @@ export default function App() {
               return changed ? next : prev;
             });
           }
-          return inpatients;
         }
-        lastHisFailAtRef.current = Date.now();
-        return [];
-      } catch {
-        lastHisFailAtRef.current = Date.now();
+        return inScope;
+      } catch (err: any) {
+        if (hisCachePromiseRef.current === task) {
+          lastHisFailAtRef.current = Date.now();
+          hisErrorRef.current = err?.message || '無法連線院內系統';
+          hisPinBlockedRef.current = err instanceof HisPinError;
+        }
         return [];
       } finally {
-        hisCachePromiseRef.current = null;
+        if (hisCachePromiseRef.current === task) hisCachePromiseRef.current = null;
       }
     })();
     hisCachePromiseRef.current = task;
     return task;
   };
 
-  // Background auto-cache of ENT inpatients & tomorrow OR schedule (manual add only, never auto-adds cards;
+  // 院內連線設定改過，或登出：身分和帶入範圍重讀，舊名單丟掉重抓
+  const reloadHisAccess = (refetch = true) => {
+    const full = isHisFeatureEnabled();
+    setHisEnabled(full);
+    if (!full) setAppMode('duty');
+    setBedFillOn(isBedFillOn());
+    hisCachePromiseRef.current = null;
+    lastHisCacheAtRef.current = 0;
+    lastHisFailAtRef.current = 0;
+    hisPinBlockedRef.current = false;
+    clearCachedHisInpatients();
+    setHisInpatients([]);
+    setTomorrowOrSurgeries(getCachedTomorrowOrSurgeries());
+    if (refetch) syncHisInpatients(true);
+  };
+
+  // Background auto-cache of inpatients in the chosen scope & tomorrow OR schedule (manual add only, never auto-adds cards;
   // automatically updates bed number on existing MRN-linked records if a patient changed beds)
   useEffect(() => {
-    if (!hisEnabled) return;
+    if (!bedFillOn) return;
     syncHisInpatients(false);
     const onVis = () => {
       if (document.visibilityState === 'visible') syncHisInpatients(false);
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, [hisEnabled]);
+  }, [bedFillOn]);
 
   // Toggle for the main search & switcher dashboard panel, default collapsed!
   const [isDashboardExpanded, setIsDashboardExpanded] = useState(false);
@@ -1072,13 +1112,13 @@ export default function App() {
         });
         return;
       }
-      if (hisEnabled && cached.length === 0 && norm.length >= 3) {
+      if (bedFillOn && cached.length === 0 && norm.length >= 3) {
         const seq = ++bedLookupSeqRef.current;
         setHisBedHint({ ok: true, msg: '正在同步院內在院名單…' });
-        syncHisInpatients(true).then(fresh => {
+        syncHisInpatients().then(fresh => {
           if (seq !== bedLookupSeqRef.current) return;
-          if (!fresh || fresh.length === 0) {
-            setHisBedHint({ ok: false, msg: '無法連線院內系統（請確認 Tailscale 或院內節點在線）' });
+          if (hisErrorRef.current) {
+            setHisBedHint({ ok: false, msg: hisErrorRef.current });
             return;
           }
           const m = matchHisInpatientByBed(fresh, norm);
@@ -1126,13 +1166,13 @@ export default function App() {
         });
         return;
       }
-      if (hisEnabled && cached.length === 0 && norm.length >= 3) {
+      if (bedFillOn && cached.length === 0 && norm.length >= 3) {
         const seq = ++bedLookupSeqRef.current;
         setHisBedHint({ ok: true, msg: '正在同步院內在院名單…' });
-        syncHisInpatients(true).then(fresh => {
+        syncHisInpatients().then(fresh => {
           if (seq !== bedLookupSeqRef.current) return;
-          if (!fresh || fresh.length === 0) {
-            setHisBedHint({ ok: false, msg: '無法連線院內系統（請確認 Tailscale 或院內節點在線）' });
+          if (hisErrorRef.current) {
+            setHisBedHint({ ok: false, msg: hisErrorRef.current });
             return;
           }
           const m = matchHisInpatientByBed(fresh, norm);
@@ -1519,11 +1559,11 @@ export default function App() {
       else if (showAddOrder) closeOrderModal();
       else if (showAddHandover) closeHandoverModal();
       else if (showQuickPhoneAdd) { setShowQuickPhoneAdd(false); clearQp(); }
-      else if (isSidebarOpen) setIsSidebarOpen(false);
+      // 設定頁和它上面的視窗由 Header 處理
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [showAddPatient, showAddOrder, showAddHandover, showQuickPhoneAdd, isSidebarOpen]);
+  }, [showAddPatient, showAddOrder, showAddHandover, showQuickPhoneAdd]);
 
   // --- Filtering & Searching logic across columns with premium deep-matching ---
 
@@ -1879,7 +1919,11 @@ export default function App() {
     return <LoginScreen />;
   }
 
-  const handleSignOut = () => signOut(auth);
+  const handleSignOut = () => {
+    clearHisAccess();
+    reloadHisAccess(false);
+    return signOut(auth);
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-slate-50/50 selection:bg-indigo-100 pt-[env(safe-area-inset-top)]" id="main-layout-root">
@@ -1908,6 +1952,9 @@ export default function App() {
         favorites={favorites}
         onFavoritesChange={updateFavorites}
         appMode={appMode}
+        onHisSettingsChange={() => reloadHisAccess()}
+        isHelpOpen={isHelpOpen}
+        setIsHelpOpen={setIsHelpOpen}
       />
       {favPrompt && (
         <FavoritePrompt
@@ -1932,7 +1979,7 @@ export default function App() {
 
             {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
             <div className={`items-center gap-3 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
-              {/* Mode menu: duty board ⇄ chart notes (only when ?his=1 is enabled) */}
+              {/* Mode menu: duty board ⇄ chart notes (admin only) */}
               {hisEnabled ? (
                 <div className="relative shrink-0">
                   <button
@@ -2270,6 +2317,19 @@ export default function App() {
                 </button>
               )}
 
+              {/* 使用說明與更新項目 — 同 Rixvia，手機展開搜尋時先收起來 */}
+              <button
+                type="button"
+                onClick={() => setIsHelpOpen(true)}
+                aria-haspopup="dialog"
+                className={`w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all cursor-pointer shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}
+                title="更新項目與使用教學"
+                aria-label="更新項目與使用教學"
+                data-tour="help"
+              >
+                <HelpCircle size={15} />
+              </button>
+
               {/* Settings — hidden on mobile when search expanded */}
               <button
                 type="button"
@@ -2397,7 +2457,7 @@ export default function App() {
 
                   {renderDetailTrigger('qp', 'emerald')}
                 </div>
-                {hisEnabled && renderHisBedAssist(qpBed, qpName, setQpName, 'qp')}
+                {bedFillOn && renderHisBedAssist(qpBed, qpName, setQpName, 'qp')}
 
                 {/* Row 2: Detail Content Input (交代之細節/項目) */}
                 <div className="flex flex-col gap-1.5 w-full">
@@ -2668,7 +2728,7 @@ export default function App() {
                         {renderDetailTrigger('patient', 'indigo')}
                       </div>
 
-                      {hisEnabled && renderHisBedAssist(pBed, '', () => {}, 'patient')}
+                      {bedFillOn && renderHisBedAssist(pBed, '', () => {}, 'patient')}
 
                       {/* Merged: note (left, always editable) + orders (right, with add) */}
                       <div className="grid grid-cols-2 gap-2">
@@ -3272,7 +3332,7 @@ export default function App() {
 
                         {renderDetailTrigger('order', 'amber')}
                       </div>
-                      {hisEnabled && renderHisBedAssist(oBed, oName, setOName, 'order')}
+                      {bedFillOn && renderHisBedAssist(oBed, oName, setOName, 'order')}
 
                       {/* Task Detail (內容) */}
                       <div className="flex flex-col gap-1.5 w-full">
@@ -3677,7 +3737,7 @@ export default function App() {
 
                         {renderDetailTrigger('handover', 'rose')}
                       </div>
-                      {hisEnabled && renderHisBedAssist(hBed, hName, setHName, 'handover')}
+                      {bedFillOn && renderHisBedAssist(hBed, hName, setHName, 'handover')}
 
                       {/* Merged: hNote (left) + orders at bed (right, with add) */}
                       <div className="grid grid-cols-2 gap-2">

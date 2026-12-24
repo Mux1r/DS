@@ -11,11 +11,12 @@ import Tour, { TourStep } from './Tour';
 import Feedback from './Feedback';
 import BrandMark from './BrandMark';
 import HomeIconGuide from './HomeIconGuide';
+import HelpModal from './HelpModal';
 import { installedPlatform, type IconStyle } from '../homeIcon';
 import ShiftManager from './ShiftManager';
 import { FavoritesManager } from './Favorites';
-import { HisSettingsModal } from './HisModals';
-import { isHisFeatureEnabled, loadHisConfig } from '../services/hisService';
+import { HIS_ROLE_LABEL, HisSettingsModal } from './HisModals';
+import { getHisRole, isBedFillOn, isHisFeatureEnabled } from '../services/hisService';
 import { version } from '@/package.json';
 import {
   ClipboardCopy,
@@ -53,6 +54,9 @@ interface HeaderProps {
   favorites: FavoritePatient[];
   onFavoritesChange: (next: FavoritePatient[]) => boolean;
   appMode: 'duty' | 'charts';
+  onHisSettingsChange: () => void;
+  isHelpOpen: boolean;
+  setIsHelpOpen: (open: boolean) => void;
 }
 
 // 設定頁照 HMSS 控制中心：半透明毛玻璃卡片。不用 bg-white，深色模式會被 index.css 強制改成實色
@@ -74,10 +78,11 @@ const TOUR_STEPS: TourStep[] = [
   { target: 'add', title: '新增', body: '在目前的分頁新增一筆。點卡片可以編輯內容。' },
   // 收藏鈕在編輯視窗裡，教學時畫面上沒有，所以這步沒有框（說明卡置中）
   { target: 'favorite', title: '⭐ 收藏病人', body: '想後續追蹤的病人，在新病人、醫囑、交班的編輯視窗上方按星星，補上病歷號就存起來了。收藏的病人在設定的「收藏病人」查看和寫追蹤筆記。' },
-  { target: 'settings', title: '設定', body: '主題、交班簡報、值班管理、收藏病人、這個教學和意見回報都在這裡。' },
+  { target: 'help', title: '更新項目', body: '每次更新了什麼都寫在這裡，也可以再看一次這個教學。' },
+  { target: 'settings', title: '設定', body: '主題、交班簡報、值班管理、收藏病人、院內連線和意見回報都在這裡。' },
 ];
 
-export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode }: HeaderProps) {
+export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, isHelpOpen, setIsHelpOpen }: HeaderProps) {
   const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'icon-192.png?v=4'}`;
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
@@ -98,9 +103,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [isShiftSectionOpen, setIsShiftSectionOpen] = useState(false);
   const [isHisSettingsOpen, setIsHisSettingsOpen] = useState(false);
   const hisEnabled = isHisFeatureEnabled();
-  const [hisHostLabel, setHisHostLabel] = useState(() => {
-    try { return new URL(loadHisConfig().baseUrl).host; } catch { return loadHisConfig().baseUrl; }
-  });
 
   // Live digital clock
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -114,6 +116,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isFeedbackOpen) setIsFeedbackOpen(false);
+      else if (isHelpOpen) setIsHelpOpen(false);
       else if (isHisSettingsOpen) setIsHisSettingsOpen(false);
       else if (isFavoritesOpen) setIsFavoritesOpen(false);
       else if (isShiftSectionOpen) setIsShiftSectionOpen(false);
@@ -121,7 +124,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isFeedbackOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
+  }, [isFeedbackOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
 
   const formatLocalDate = (d: Date) => {
     const options: Intl.DateTimeFormatOptions = { 
@@ -233,18 +236,16 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   <span className="text-sm font-bold text-slate-800">{copiedHandover ? '已複製交班簡報' : '複製交班簡報'}</span>
                   <span className="ml-auto text-[0.786rem] text-slate-500">LINE 格式</span>
                 </button>
-                {hisEnabled && (
-                  <button
-                    type="button"
-                    onClick={() => setIsHisSettingsOpen(true)}
-                    aria-haspopup="dialog"
-                    className={`col-span-2 flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left cursor-pointer active:scale-[0.98] ${GLASS} ${GLASS_HOVER}`}
-                  >
-                    <Building2 size={16} className="text-indigo-600 shrink-0" />
-                    <span className="text-sm font-bold text-slate-800">院內 HIS 串接設定</span>
-                    <span className="ml-auto text-[0.75rem] font-mono text-slate-500 truncate max-w-[11rem]">{hisHostLabel}</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setIsHisSettingsOpen(true)}
+                  aria-haspopup="dialog"
+                  className={`col-span-2 flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left cursor-pointer active:scale-[0.98] ${GLASS} ${GLASS_HOVER}`}
+                >
+                  <Building2 size={16} className="text-indigo-600 shrink-0" />
+                  <span className="text-sm font-bold text-slate-800">院內連線</span>
+                  <span className="ml-auto text-[0.786rem] text-slate-500">{HIS_ROLE_LABEL[getHisRole()]}{isBedFillOn() ? ' · 自動帶入開啟' : ''}</span>
+                </button>
               </div>
 
               {/* 外觀、重新整理：一組分隔列表 */}
@@ -331,16 +332,16 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 </div>
               </div>
 
-              {/* 教學、回報：兩顆膠囊按鈕；病歷紀錄模式只留回報（教學講的是值班列表的畫面） */}
+              {/* 說明、回報：兩顆膠囊按鈕 */}
               <div className="flex gap-2">
-                {appMode === 'duty' && <button
+                <button
                   type="button"
-                  onClick={() => { setIsSidebarOpen(false); setIsTourOpen(true); }}
+                  onClick={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }}
                   className={`flex-1 flex items-center justify-center gap-1.5 h-10 rounded-full cursor-pointer ${GLASS} ${GLASS_HOVER}`}
                 >
                   <HelpCircle size={16} className="text-indigo-600" />
-                  <span className="text-xs font-bold text-slate-700">使用教學</span>
-                </button>}
+                  <span className="text-xs font-bold text-slate-700">使用說明</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsFeedbackOpen(true)}
@@ -377,9 +378,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         <HisSettingsModal
           isDarkMode={isDarkMode}
           onClose={() => setIsHisSettingsOpen(false)}
-          onSaved={cfg => {
-            try { setHisHostLabel(new URL(cfg.baseUrl).host); } catch { setHisHostLabel(cfg.baseUrl); }
-          }}
+          onSaved={onHisSettingsChange}
         />
       )}
       {isIconGuideOpen && iconGuidePlatform && (
@@ -394,6 +393,14 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         />
       )}
       {isFeedbackOpen && <Feedback user={user} isDarkMode={isDarkMode} onClose={() => setIsFeedbackOpen(false)} />}
+      {isHelpOpen && (
+        <HelpModal
+          isDarkMode={isDarkMode}
+          onClose={() => setIsHelpOpen(false)}
+          // 教學講的是值班列表的畫面，病歷紀錄模式不提供
+          onStartTour={appMode === 'duty' ? () => { setIsHelpOpen(false); setIsTourOpen(true); } : undefined}
+        />
+      )}
       {isTourOpen && <Tour steps={TOUR_STEPS} isDarkMode={isDarkMode} onClose={() => setIsTourOpen(false)} />}
     </>
   );

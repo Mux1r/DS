@@ -88,7 +88,7 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, his, isDar
         </ol>
         <p className="text-xs leading-relaxed opacity-70">
           {platform === 'ios'
-            ? `值班資料在雲端，登入後就會回來。上線號碼${his ? '和院內連線設定' : ''}只存在舊的 app 裡，不會帶過去，請先記下來。`
+            ? '值班資料在雲端，登入後就會回來。上線號碼和院內連線設定只存在舊的 app 裡，不會帶過去，請先記下來。'
             : '如果移除時詢問是否一併清除資料，請不要勾選，登入狀態和設定才會保留。'}
         </p>
         <button type="button" onClick={onLater} className="w-full h-10 rounded-full border border-current/15 cursor-pointer">
