@@ -1980,37 +1980,37 @@ export default function App() {
         {/* Compact, tightly-spaced control ribbon replacing bulky header */}
         <div className="flex flex-col gap-2 mb-2 shrink-0 text-xs" id="inline-sys-controls">
           {/* Row 1: single top bar (mobile + desktop) */}
-          <div className="flex flex-row items-center gap-1 h-12 glass-bar z-30 px-1.5 rounded-[14px] w-full select-none">
+          <div className="flex flex-row items-center gap-1 h-12 glass-bar z-30 px-2 rounded-full w-full select-none">
 
             {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
             <div className={`items-center gap-1 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
-              {/* 標誌＋簡稱：有院內權限時是隱藏按鈕，點擊切到 Selene（病歷紀錄；Selene 是 Luna 的希臘名） */}
+              {/* 標誌＋全名：有院內權限時是隱藏按鈕，點擊切到 Selene（病歷紀錄；Selene 是 Luna 的希臘名） */}
               {hisEnabled ? (
                 <div className="relative shrink-0" onKeyDown={e => { if (e.key === 'Escape') setIsModeMenuOpen(false); }}>
                   <button
                     type="button"
                     onClick={() => setIsModeMenuOpen(o => !o)}
-                    className="flex items-center gap-1.5 h-9 px-1.5 rounded-lg text-slate-800 active:opacity-60 cursor-pointer whitespace-nowrap"
+                    className="flex items-center gap-1.5 h-9 px-1.5 rounded-full text-slate-800 active:opacity-60 cursor-pointer whitespace-nowrap"
                     title="切換功能"
                     aria-haspopup="menu"
                     aria-expanded={isModeMenuOpen}
                   >
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-indigo-600" />
-                    <span className="text-[14px] font-bold">{appMode === 'charts' ? 'Selene' : 'Luna'}</span>
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-indigo-600 max-[380px]:hidden" />
+                    <span className="text-[14px] font-bold">{appMode === 'charts' ? 'Selene' : <>Phe<span className="text-indigo-600">luna</span></>}</span>
                   </button>
                   {isModeMenuOpen && (
                     <>
                       {/* ponytail: 透明背景代替 click-outside listener */}
                       <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
-                      <div role="menu" className="absolute left-0 top-full mt-3 p-[5px] min-w-[200px] glass rounded-[14px] z-50 animate-menu-in">
-                        {([['duty', 'Luna', '值班', Clipboard, 'text-indigo-600'], ['charts', 'Selene', '病歷紀錄', FileText, 'text-amber-600']] as const).map(([m, label, desc, Icon, tone]) => (
+                      <div role="menu" className="absolute left-0 top-full mt-3 p-1.5 min-w-[200px] glass rounded-[22px] z-50 animate-menu-in">
+                        {([['duty', 'Pheluna', '值班', Clipboard, 'text-indigo-600'], ['charts', 'Selene', '病歷紀錄', FileText, 'text-amber-600']] as const).map(([m, label, desc, Icon, tone]) => (
                           <button
                             key={m}
                             type="button"
                             role="menuitemradio"
                             aria-checked={appMode === m}
                             onClick={() => { setAppMode(m); setIsModeMenuOpen(false); }}
-                            className={`w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-[9px] text-[13px] font-semibold text-left hover:bg-slate-50 cursor-pointer ${
+                            className={`w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] font-semibold text-left hover:bg-slate-50 cursor-pointer ${
                               appMode === m ? 'text-slate-900' : 'text-slate-600'
                             }`}
                           >
@@ -2025,8 +2025,8 @@ export default function App() {
                 </div>
               ) : (
                 <span className="flex items-center gap-1.5 h-9 px-1.5 text-slate-800 shrink-0">
-                  <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-indigo-600" />
-                  <span className="text-[14px] font-bold">Luna</span>
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-indigo-600 max-[380px]:hidden" />
+                  <span className="text-[14px] font-bold">Phe<span className="text-indigo-600">luna</span></span>
                 </span>
               )}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}
@@ -2070,7 +2070,7 @@ export default function App() {
                   const visibleShifts = showAllShifts ? availableShifts : recentShifts;
                   const hiddenCount = availableShifts.length - recentShifts.length;
                   return (
-                  <div className="absolute left-0 top-full mt-3 p-[5px] min-w-[200px] max-h-[70vh] overflow-y-auto glass rounded-[14px] z-50 animate-menu-in">
+                  <div className="absolute left-0 top-full mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto glass rounded-[22px] z-50 animate-menu-in">
                     {availableShifts.length === 0 && (
                       <div className="px-3 py-2 text-xs text-slate-400">尚無值班記錄</div>
                     )}
@@ -2191,7 +2191,7 @@ export default function App() {
 
                 {/* Add shift popover form */}
                 {showAddShiftForm && (
-                  <div className="absolute left-0 top-full mt-3 p-3 min-w-[200px] glass rounded-[14px] z-50 animate-menu-in">
+                  <div className="absolute left-0 top-full mt-3 p-3 min-w-[200px] glass rounded-[22px] z-50 animate-menu-in">
                     <p className="text-xs font-semibold text-slate-500 mb-2">新增值班區間</p>
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-1.5">
@@ -2307,7 +2307,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => { setIsMobileSearchOpen(false); setSearchQuery(''); }}
-                  className="flex md:hidden w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all cursor-pointer"
+                  className="flex md:hidden w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-all cursor-pointer"
                 >
                   <X size={16} />
                 </button>
@@ -2315,7 +2315,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsMobileSearchOpen(true)}
-                  className="flex md:hidden w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all cursor-pointer"
+                  className="flex md:hidden w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-all cursor-pointer"
                 >
                   <Search size={16} />
                 </button>
@@ -2326,7 +2326,7 @@ export default function App() {
                 type="button"
                 onClick={() => setIsHelpOpen(true)}
                 aria-haspopup="dialog"
-                className={`w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all cursor-pointer shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}
+                className={`w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-all cursor-pointer shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}
                 title="更新項目與使用教學"
                 aria-label="更新項目與使用教學"
               >
@@ -2337,7 +2337,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsSidebarOpen(true)}
-                className={`w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all cursor-pointer shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}
+                className={`w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-all cursor-pointer shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}
                 title="設定"
                 data-tour="settings"
               >

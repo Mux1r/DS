@@ -401,9 +401,9 @@ body {
 
 /* 透明玻璃：功能列、下拉選單、彈窗共用（與 Rixvia、Vitas 相同） */
 :root {
-  --glass-bar: rgb(255 255 255 / 0.26);
-  --glass-pop: rgb(255 255 255 / 0.7);
-  --glass-modal: rgb(255 255 255 / 0.62);
+  --glass-bar: rgb(255 255 255 / 0.16);
+  --glass-pop: rgb(255 255 255 / 0.6);
+  --glass-modal: rgb(255 255 255 / 0.52);
   --glass-line: rgb(34 34 27 / 0.14);
   --bar-btn-line: rgb(34 34 27 / 0.24);
   --glass-in: rgb(34 34 27 / 0.035);
@@ -411,9 +411,9 @@ body {
   --scrim: rgb(28 28 24 / 0.2);
 }
 .dark {
-  --glass-bar: rgb(50 50 45 / 0.28);
-  --glass-pop: rgb(50 50 45 / 0.7);
-  --glass-modal: rgb(50 50 45 / 0.6);
+  --glass-bar: rgb(255 255 255 / 0.07);
+  --glass-pop: rgb(50 50 45 / 0.6);
+  --glass-modal: rgb(50 50 45 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
@@ -428,7 +428,7 @@ body {
   --color-slate-100: var(--glass-in);
   background-color: var(--tone, var(--glass-pop));
   border: 0.5px solid var(--glass-line);
-  backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(var(--frost, 14px)) saturate(1.4);
   box-shadow: var(--glass-shadow);
 }
 @utility glass-modal {
@@ -442,6 +442,7 @@ body {
   position: relative;
   &::before {
     --tone: var(--glass-bar);
+    --frost: 7px;
     content: "";
     position: absolute;
     inset: 0;
