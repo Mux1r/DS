@@ -370,6 +370,14 @@ body {
   background: #94a3b8;
 }
 
+@utility no-scrollbar {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 :root {
   --surface: #ffffff;
   --lift-line: #dddcd6;
@@ -380,48 +388,54 @@ body {
   --lift-line: #484842;
   --lift-shadow: rgb(0 0 0 / 0.55);
 }
-/* 上緣由分頁描邊，這裡只補左右兩側的線和陰影 */
+/* 面板自己畫完整細框與淡陰影，作用中分頁下沉 1px 蓋住正下方的上框線，不靠 300% 偽元素，切換不露餡 */
 @utility folder-panel {
-  box-shadow: 0.5px 2px var(--lift-line), -0.5px 2px var(--lift-line), 0 8px 8px var(--lift-shadow);
+  border: 1px solid var(--lift-line);
+  box-shadow: 0 6px 18px -6px var(--lift-shadow);
 }
-/* 資料夾式分頁：分頁、左右弧角、下方上緣是同一塊底色，最後一起描邊加陰影，所以沒有接縫 */
+/* 資料夾式分頁：左右凹弧角只畫在按鈕外側，不重疊本體、不灑陰影到下方內容 */
 @utility folder-tab-active {
   position: relative;
+  z-index: 2;
   background: var(--surface);
+  border: 1px solid var(--lift-line);
+  border-bottom: none;
   border-radius: 0.75rem 0.75rem 0 0;
-  filter: drop-shadow(0 -0.5px var(--lift-line)) drop-shadow(0.5px 0 var(--lift-line)) drop-shadow(-0.5px 0 var(--lift-line)) drop-shadow(0 0 4px var(--lift-shadow));
+  margin-bottom: -1px;
+  padding-bottom: 1px;
+  transition: color 150ms ease !important;
 
   &::before,
   &::after {
     content: "";
     position: absolute;
-    z-index: -1;
+    bottom: 0;
+    width: 11px;
+    height: 11px;
+    pointer-events: none;
   }
-  /* 左右弧角 */
   &::before {
-    inset: auto -10px -4px;
-    height: 14px;
-    background:
-      radial-gradient(circle at 0 0, transparent 10px, var(--surface) 10.5px) left / 20px 100% no-repeat,
-      radial-gradient(circle at 100% 0, transparent 10px, var(--surface) 10.5px) right / 20px 100% no-repeat,
-      linear-gradient(var(--surface) 0 0) center / calc(100% - 38px) 100% no-repeat;
+    left: -11px;
+    background: radial-gradient(
+      circle at 0 0,
+      transparent 9.8px,
+      var(--lift-line) 10.1px,
+      var(--lift-line) 10.9px,
+      var(--surface) 11.2px
+    );
   }
-  /* 下方上緣 */
   &::after {
-    top: 100%;
-    height: 14px;
-    left: calc(var(--i, 0) * -100%);
-    width: 300%;
-    border-radius: 0.75rem 0.75rem 0 0;
-    background: var(--surface);
+    right: -11px;
+    background: radial-gradient(
+      circle at 100% 0,
+      transparent 9.8px,
+      var(--lift-line) 10.1px,
+      var(--lift-line) 10.9px,
+      var(--surface) 11.2px
+    );
   }
-  /* 三個分頁等寬；最左、最右的直接連到面板側邊 */
-  &:nth-child(2) { --i: 1; }
-  &:nth-child(3) { --i: 2; }
-  &:first-child::before { left: 0; }
-  &:first-child::after { border-top-left-radius: 0; }
-  &:last-child::before { right: 0; }
-  &:last-child::after { border-top-right-radius: 0; }
+  &:first-child::before { display: none; }
+  &:last-child::after { display: none; }
 }
 
 /* 透明玻璃：功能列、下拉選單、彈窗共用（與 Rixvia、Vitas 相同） */

@@ -2038,7 +2038,7 @@ export default function App() {
                   type="button"
                   onClick={() => { setIsDateDropdownOpen(o => !o); setShowAddShiftForm(false); }}
                   data-tour="shift"
-                  className="bar-btn flex items-center gap-1.5 max-[350px]:gap-0.5 ml-1.5 max-[380px]:ml-0.5 pl-2.5 pr-2 max-[350px]:pl-2 max-[350px]:pr-1 text-[13px] max-[350px]:text-xs font-semibold tabular-nums whitespace-nowrap text-slate-700 cursor-pointer"
+                  className="bar-btn flex items-center gap-1.5 max-[350px]:gap-0.5 ml-1.5 max-[380px]:ml-0.5 pl-3 pr-2 max-[350px]:pl-2 max-[350px]:pr-1 text-[13px] max-[350px]:text-xs font-semibold tabular-nums whitespace-nowrap text-slate-700 cursor-pointer"
                   title="選擇值班區間"
                   aria-expanded={isDateDropdownOpen}
                 >
@@ -2046,16 +2046,10 @@ export default function App() {
                     const shift = availableShifts.find(s => s.id === selectedShiftId);
                     const today = getTodayDateString();
                     if (!shift) return <span className="text-slate-400">無值班</span>;
-                    const isActive = today >= shift.startDate && today <= shift.endDate;
                     const label = shift.startDate === shift.endDate
                       ? shift.startDate.slice(5).replace('-', '/')
                       : `${shift.startDate.slice(5).replace('-', '/')}–${shift.endDate.slice(5).replace('-', '/')}`;
-                    return (
-                      <>
-                        <CalendarDays size={15} className={`shrink-0 max-[350px]:hidden ${isActive ? 'text-emerald-600' : 'text-slate-400'}`} />
-                        <span>{label}</span>
-                      </>
-                    );
+                    return <span>{label}</span>;
                   })()}
                   <ChevronDown size={14} className={`shrink-0 transition-transform ${isDateDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
@@ -2070,7 +2064,7 @@ export default function App() {
                   const visibleShifts = showAllShifts ? availableShifts : recentShifts;
                   const hiddenCount = availableShifts.length - recentShifts.length;
                   return (
-                  <div className="absolute left-0 top-full mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto glass rounded-[22px] z-50 animate-menu-in">
+                  <div className="absolute left-0 top-full mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50 animate-menu-in">
                     {availableShifts.length === 0 && (
                       <div className="px-3 py-2 text-xs text-slate-400">尚無值班記錄</div>
                     )}
@@ -2172,19 +2166,19 @@ export default function App() {
                       type="button"
                       onClick={() => { setShowAddShiftForm(o => !o); setIsDateDropdownOpen(false); }}
                       title="新增值班區間"
-                      className="flex items-center justify-center w-5 h-5 rounded-full text-slate-300 hover:text-slate-500 hover:bg-slate-100 transition-all cursor-pointer"
+                      className="ml-2 flex items-center justify-center w-6 h-6 rounded-full text-slate-300 hover:text-slate-500 hover:bg-slate-100 transition-all cursor-pointer shrink-0"
                     >
-                      <Plus size={11} strokeWidth={2.5} />
+                      <Plus size={12} strokeWidth={2.5} />
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => { setShowAddShiftForm(o => !o); setIsDateDropdownOpen(false); }}
                       title="新增今日值班"
-                      className="relative flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 hover:bg-amber-500 text-white shadow-sm transition-all cursor-pointer hover:scale-110 active:scale-95"
+                      className="ml-2 relative flex items-center justify-center w-6 h-6 rounded-full bg-amber-400 hover:bg-amber-500 text-white shadow-sm transition-all cursor-pointer hover:scale-110 active:scale-95 shrink-0"
                     >
                       <span className="absolute inset-0 rounded-full bg-amber-400 animate-ping opacity-60" />
-                      <Plus size={11} className="stroke-[3] relative z-10" />
+                      <Plus size={12} className="stroke-[3] relative z-10" />
                     </button>
                   );
                 })()}
@@ -2320,18 +2314,6 @@ export default function App() {
                   <Search size={16} />
                 </button>
               )}
-
-              {/* 使用說明與更新項目 — 同 Rixvia，手機展開搜尋時先收起來 */}
-              <button
-                type="button"
-                onClick={() => setIsHelpOpen(true)}
-                aria-haspopup="dialog"
-                className={`w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-all cursor-pointer shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}
-                title="更新項目與使用教學"
-                aria-label="更新項目與使用教學"
-              >
-                <HelpCircle size={16} />
-              </button>
 
               {/* Settings — hidden on mobile when search expanded */}
               <button

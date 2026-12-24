@@ -7,7 +7,7 @@ export default function HelpModal({ isDarkMode, onClose, onStartTour }: { isDark
       <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
       <div className={`relative w-full max-w-md max-h-[80vh] flex flex-col rounded-3xl glass-modal animate-scale-up ${isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]'}`}>
         <div className="flex items-center justify-between px-5 pt-5 pb-3">
-          <h3 id="help-title" className="text-base font-bold">更新項目</h3>
+          <h3 id="help-title" className="text-base font-bold">更新紀錄</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
             <X size={18} />
           </button>

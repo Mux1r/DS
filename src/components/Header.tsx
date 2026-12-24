@@ -12,6 +12,7 @@ import Feedback from './Feedback';
 import BrandMark from './BrandMark';
 import HomeIconGuide from './HomeIconGuide';
 import HelpModal from './HelpModal';
+import InstallPrompt, { InstallGuideModal, isAppStandalone } from './InstallPrompt';
 import { installedPlatform, type IconStyle } from '../homeIcon';
 import ShiftManager, { shiftLabel } from './ShiftManager';
 import { FavoritesManager } from './Favorites';
@@ -27,7 +28,9 @@ import {
   Sun,
   Moon,
   HelpCircle,
+  History,
   MessageSquareWarning,
+  Sparkles,
   Star,
   Building2,
   Smartphone,
@@ -72,7 +75,7 @@ const TOUR_STEPS: TourStep[] = [
   { target: 'tabs', title: '三個功能', body: '數字是還沒完成的項目數。' },
   { target: 'patient-dots', click: '#tab-btn-new-patients', title: '新病人的三個點', body: '紅＝醫囑、黃＝探視、綠＝病歷，做完點一下變灰。按旁邊的 ⋮ 可以直接寫備註。' },
   { target: 'add', title: '新增', body: '在目前的分頁新增一筆。點卡片可以編輯。' },
-  { target: 'settings', title: '設定', body: '值班管理、收藏病人和院內連線都在這裡。' },
+  { target: 'settings', title: '設定', body: '值班管理、收藏病人、院內連線、安裝 App、使用教學與更新紀錄都在這裡。' },
 ];
 
 export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, isHelpOpen, setIsHelpOpen }: HeaderProps) {
@@ -80,6 +83,28 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isStandalone] = useState(isAppStandalone);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isInstallGuideOpen, setIsInstallGuideOpen] = useState(false);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!deferredPrompt) {
+      setIsInstallGuideOpen(true);
+      return;
+    }
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') setDeferredPrompt(null);
+  };
   // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新安裝
   const [isIconGuideOpen, setIsIconGuideOpen] = useState(false);
   const [iconGuidePlatform] = useState(installedPlatform);
@@ -296,22 +321,30 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                     <Smartphone size={16} className="text-indigo-600 shrink-0" />
                   </button>
                 )}
+                {!isStandalone && (
+                  <button type="button" onClick={() => { setIsSidebarOpen(false); handleInstallApp(); }} className={`${ROW} cursor-pointer`}>
+                    <span className="text-sm font-bold text-slate-800">安裝 App</span>
+                    <Smartphone size={16} className="text-indigo-600 shrink-0" />
+                  </button>
+                )}
+                {appMode === 'duty' && (
+                  <button type="button" onClick={() => { setIsSidebarOpen(false); setIsTourOpen(true); }} className={`${ROW} cursor-pointer`}>
+                    <span className="text-sm font-bold text-slate-800">使用教學</span>
+                    <Sparkles size={16} className="text-indigo-600 shrink-0" />
+                  </button>
+                )}
+                <button type="button" onClick={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }} aria-haspopup="dialog" className={`${ROW} cursor-pointer`}>
+                  <span className="text-sm font-bold text-slate-800">更新紀錄</span>
+                  <History size={16} className="text-indigo-600 shrink-0" />
+                </button>
                 <button type="button" onClick={() => window.location.reload()} className={`${ROW} cursor-pointer`}>
                   <span className="text-sm font-bold text-slate-800">重新整理</span>
                   <RotateCw size={16} className="text-indigo-600 shrink-0" />
                 </button>
               </div>
 
-              {/* 說明、回報：兩顆膠囊按鈕 */}
+              {/* 意見回報 */}
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }}
-                  className={`flex-1 flex items-center justify-center gap-1.5 h-10 rounded-full cursor-pointer ${GLASS} ${GLASS_HOVER}`}
-                >
-                  <HelpCircle size={16} className="text-indigo-600" />
-                  <span className="text-xs font-bold text-slate-700">使用說明</span>
-                </button>
                 <button
                   type="button"
                   onClick={() => setIsFeedbackOpen(true)}
@@ -377,6 +410,19 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         />
       )}
       {isTourOpen && <Tour steps={TOUR_STEPS} isDarkMode={isDarkMode} onClose={() => setIsTourOpen(false)} />}
+      <InstallPrompt
+        appName="Pheluna"
+        isDarkMode={isDarkMode}
+        isStandalone={isStandalone}
+        hasDeferredPrompt={!!deferredPrompt}
+        onInstall={handleInstallApp}
+      />
+      <InstallGuideModal
+        open={isInstallGuideOpen}
+        appName="Pheluna"
+        isDarkMode={isDarkMode}
+        onClose={() => setIsInstallGuideOpen(false)}
+      />
     </>
   );
 }
