@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nurse-duty-v7'; // 換圖示時要加一，不然已安裝的手機會一直用快取裡的舊圖示
+const CACHE_NAME = 'nurse-duty-v8'; // 換圖示時要加一，不然已安裝的手機會一直用快取裡的舊圖示
 const ASSETS = [
   './',
   './index.html',
@@ -7,8 +7,8 @@ const ASSETS = [
   './icon-192.png?v=4',
   './icon-512.png?v=4',
   './apple-touch-icon.png?v=4',
-  './mascot-192.png?v=4',
-  './mascot-favicon.png?v=4'
+  './mascot-192.png?v=5',
+  './mascot-favicon.png?v=5'
 ];
 
 // Install Event
