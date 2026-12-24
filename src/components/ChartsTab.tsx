@@ -449,7 +449,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               placeholder="病歷號"
               autoComplete="off"
               autoFocus
-              className="w-32 text-sm font-mono font-bold px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200"
+              className="w-32 text-sm font-mono font-bold px-2.5 py-1.5 border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200"
             />
             <input
               type="text"
@@ -457,7 +457,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               onChange={e => setForm({ ...form, name: e.target.value })}
               placeholder="姓名"
               autoComplete="off"
-              className="flex-1 min-w-0 text-sm px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200"
+              className="flex-1 min-w-0 text-sm px-2.5 py-1.5 border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200"
             />
             {idOf(form).mrn && (
               <button
@@ -564,7 +564,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
             onChange={e => setForm({ ...form, note: e.target.value })}
             rows={5}
             placeholder="病歷紀錄…"
-            className="w-full flex-1 min-h-40 text-sm px-2.5 py-2 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-none leading-relaxed"
+            className="w-full flex-1 min-h-40 text-sm px-2.5 py-2 border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-none leading-relaxed"
           />
           {/* 註記：病歷裡沒有的個人想法、特殊經過、自己做了哪一段；Claude 寫 EPA 心得時會用 */}
           <textarea
@@ -573,7 +573,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
             rows={2}
             aria-label="註記"
             placeholder="註記：自己的想法、特殊經過、這台我做了哪一段…"
-            className="w-full mt-2 text-sm px-2.5 py-2 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed"
+            className="w-full mt-2 text-sm px-2.5 py-2 border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed"
           />
         </div>
       </div>
@@ -723,7 +723,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                     rows={2}
                     aria-label={`回覆待補（註記）：${id.mrn || id.name}`}
                     placeholder="回覆寫這裡（存進註記）：老師是誰、我有沒有參與、要不要拆份…"
-                    className="w-full text-sm px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed cursor-text"
+                    className="w-full text-sm px-2.5 py-1.5 border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed cursor-text"
                   />
                 )}
                 {r.tags.length > 0 && (

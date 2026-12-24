@@ -69,11 +69,11 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
                   <div className="grid grid-cols-2 gap-2">
                     <label className="space-y-1">
                       <span className="block text-[11px] font-semibold opacity-70">開始</span>
-                      <input type="date" value={start} onChange={e => setStart(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
+                      <input type="date" value={start} onChange={e => setStart(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border text-sm" />
                     </label>
                     <label className="space-y-1">
                       <span className="block text-[11px] font-semibold opacity-70">結束</span>
-                      <input type="date" value={end} min={start} onChange={e => setEnd(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
+                      <input type="date" value={end} min={start} onChange={e => setEnd(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border text-sm" />
                     </label>
                   </div>
                   {!valid && <p role="alert" className="text-[11px] text-rose-600">結束日不能早於開始日</p>}

@@ -1616,7 +1616,7 @@ export default function App() {
           </div>
         )}
         {hisBedHint && (
-          <p className={`text-[11px] font-medium ${hisBedHint.ok ? 'text-indigo-600' : 'text-rose-600'}`}>
+          <p className={`text-[11px] font-medium ${detailModalTarget ? 'invisible' : ''} ${hisBedHint.ok ? 'text-indigo-600' : 'text-rose-600'}`}>
             {hisBedHint.msg}
           </p>
         )}
@@ -1702,133 +1702,70 @@ export default function App() {
             <div className="fixed inset-0 z-30" onClick={closeDetailPopover} />
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-full mt-1.5 z-40 w-[min(18.5rem,calc(100vw-2.5rem))] glass [--tone:var(--surface)] rounded-[14px] p-3 text-xs animate-menu-in"
+              className="absolute right-0 top-full mt-0.5 z-40 w-[min(22rem,calc(100vw-3.6rem))] glass [--tone:var(--surface)] rounded-[14px] p-2.5 text-xs animate-menu-in"
             >
-              <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-slate-100">
-                <span className="font-bold text-slate-700 text-[11px]">病患資料</span>
+              {/* 姓名、病歷號、VS 固定三欄；編輯時在原位變成輸入框 */}
+              <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(0,5fr)_auto] items-center gap-1">
+                {([
+                  ['name', '姓名', displayName, setCurName],
+                  ['mrn', '病歷號', displayMrn, (v: string) => setCurMrn(v.replace(/[^\d]/g, ''))],
+                  ['vs', 'VS', displayVs, setCurVs],
+                ] as const).map(([key, label, value, set]) => detailEditMode ? (
+                  <input
+                    key={key}
+                    type="text"
+                    inputMode={key === 'mrn' ? 'numeric' : 'text'}
+                    value={value}
+                    onChange={(e) => set(e.target.value)}
+                    placeholder={label}
+                    aria-label={label}
+                    className="w-full min-w-0 h-7 px-1.5 rounded-lg border text-xs text-slate-800 focus:outline-hidden"
+                  />
+                ) : (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => copyDetailText(key, value)}
+                    disabled={!value.trim()}
+                    title={`複製${label}`}
+                    className="min-w-0 h-7 px-1.5 truncate text-left font-bold text-slate-800 hover:text-indigo-600 disabled:font-normal disabled:text-slate-400 cursor-pointer"
+                  >
+                    {copiedDetailKey === key ? <span className="text-emerald-600">已複製</span> : value.trim() || label}
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={() => setDetailEditMode(v => !v)}
-                  className="text-[11px] font-semibold text-slate-400 hover:text-indigo-600 cursor-pointer"
+                  aria-label={detailEditMode ? '完成編輯' : '編輯姓名、病歷號、VS'}
+                  className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-indigo-600 cursor-pointer"
                 >
-                  {detailEditMode ? '完成' : '編輯'}
+                  {detailEditMode ? <Check size={14} /> : <Pencil size={13} />}
                 </button>
               </div>
 
-              {detailEditMode ? (
-                <div className="space-y-2 py-1">
-                  <div className="flex items-center gap-2">
-                    <span className="w-11 text-[11px] text-slate-400 shrink-0">姓名</span>
-                    <input
-                      type="text"
-                      value={displayName}
-                      onChange={(e) => setCurName(e.target.value)}
-                      placeholder="輸入姓名"
-                      className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-hidden"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-11 text-[11px] text-slate-400 shrink-0">病歷號</span>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={displayMrn}
-                      onChange={(e) => setCurMrn(e.target.value.replace(/[^\d]/g, ''))}
-                      placeholder="輸入病歷號"
-                      className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 font-mono text-xs text-slate-800 focus:outline-hidden"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-11 text-[11px] text-slate-400 shrink-0">VS</span>
-                    <input
-                      type="text"
-                      value={displayVs}
-                      onChange={(e) => setCurVs(e.target.value)}
-                      placeholder="主治醫師"
-                      className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-hidden"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+              {allProblems.length > 0 && (
+                <div className="mt-1.5 pt-1.5 border-t border-slate-100 max-h-60 overflow-y-auto">
+                  {allProblems.map((prob, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => copyDetailText(`prob-${idx}`, prob)}
+                      className="w-full text-left py-1 px-1.5 rounded-md hover:bg-slate-50 transition-colors cursor-pointer leading-snug text-slate-700 break-words"
+                    >
+                      <span className="text-[10px] text-slate-400 mr-1">{idx + 1}.</span>
+                      <span>{prob}</span>
+                      {copiedTag(`prob-${idx}`)}
+                    </button>
+                  ))}
+                  {allProblems.length > 1 && (
                     <button
                       type="button"
-                      onClick={() => copyDetailText('name', displayName)}
-                      disabled={!displayName.trim()}
-                      className="inline-flex items-center text-left hover:text-indigo-600 disabled:opacity-40 cursor-pointer"
+                      onClick={() => copyDetailText('all-problems', allProblems.join('\n'))}
+                      className="w-full py-1.5 text-center text-[11px] font-semibold text-indigo-600 cursor-pointer"
                     >
-                      <span className="text-[11px] text-slate-400 mr-1">姓名</span>
-                      <span className="font-bold text-slate-800">{displayName.trim() || '—'}</span>
-                      {copiedTag('name')}
+                      {copiedDetailKey === 'all-problems' ? '已複製' : '複製全部'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => copyDetailText('mrn', displayMrn)}
-                      disabled={!displayMrn.trim()}
-                      className="inline-flex items-center text-left hover:text-indigo-600 disabled:opacity-40 cursor-pointer"
-                    >
-                      <span className="text-[11px] text-slate-400 mr-1">病歷號</span>
-                      <span className="font-mono font-bold text-slate-800">{displayMrn.trim() || '—'}</span>
-                      {copiedTag('mrn')}
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
-                    <button
-                      type="button"
-                      onClick={() => copyDetailText('bed', curBed)}
-                      disabled={!curBed.trim()}
-                      className="inline-flex items-center text-left hover:text-indigo-600 disabled:opacity-40 cursor-pointer"
-                    >
-                      <span className="text-[11px] text-slate-400 mr-1">床號</span>
-                      <span className="font-mono font-bold text-indigo-700">{curBed.trim() || '—'}</span>
-                      {copiedTag('bed')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => copyDetailText('vs', displayVs)}
-                      disabled={!displayVs.trim()}
-                      className="inline-flex items-center text-left hover:text-indigo-600 disabled:opacity-40 cursor-pointer"
-                    >
-                      <span className="text-[11px] text-slate-400 mr-1">VS</span>
-                      <span className="font-bold text-slate-800">{displayVs.trim() || '—'}</span>
-                      {copiedTag('vs')}
-                    </button>
-                  </div>
-
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[11px] text-slate-400">問題清單 ({allProblems.length})</span>
-                      {allProblems.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => copyDetailText('all-problems', allProblems.join('\n'))}
-                          className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
-                        >
-                          {copiedDetailKey === 'all-problems' ? '已複製' : '複製全部'}
-                        </button>
-                      )}
-                    </div>
-                    {allProblems.length === 0 ? (
-                      <p className="text-slate-400 italic py-1">尚無診斷資料</p>
-                    ) : (
-                      <div className="max-h-44 overflow-y-auto space-y-1">
-                        {allProblems.map((prob, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => copyDetailText(`prob-${idx}`, prob)}
-                            className="w-full text-left py-1 px-1 -mx-1 rounded-md hover:bg-slate-50 transition-colors cursor-pointer leading-snug text-slate-700 break-words"
-                          >
-                            <span className="font-mono text-[10px] text-slate-400 mr-1">{idx + 1}.</span>
-                            <span>{prob}</span>
-                            {copiedTag(`prob-${idx}`)}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1975,7 +1912,7 @@ export default function App() {
       {/* Main Container */}
       <main className="flex-1 min-h-0 flex flex-col max-w-7xl w-full mx-auto px-2 pt-2 md:p-3" id="dashboard-content-main">
         {/* Compact, tightly-spaced control ribbon replacing bulky header */}
-        <div className="flex flex-col gap-2 mb-2 shrink-0 text-xs" id="inline-sys-controls">
+        <div className="relative z-10 flex flex-col gap-2 mb-2 shrink-0 text-xs" id="inline-sys-controls">
           {/* Row 1: single top bar (mobile + desktop) */}
           <div className="flex flex-row items-center gap-1 h-12 glass-bar z-30 px-2 rounded-full w-full select-none">
 
@@ -2084,7 +2021,7 @@ export default function App() {
                               min={s.startDate}
                               onChange={e => setDropdownEditEnd(e.target.value)}
                               autoFocus
-                              className="w-full text-xs border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                              className="w-full text-xs border rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-400"
                             />
                             <div className="flex gap-1.5">
                               <button
@@ -2191,7 +2128,7 @@ export default function App() {
                           type="date"
                           value={addShiftStart}
                           onChange={e => setAddShiftStart(e.target.value)}
-                          className="flex-1 text-xs border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                          className="flex-1 text-xs border rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-400"
                         />
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -2201,7 +2138,7 @@ export default function App() {
                           value={addShiftEnd}
                           min={addShiftStart}
                           onChange={e => setAddShiftEnd(e.target.value)}
-                          className="flex-1 text-xs border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                          className="flex-1 text-xs border rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-400"
                         />
                       </div>
                       {availableShifts.find(s => s.id === addShiftStart) && (
@@ -2241,7 +2178,7 @@ export default function App() {
                 {showQuickPhoneAdd ? '關閉速記' : '電話速記'}
               </span>
             </button>
-                <label className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 focus-within:border-emerald-400 transition-colors">
+                <label className="flex items-center gap-1.5 rounded-full border field px-3 py-1.5 focus-within:border-emerald-400 transition-colors">
                   <span className="text-xs text-slate-400 shrink-0">上線</span>
                   <input
                     type="tel"
@@ -2260,7 +2197,7 @@ export default function App() {
 
             {/* MOBILE: expanded search input */}
             {isMobileSearchOpen && (
-              <div className="flex md:hidden flex-1 items-center gap-1.5">
+              <div className="flex md:hidden flex-1 min-w-0 items-center gap-1.5 h-8 px-3 rounded-full border field">
                 <Search size={13} className="text-slate-400 shrink-0" />
                 <input
                   type="text"
@@ -2286,7 +2223,7 @@ export default function App() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="搜尋"
-                  className="w-28 text-sm pl-8 pr-6 py-1.5 border border-slate-200 focus:border-indigo-400 rounded-full bg-slate-50 focus:outline-hidden transition-all"
+                  className="w-28 text-sm pl-8 pr-6 py-1.5 border focus:border-indigo-400 rounded-full focus:outline-hidden transition-all"
                 />
                 {searchQuery && (
                   <button onClick={() => setSearchQuery('')} className="absolute right-2 text-[11px] text-slate-400 hover:text-slate-600 top-1/2 -translate-y-1/2 cursor-pointer">✕</button>
@@ -2344,7 +2281,7 @@ export default function App() {
                 {showQuickPhoneAdd ? '關閉速記' : '電話速記'}
               </span>
             </button>
-            <label className="flex items-center gap-1 shrink-0 h-9 rounded-full border border-slate-200 bg-slate-50 px-3 focus-within:border-emerald-400 transition-colors">
+            <label className="flex items-center gap-1 shrink-0 h-9 rounded-full border field px-3 focus-within:border-emerald-400 transition-colors">
               <span className="text-xs text-slate-400 shrink-0">上線</span>
               <input
                 type="tel"
@@ -2365,7 +2302,7 @@ export default function App() {
             id="panel-quick-phone-add"
             className="fixed inset-0 z-50 scrim flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
           >
-            <div className="w-full max-w-4xl glass-modal rounded-2xl flex flex-col max-h-[92vh] animate-scale-up duration-200">
+            <div className="w-full max-w-4xl glass-modal rounded-2xl flex flex-col min-h-[min(32rem,72dvh)] max-h-[92vh] animate-scale-up duration-200">
               {/* Header: dispatch buttons left, continue+close right */}
               <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                 <div className="flex items-center gap-1.5">
@@ -2398,7 +2335,7 @@ export default function App() {
               <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                 {/* Row 1: compact Bed, Diagnosis, and Detail popup button */}
                 <div className="flex items-center gap-1.5 w-full">
-                  <div className="w-[4.75rem] shrink-0 flex items-center bg-emerald-50/50 px-1.5 py-1.5 rounded-xl border border-emerald-150">
+                  <div className="w-[4.75rem] shrink-0 flex items-center field px-1.5 py-1.5 rounded-xl border">
                     <input
                       ref={qpBedRef}
                       required
@@ -2421,7 +2358,7 @@ export default function App() {
                     />
                   </div>
 
-                  <div className="flex-1 min-w-0 flex items-center bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                  <div className="flex-1 min-w-0 flex items-center field px-2.5 py-1.5 rounded-xl border">
                     <input
                       ref={qpDiagnosisRef}
                       type="text"
@@ -2440,7 +2377,7 @@ export default function App() {
                 {bedFillOn && renderHisBedAssist(qpBed, qpName, setQpName, 'qp')}
 
                 {/* Row 2: Detail Content Input (交代之細節/項目) */}
-                <div className="flex flex-col gap-1.5 w-full">
+                <div className="flex flex-col gap-1.5 w-full flex-1">
                   <textarea
                     ref={qpContentRef}
                     required
@@ -2460,7 +2397,7 @@ export default function App() {
                       }
                     })}
                     placeholder="內容"
-                    className="w-full text-sm text-slate-800 p-4 bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-4 focus:ring-emerald-100 placeholder-slate-400 font-bold resize-none"
+                    className="w-full flex-1 text-sm text-slate-800 p-4 border rounded-xl focus:outline-hidden focus:ring-4 focus:ring-emerald-100 placeholder-slate-400 font-bold resize-none"
                     title="交代細節/項目 (必填)"
                   />
                 </div>
@@ -2480,7 +2417,7 @@ export default function App() {
                             onChange={e => updatePatient(patientForBed.id, { note: e.target.value })}
                             rows={3}
                             placeholder="備註..."
-                            className="w-full text-xs text-slate-600 p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
+                            className="w-full text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
                           />
                         ) : (
                           <p className="text-xs text-slate-300 italic px-1">—</p>
@@ -2504,7 +2441,7 @@ export default function App() {
                               onChange={e => setInlineOrderText(e.target.value)}
                               onKeyDown={e => { if (e.key === 'Enter' && inlineOrderText.trim()) { e.preventDefault(); addOrder({ id: `order-${Date.now()}`, bed, name: '', diagnosis: qpDiagnosis.trim(), orderTask: inlineOrderText.trim(), note: '', isCompleted: false, priority: 'normal', createdAt: new Date().toISOString() }); setInlineOrderText(''); }}}
                               placeholder="新增醫囑..."
-                              className="flex-1 min-w-0 text-xs px-2 py-1 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
+                              className="flex-1 min-w-0 text-xs px-2 py-1 border rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
                             />
                             <button
                               type="button"
@@ -2547,6 +2484,8 @@ export default function App() {
             onTabChange={setMobileTab}
           />
         )}
+
+        <div className="page-veil" aria-hidden="true" />
 
         {/* 3. One-Page Responsive Full-Screen Cockpit Panel */}
         <div
@@ -2640,7 +2579,7 @@ export default function App() {
                 id="inline-add-patient-form-modal"
                 className="fixed inset-0 z-50 scrim flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
               >
-                <div className="w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[90vh] animate-scale-up duration-200">
+                <div className="w-full max-w-2xl glass-modal rounded-2xl flex flex-col min-h-[min(32rem,72dvh)] max-h-[92vh] animate-scale-up duration-200">
                   <form onSubmit={handleAddPatientSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                     <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                       <FavoriteButton onClick={() => openFavPrompt(pBed, pDiagnosis, pNote, pMrn)} justSaved={favJustSaved} />
@@ -2667,7 +2606,7 @@ export default function App() {
                     <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                       {/* Main elements fields: compact Bed, Diagnosis, and Detail popup button (no inline VS/MRN) */}
                       <div className="flex items-center gap-1.5 w-full">
-                        <div className="w-[4.75rem] shrink-0 flex items-center bg-indigo-50/50 px-1.5 py-1.5 rounded-xl border border-indigo-150">
+                        <div className="w-[4.75rem] shrink-0 flex items-center field px-1.5 py-1.5 rounded-xl border">
                           <input
                             ref={pBedRef}
                             required
@@ -2691,7 +2630,7 @@ export default function App() {
                           />
                         </div>
 
-                        <div className="flex-1 min-w-0 flex items-center bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                        <div className="flex-1 min-w-0 flex items-center field px-2.5 py-1.5 rounded-xl border">
                           <input
                             ref={pDiagnosisRef}
                             type="text"
@@ -2711,7 +2650,7 @@ export default function App() {
                       {bedFillOn && renderHisBedAssist(pBed, '', () => {}, 'patient')}
 
                       {/* Merged: note (left, always editable) + orders (right, with add) */}
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2 flex-1">
                         <div className="flex flex-col gap-1">
                           <span className="text-[11px] text-slate-400 font-medium">備註</span>
                           <textarea
@@ -2723,7 +2662,7 @@ export default function App() {
                               handleAddPatientSubmit({ preventDefault: () => {} } as React.FormEvent);
                             })}
                             placeholder="備註..."
-                            className="w-full text-xs text-slate-600 p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
+                            className="w-full flex-1 text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
                           />
                         </div>
                         <div className="flex flex-col gap-1">
@@ -2744,7 +2683,7 @@ export default function App() {
                                 onChange={e => setInlineOrderText(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter' && inlineOrderText.trim() && pBed.trim()) { e.preventDefault(); addOrder({ id: `order-${Date.now()}`, bed: pBed.trim().toUpperCase(), name: '', diagnosis: pDiagnosis.trim(), orderTask: inlineOrderText.trim(), note: '', isCompleted: false, priority: 'normal', createdAt: new Date().toISOString() }); setInlineOrderText(''); }}}
                                 placeholder="新增醫囑..."
-                                className="flex-1 min-w-0 text-xs px-2 py-1 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                className="flex-1 min-w-0 text-xs px-2 py-1 border rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
                               />
                               <button
                                 type="button"
@@ -2987,7 +2926,7 @@ export default function App() {
                                 onChange={e => updatePatient(p.id, { note: e.target.value })}
                                 rows={3}
                                 placeholder="備註..."
-                                className="w-full text-xs text-slate-600 p-2 bg-slate-50 border border-slate-200 rounded-lg resize-none focus:outline-none focus:ring-1 focus:ring-slate-300"
+                                className="w-full text-xs text-slate-600 p-2 border rounded-lg resize-none focus:outline-none focus:ring-1 focus:ring-slate-300"
                               />
                             </div>
                             <div className="flex flex-col gap-1">
@@ -3008,7 +2947,7 @@ export default function App() {
                                     onChange={e => setInlineOrderText(e.target.value)}
                                     onKeyDown={e => { if (e.key === 'Enter' && inlineOrderText.trim()) { e.preventDefault(); addOrder({ id: `order-${Date.now()}`, bed: p.bed, name: '', diagnosis: p.diagnosis, orderTask: inlineOrderText.trim(), note: '', isCompleted: false, priority: 'normal', createdAt: new Date().toISOString() }); setInlineOrderText(''); }}}
                                     placeholder="新增醫囑..."
-                                    className="flex-1 min-w-0 text-xs px-2 py-1 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                    className="flex-1 min-w-0 text-xs px-2 py-1 border rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
                                   />
                                   <button
                                     type="button"
@@ -3242,7 +3181,7 @@ export default function App() {
                 id="inline-add-order-form-modal"
                 className="fixed inset-0 z-50 scrim flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
               >
-                <div className="w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh] animate-scale-up duration-200">
+                <div className="w-full max-w-2xl glass-modal rounded-2xl flex flex-col min-h-[min(32rem,72dvh)] max-h-[92vh] animate-scale-up duration-200">
                   <form onSubmit={handleAddOrderSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                     <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                       <FavoriteButton onClick={() => openFavPrompt(oBed, oDiagnosis, [oTask, oNote].filter(Boolean).join('\n'))} justSaved={favJustSaved} />
@@ -3269,7 +3208,7 @@ export default function App() {
                     <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                       {/* compact Bed, Diagnosis, and Detail popup button */}
                       <div className="flex items-center gap-1.5 w-full">
-                        <div className="w-[4.75rem] shrink-0 flex items-center bg-amber-50/55 px-1.5 py-1.5 rounded-xl border border-amber-150">
+                        <div className="w-[4.75rem] shrink-0 flex items-center field px-1.5 py-1.5 rounded-xl border">
                           <input
                             ref={oBedRef}
                             required
@@ -3293,7 +3232,7 @@ export default function App() {
                           />
                         </div>
 
-                        <div className="flex-1 min-w-0 flex items-center bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                        <div className="flex-1 min-w-0 flex items-center field px-2.5 py-1.5 rounded-xl border">
                           <input
                             ref={oDiagnosisRef}
                             type="text"
@@ -3326,13 +3265,13 @@ export default function App() {
                             handleAddOrderSubmit({ preventDefault: () => {} } as React.FormEvent);
                           })}
                           placeholder="內容"
-                          className="w-full text-sm text-slate-800 p-4 bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-4 focus:ring-amber-100 placeholder-slate-400 font-bold resize-none"
+                          className="w-full text-sm text-slate-800 p-4 border rounded-xl focus:outline-hidden focus:ring-4 focus:ring-amber-100 placeholder-slate-400 font-bold resize-none"
                           title="醫囑內容 (必填)"
                         />
                       </div>
 
                       {/* Merged: oNote (left) + orders at bed (right, with add) */}
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2 flex-1">
                         <div className="flex flex-col gap-1">
                           <span className="text-[11px] text-slate-400 font-medium">備註</span>
                           <textarea
@@ -3340,7 +3279,7 @@ export default function App() {
                             value={oNote}
                             onChange={e => setONote(e.target.value)}
                             placeholder="備註..."
-                            className="w-full text-xs text-slate-600 p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
+                            className="w-full flex-1 text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
                           />
                         </div>
                         <div className="flex flex-col gap-1">
@@ -3361,7 +3300,7 @@ export default function App() {
                                 onChange={e => setInlineOrderText(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter' && inlineOrderText.trim() && oBed.trim()) { e.preventDefault(); addOrder({ id: `order-${Date.now()}`, bed: oBed.trim().toUpperCase(), name: '', diagnosis: oDiagnosis.trim(), orderTask: inlineOrderText.trim(), note: '', isCompleted: false, priority: 'normal', createdAt: new Date().toISOString() }); setInlineOrderText(''); }}}
                                 placeholder="新增醫囑..."
-                                className="flex-1 min-w-0 text-xs px-2 py-1 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                className="flex-1 min-w-0 text-xs px-2 py-1 border rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
                               />
                               <button
                                 type="button"
@@ -3662,7 +3601,7 @@ export default function App() {
                 id="inline-add-handover-form-modal"
                 className="fixed inset-0 z-50 scrim flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
               >
-                <div className="w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh] animate-scale-up duration-200">
+                <div className="w-full max-w-2xl glass-modal rounded-2xl flex flex-col min-h-[min(32rem,72dvh)] max-h-[92vh] animate-scale-up duration-200">
                   <form onSubmit={handleAddHandoverSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                     <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                       <div className="mr-auto"><FavoriteButton onClick={() => openFavPrompt(hBed, hDiagnosis, hNote)} justSaved={favJustSaved} /></div>
@@ -3674,7 +3613,7 @@ export default function App() {
                     <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                       {/* compact Bed, Diagnosis, and Detail popup button */}
                       <div className="flex items-center gap-1.5 w-full">
-                        <div className="w-[4.75rem] shrink-0 flex items-center bg-rose-50/50 px-1.5 py-1.5 rounded-xl border border-rose-150">
+                        <div className="w-[4.75rem] shrink-0 flex items-center field px-1.5 py-1.5 rounded-xl border">
                           <input
                             ref={hBedRef}
                             required
@@ -3698,7 +3637,7 @@ export default function App() {
                           />
                         </div>
 
-                        <div className="flex-1 min-w-0 flex items-center bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                        <div className="flex-1 min-w-0 flex items-center field px-2.5 py-1.5 rounded-xl border">
                           <input
                             ref={hDiagnosisRef}
                             type="text"
@@ -3717,7 +3656,7 @@ export default function App() {
                       {bedFillOn && renderHisBedAssist(hBed, hName, setHName, 'handover')}
 
                       {/* Merged: hNote (left) + orders at bed (right, with add) */}
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2 flex-1">
                         <div className="flex flex-col gap-1">
                           <span className="text-[11px] text-slate-400 font-medium">備註</span>
                           <textarea
@@ -3729,7 +3668,7 @@ export default function App() {
                               handleAddHandoverSubmit({ preventDefault: () => {} } as React.FormEvent);
                             })}
                             placeholder="備註..."
-                            className="w-full text-xs text-slate-600 p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
+                            className="w-full flex-1 text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
                           />
                         </div>
                         <div className="flex flex-col gap-1">
@@ -3750,7 +3689,7 @@ export default function App() {
                                 onChange={e => setInlineOrderText(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter' && inlineOrderText.trim() && hBed.trim()) { e.preventDefault(); addOrder({ id: `order-${Date.now()}`, bed: hBed.trim().toUpperCase(), name: '', diagnosis: hDiagnosis.trim(), orderTask: inlineOrderText.trim(), note: '', isCompleted: false, priority: 'normal', createdAt: new Date().toISOString() }); setInlineOrderText(''); }}}
                                 placeholder="新增醫囑..."
-                                className="flex-1 min-w-0 text-xs px-2 py-1 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                className="flex-1 min-w-0 text-xs px-2 py-1 border rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
                               />
                               <button
                                 type="button"

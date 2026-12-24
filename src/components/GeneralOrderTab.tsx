@@ -102,7 +102,7 @@ export default function GeneralOrderTab({
                   if (errorMsg) setErrorMsg('');
                 }}
                 placeholder="請輸入床號"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-amber-400 focus:outline-hidden rounded-lg transition-colors font-mono uppercase"
+                className="w-full text-sm px-3 py-2 border focus:border-amber-400 focus:outline-hidden rounded-lg transition-colors font-mono uppercase"
               />
             </div>
 
@@ -117,7 +117,7 @@ export default function GeneralOrderTab({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="選填姓名，避免開錯人"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-amber-400 focus:outline-hidden rounded-lg transition-colors"
+                className="w-full text-sm px-3 py-2 border focus:border-amber-400 focus:outline-hidden rounded-lg transition-colors"
               />
             </div>
 
@@ -132,7 +132,7 @@ export default function GeneralOrderTab({
                 value={diagnosis}
                 onChange={(e) => setDiagnosis(e.target.value)}
                 placeholder="如: Colon Cancer, Bleeding"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-amber-400 focus:outline-hidden rounded-lg transition-colors"
+                className="w-full text-sm px-3 py-2 border focus:border-amber-400 focus:outline-hidden rounded-lg transition-colors"
               />
             </div>
 
@@ -149,7 +149,7 @@ export default function GeneralOrderTab({
                   if (errorMsg) setErrorMsg('');
                 }}
                 placeholder="e.g. 加開 Lasix 1 amp IV st 或 Acetaminophen Q6H PRN"
-                className="w-full h-20 text-sm px-3 py-2 border border-slate-200 focus:border-amber-400 focus:outline-hidden rounded-lg transition-colors resize-none mb-1"
+                className="w-full h-20 text-sm px-3 py-2 border focus:border-amber-400 focus:outline-hidden rounded-lg transition-colors resize-none mb-1"
               />
             </div>
 

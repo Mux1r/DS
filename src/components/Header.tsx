@@ -210,7 +210,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   {user.photoURL ? (
                     <img src={user.photoURL} referrerPolicy="no-referrer" alt="" className="w-10 h-10 rounded-full shrink-0" />
                   ) : (
-                    <span className="w-10 h-10 rounded-full bg-indigo-150 flex items-center justify-center shrink-0 text-sm font-bold text-indigo-700">
+                    <span className="w-10 h-10 rounded-full border border-[var(--glass-line)] bg-[var(--glass-modal)] flex items-center justify-center shrink-0 text-sm font-bold text-slate-700">
                       {(user.displayName || user.email || 'U')[0].toUpperCase()}
                     </span>
                   )}

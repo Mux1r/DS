@@ -108,7 +108,7 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
               rows={6}
               autoFocus
               placeholder="例如：交班分頁按「新增」之後，視窗沒有跳出來。電腦上可以直接貼上截圖。"
-              className="w-full rounded-xl border border-black/10 dark:border-white/10 p-3 text-sm leading-relaxed resize-none outline-none focus:ring-2 focus:ring-[#60788c]/40 bg-transparent"
+              className="w-full rounded-xl border p-3 text-sm leading-relaxed resize-none outline-none focus:ring-2 focus:ring-[#60788c]/40 bg-transparent"
             />
             <span className="block text-right text-[10px] opacity-50">{message.length}/{MAX_LEN}</span>
           </label>

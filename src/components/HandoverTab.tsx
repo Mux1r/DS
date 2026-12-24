@@ -101,7 +101,7 @@ export default function HandoverTab({
                   if (errorMsg) setErrorMsg('');
                 }}
                 placeholder="請輸入床號"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-rose-400 focus:outline-hidden rounded-lg transition-colors font-mono uppercase"
+                className="w-full text-sm px-3 py-2 border focus:border-rose-400 focus:outline-hidden rounded-lg transition-colors font-mono uppercase"
               />
             </div>
 
@@ -116,7 +116,7 @@ export default function HandoverTab({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="王伯伯、林女士 (建議填寫)"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-rose-400 focus:outline-hidden rounded-lg transition-colors"
+                className="w-full text-sm px-3 py-2 border focus:border-rose-400 focus:outline-hidden rounded-lg transition-colors"
               />
             </div>
 
@@ -131,7 +131,7 @@ export default function HandoverTab({
                 value={diagnosis}
                 onChange={(e) => setDiagnosis(e.target.value)}
                 placeholder="如: Bleeding Duodenal Ulcer s/p clip"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-rose-400 focus:outline-hidden rounded-lg transition-colors"
+                className="w-full text-sm px-3 py-2 border focus:border-rose-400 focus:outline-hidden rounded-lg transition-colors"
               />
             </div>
 
@@ -193,7 +193,7 @@ export default function HandoverTab({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="如: DNR已簽、主要與兒子溝通、明天排內視鏡 NPO"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-rose-400 focus:outline-hidden rounded-lg transition-colors"
+                className="w-full text-sm px-3 py-2 border focus:border-rose-400 focus:outline-hidden rounded-lg transition-colors"
               />
             </div>
 

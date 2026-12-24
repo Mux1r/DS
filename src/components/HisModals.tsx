@@ -55,7 +55,7 @@ const panelClass = (dark: boolean) =>
     : 'text-[#33332d]';
 
 const fieldClass =
-  'w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-300';
+  'w-full px-3 py-2 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-300';
 
 function HisModalShell({
   isDarkMode,
@@ -459,21 +459,21 @@ export function HisOrImportModal({
                 type="date"
                 value={d1}
                 onChange={e => setD1(e.target.value)}
-                className="min-w-0 px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
+                className="min-w-0 px-2 py-1 rounded-lg border font-mono text-xs"
               />
               <span className="opacity-50">~</span>
               <input
                 type="date"
                 value={d2}
                 onChange={e => setD2(e.target.value)}
-                className="min-w-0 px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
+                className="min-w-0 px-2 py-1 rounded-lg border font-mono text-xs"
               />
             </div>
             {divisions.length > 0 ? (
               <select
                 value={division}
                 onChange={e => setDivision(e.target.value)}
-                className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white text-xs"
+                className="px-2 py-1 rounded-lg border text-xs"
               >
                 {divisions.map(dv => (
                   <option key={dv.code} value={dv.code}>
@@ -487,7 +487,7 @@ export function HisOrImportModal({
                 value={division}
                 onChange={e => setDivision(e.target.value)}
                 placeholder="科別代碼"
-                className="w-20 px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
+                className="w-20 px-2 py-1 rounded-lg border font-mono text-xs"
               />
             )}
             <button
@@ -868,7 +868,7 @@ export function HisInpatientImportModal({
                   fetchHisDivDoctors(cfg.baseUrl, nextDiv, cfg.pin).then(setDoctors).catch(() => setDoctors([]));
                   loadPatients(cfg, nextDiv, '');
                 }}
-                className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white text-xs"
+                className="px-2 py-1 rounded-lg border text-xs"
               >
                 {divisions.map(dv => (
                   <option key={dv.code} value={dv.code}>
@@ -881,7 +881,7 @@ export function HisInpatientImportModal({
                 type="text"
                 value={division}
                 onChange={e => setDivision(e.target.value)}
-                className="w-16 px-2 py-1 rounded-lg border border-black/15 bg-white font-mono text-xs"
+                className="w-16 px-2 py-1 rounded-lg border font-mono text-xs"
               />
             )}
 
@@ -892,7 +892,7 @@ export function HisInpatientImportModal({
                   setDoctorCode(e.target.value);
                   loadPatients(cfg, division, e.target.value);
                 }}
-                className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white text-xs"
+                className="px-2 py-1 rounded-lg border text-xs"
               >
                 <option value="">全部 VS</option>
                 {doctors.map(d => (

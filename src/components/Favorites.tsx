@@ -8,7 +8,7 @@ import { HisPatientReportModal } from './HisModals';
 const MAX_NOTE = 2000;
 const panelClass = (dark: boolean) =>
   dark ? 'text-[#eaeade]' : 'text-[#33332d]';
-const fieldClass = 'w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white text-sm outline-none focus:ring-2 focus:ring-[#60788c]/40';
+const fieldClass = 'w-full px-3 py-2 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-[#60788c]/40';
 
 type Draft = Pick<FavoritePatient, 'mrn' | 'bed' | 'diagnosis' | 'note'>;
 

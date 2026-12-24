@@ -92,9 +92,9 @@
   --color-slate-200: #dadad4;
   --color-slate-300: #ccccc5;
   --color-slate-305: #bebeb3;
-  --color-slate-400: #b4b4a9;
-  --color-slate-500: #94948a;
-  --color-slate-600: #75756b;
+  --color-slate-400: #9a9a8f;
+  --color-slate-500: #7a7a70;
+  --color-slate-600: #676760;
   --color-slate-700: #5a5a51;
   --color-slate-800: #41413a;
   --color-slate-850: #33332d;
@@ -343,9 +343,7 @@ body {
 
 /* Form element enhancements in dark mode */
 .dark input, .dark textarea, .dark select {
-  background-color: #272722 !important;
   color: #eaeade !important;
-  border-color: #3a3a34 !important;
 }
 
 .dark ::placeholder {
@@ -449,10 +447,11 @@ body {
   --glass-shadow: 0 6px 20px -10px rgb(34 34 27 / 0.18);
   --scrim: rgb(28 28 24 / 0.2);
   --seg-thumb: #fafaf9;
+  --field: #fff;
   --page: #f5f5f2; /* Soft plaster gray-cream background */
-  --wash-a: color-mix(in srgb, #7fa8dc 34%, transparent);
-  --wash-b: color-mix(in srgb, #a596e0 24%, transparent);
-  --wash-c: color-mix(in srgb, #7fc4b0 24%, transparent);
+  --wash-a: color-mix(in srgb, #e3b384 17%, transparent);
+  --wash-b: color-mix(in srgb, #94a8c6 12%, transparent);
+  --wash-c: color-mix(in srgb, #dfa870 13%, transparent);
   --tone-hue: 248;
 }
 .dark {
@@ -465,10 +464,11 @@ body {
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
   --seg-thumb: #4a4a43;
+  --field: #1f1f1c;
   --page: #232320; /* darker than cards (#2c2c27) so cards read as raised surfaces */
-  --wash-a: color-mix(in srgb, #6d97c9 26%, transparent);
-  --wash-b: color-mix(in srgb, #8b7cc4 22%, transparent);
-  --wash-c: color-mix(in srgb, #5fa08c 18%, transparent);
+  --wash-a: color-mix(in srgb, #a97b4c 13%, transparent);
+  --wash-b: color-mix(in srgb, #6b80a5 12%, transparent);
+  --wash-c: color-mix(in srgb, #966540 11%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
   :root, .dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }
@@ -512,11 +512,9 @@ body {
   &:hover, &[aria-expanded="true"] { border-color: currentColor; }
   &:active { opacity: 0.6; }
 }
-/* 深色模式的欄位在玻璃上也要透明 */
-.dark :is(.glass, .glass-modal, .glass-bar) :is(input, textarea, select, .bg-white) {
+.dark :is(.glass, .glass-modal, .glass-bar) .bg-white {
   background-color: var(--glass-in) !important;
 }
-.dark :is(.glass, .glass-modal, .glass-bar) .bg-transparent { background-color: transparent !important; }
 .dark option { background-color: var(--surface); }
 .dark input { color-scheme: dark; }
 

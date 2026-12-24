@@ -86,7 +86,7 @@ export default function NewPatientTab({
                   if (errorMsg) setErrorMsg('');
                 }}
                 placeholder="請輸入床號"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-indigo-400 focus:outline-hidden rounded-lg transition-colors font-mono uppercase"
+                className="w-full text-sm px-3 py-2 border focus:border-indigo-400 focus:outline-hidden rounded-lg transition-colors font-mono uppercase"
               />
             </div>
 
@@ -101,7 +101,7 @@ export default function NewPatientTab({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="如: 王先生、無名氏 (選填)"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-indigo-400 focus:outline-hidden rounded-lg transition-colors"
+                className="w-full text-sm px-3 py-2 border focus:border-indigo-400 focus:outline-hidden rounded-lg transition-colors"
               />
             </div>
 
@@ -116,7 +116,7 @@ export default function NewPatientTab({
                 value={diagnosis}
                 onChange={(e) => setDiagnosis(e.target.value)}
                 placeholder="如: Pneumonia, s/p Appendectomy"
-                className="w-full text-sm px-3 py-2 border border-slate-200 focus:border-indigo-400 focus:outline-hidden rounded-lg transition-colors"
+                className="w-full text-sm px-3 py-2 border focus:border-indigo-400 focus:outline-hidden rounded-lg transition-colors"
               />
             </div>
 
@@ -130,7 +130,7 @@ export default function NewPatientTab({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="輸入特殊注意事項、管路引流、班班追蹤指引..."
-                className="w-full h-24 text-sm px-3 py-2 border border-slate-200 focus:border-indigo-400 focus:outline-hidden rounded-lg transition-colors resize-none"
+                className="w-full h-24 text-sm px-3 py-2 border focus:border-indigo-400 focus:outline-hidden rounded-lg transition-colors resize-none"
               />
             </div>
 
