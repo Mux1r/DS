@@ -374,34 +374,33 @@ body {
 :root {
   --surface: #ffffff;
   --lift-line: rgb(34 34 27 / 0.1);
-  --lift-shine: rgb(255 255 255 / 0);
   --lift-shadow: rgb(34 34 27 / 0.16);
 }
 .dark {
   --surface: #2c2c27;
-  --lift-line: rgb(255 255 255 / 0.1);
-  --lift-shine: rgb(255 255 255 / 0.1);
+  --lift-line: rgb(255 255 255 / 0.18);
   --lift-shadow: rgb(0 0 0 / 0.55);
 }
-/* 分頁和面板一起浮在背景上：細邊、上緣反光、淡陰影。分頁疊在面板上，陰影只留上半，交界才沒有線 */
+/* 分頁和面板一起浮在背景上：細邊（深色時是亮邊）和淡陰影 */
 @utility folder-panel {
-  box-shadow: 0 0 0 0.5px var(--lift-line), inset 0 1px 0 var(--lift-shine), 0 4px 14px -2px var(--lift-shadow);
+  box-shadow: 0 0 0 0.5px var(--lift-line), 0 0 10px var(--lift-shadow);
 }
 @utility folder-tab-active {
   position: relative;
   background-color: var(--surface);
   border-radius: 0.75rem 0.75rem 0 0;
-  box-shadow: 0 0 0 0.5px var(--lift-line), inset 0 1px 0 var(--lift-shine), 0 0 12px -1px var(--lift-shadow);
-  clip-path: inset(-14px -14px 0);
-  min-height: calc(2.25rem + 1px); /* 多 1px 蓋住面板的上緣反光 */
-  margin-bottom: -1px;
+  /* 分頁和兩側弧角先合成一個形狀再描邊、加陰影，線條才不會重疊 */
+  filter: drop-shadow(0 -0.5px 0 var(--lift-line)) drop-shadow(0.5px 0 0 var(--lift-line)) drop-shadow(-0.5px 0 0 var(--lift-line)) drop-shadow(0 0 5px var(--lift-shadow));
+  clip-path: inset(-14px -24px 0);
+  margin-bottom: -0.5px; /* 往下多蓋一點，和下方才沒有接縫 */
+  min-height: calc(2.25rem + 0.5px);
   &:first-child::before, &:last-child::after { display: none; }
 
   &::before,
   &::after {
     content: "";
     position: absolute;
-    bottom: 1px;
+    bottom: 0.5px;
     width: 10px;
     height: 10px;
     pointer-events: none;
@@ -409,12 +408,12 @@ body {
 
   &::before {
     left: -10px;
-    background: radial-gradient(circle at 0 0, transparent 9.5px, var(--lift-line) 9.5px 10px, var(--surface) 10.5px);
+    background: radial-gradient(circle at 0 0, transparent 9.75px, var(--surface) 10.25px);
   }
 
   &::after {
     right: -10px;
-    background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--lift-line) 9.5px 10px, var(--surface) 10.5px);
+    background: radial-gradient(circle at 100% 0, transparent 9.75px, var(--surface) 10.25px);
   }
 }
 
@@ -488,3 +487,7 @@ body {
 .dark :is(.glass, .glass-modal, .glass-bar) .bg-transparent { background-color: transparent !important; }
 .dark option { background-color: var(--surface); }
 .dark input { color-scheme: dark; }
+
+/* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
+html { overscroll-behavior: none; touch-action: pan-x pan-y; }
+body { overscroll-behavior: none; }
