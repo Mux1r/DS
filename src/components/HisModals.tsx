@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_HIS_CONFIG,
+  DEPT_CODES,
   HisConfig,
   HisDivision,
   HisDoctor,
@@ -46,6 +47,7 @@ import {
   verifyHisAccess,
 } from '../services/hisService';
 import { ChartRecord, NewPatient } from '../types';
+import { WARDS } from '../utils';
 
 const panelClass = (dark: boolean) =>
   dark
@@ -119,15 +121,14 @@ function HisModalShell({
 
 // ==================== 1. 院內連線設定 Modal ====================
 export const HIS_ROLE_LABEL: Record<HisRole, string> = { admin: '管理員', ent: '耳鼻喉科', general: '一般', '': '未連線' };
-const FLOORS = Array.from({ length: 13 }, (_, i) => String(i + 9)); // 9～21 樓
 
-function Chip({ on, onClick, children }: { key?: string; on: boolean; onClick: () => void; children: React.ReactNode }) {
+function Chip({ on, onClick, className = '', children }: { key?: string; on: boolean; onClick: () => void; className?: string; children: React.ReactNode }) {
   return (
     <button
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`px-2.5 h-8 rounded-full border cursor-pointer ${
+      className={`px-2.5 h-8 rounded-full border cursor-pointer ${className} ${
         on ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-black/10 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10'
       }`}
     >
@@ -148,8 +149,6 @@ export function HisSettingsModal({
   const [cfg, setCfg] = useState<HisConfig>(() => loadHisConfig());
   const [pin, setPin] = useState(cfg.pin);
   const [role, setRole] = useState<HisRole>(() => getHisRole());
-  const [divisions, setDivisions] = useState<HisDivision[]>([]);
-  const [search, setSearch] = useState('');
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState('');
 
@@ -165,19 +164,12 @@ export function HisSettingsModal({
     changedRef.current = true;
   };
 
-  const loadDivisions = (withPin: string) =>
-    fetchHisMeta(cfg.baseUrl, withPin)
-      .then(m => setDivisions(m.divisions || []))
-      .catch(e => setError(e?.message || '讀不到科別清單'));
-  useEffect(() => { if (role) loadDivisions(cfg.pin); }, []); // 只在打開時讀一次
-
   const connect = async () => {
     setConnecting(true);
     setError('');
     try {
       setRole(await verifyHisAccess(cfg.baseUrl, pin));
       save({ pin: pin.trim() });
-      await loadDivisions(pin);
     } catch (e: any) {
       setError(e?.message || '連線失敗');
     } finally {
@@ -185,12 +177,9 @@ export function HisSettingsModal({
     }
   };
 
-  const toggle = (key: 'divisions' | 'floors', v: string) =>
+  const toggle = (key: 'depts' | 'wards', v: string) =>
     save({ [key]: cfg[key].includes(v) ? cfg[key].filter(x => x !== v) : [...cfg[key], v] });
-  const nameOf = (code: string) => divisions.find(d => d.code === code)?.fullName || code;
-  const q = search.trim();
-  const shownDivisions = q ? divisions.filter(d => `${d.code} ${d.shortName} ${d.fullName}`.includes(q)) : divisions;
-  const picked = [...cfg.divisions.map(nameOf), ...[...cfg.floors].sort((a, b) => +a - +b).map(x => `${x} 樓`)];
+  const picked = [...Object.keys(DEPT_CODES).filter(x => cfg.depts.includes(x)), ...WARDS.filter(x => cfg.wards.includes(x))];
 
   return (
     <HisModalShell isDarkMode={isDarkMode} title="院內連線" subtitle="新增病人時，輸入床號就帶入資料" onClose={onClose} maxWidth="max-w-md">
@@ -252,24 +241,19 @@ export function HisSettingsModal({
             {cfg.bedFill && (
               <div className="space-y-4">
                 <p className={`leading-relaxed ${picked.length ? 'opacity-80' : 'text-rose-600 font-bold'}`}>
-                  {picked.length ? `已選：${picked.join('、')}` : '請至少選一個科別或樓層'}
+                  {picked.length ? `已選：${picked.join('、')}` : '請至少選一個科別或病房'}
                 </p>
-                <fieldset className="space-y-2">
-                  <legend className="font-bold">樓層（可多選）</legend>
-                  <div className="flex flex-wrap gap-1.5">
-                    {FLOORS.map(x => <Chip key={x} on={cfg.floors.includes(x)} onClick={() => toggle('floors', x)}>{x} 樓</Chip>)}
-                  </div>
-                </fieldset>
-                <fieldset className="space-y-2">
-                  <legend className="font-bold">科別（可多選）</legend>
-                  <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="搜尋科別" aria-label="搜尋科別" className={fieldClass} />
-                  <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
-                    {shownDivisions.map(d => <Chip key={d.code} on={cfg.divisions.includes(d.code)} onClick={() => toggle('divisions', d.code)}>{d.fullName || d.shortName}</Chip>)}
-                    {q && !shownDivisions.length && <p className="opacity-60 py-2">找不到這個科別</p>}
-                  </div>
-                </fieldset>
+                {([['depts', '科別', Object.keys(DEPT_CODES)], ['wards', '病房', WARDS]] as const).map(([key, label, options]) => (
+                  <fieldset key={key} className="space-y-2">
+                    <legend className="font-bold">{label}（可多選）</legend>
+                    {/* 病房排成格子，10A 另起一行，同一樓的 A、B 才會相鄰 */}
+                    <div className={key === 'wards' ? 'grid grid-cols-6 gap-1.5' : 'flex flex-wrap gap-1.5'}>
+                      {options.map(x => <Chip key={x} className={key === 'wards' ? `!px-0 ${x === '10A' ? 'col-start-1' : ''}` : ''} on={cfg[key].includes(x)} onClick={() => toggle(key, x)}>{x}</Chip>)}
+                    </div>
+                  </fieldset>
+                ))}
                 <p className="text-[0.75rem] leading-relaxed opacity-60">
-                  科別和樓層都選時，只帶入所選科別住在這些樓層的病人。只選樓層會把全部科別查一遍，第一次要等比較久。
+                  外科包含泌尿科、眼科等各次專科。科別和病房都選時，只帶入所選科別住在這些病房的病人。只選病房會把全部科別查一遍，第一次要等比較久。
                 </p>
               </div>
             )}

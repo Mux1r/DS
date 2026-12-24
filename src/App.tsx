@@ -25,7 +25,7 @@ import {
   clearHisAccess,
   fetchBedFillInpatients,
   fetchTomorrowOrSurgeries,
-  filterByFloors,
+  filterByWards,
   filterHisInpatientsByBedPrefix,
   findTomorrowSurgeryForPatient,
   getCachedHisInpatients,
@@ -219,11 +219,11 @@ export default function App() {
         lastHisCacheAtRef.current = Date.now();
         lastHisFailAtRef.current = 0;
         hisErrorRef.current = '';
-        const inScope = filterByFloors(inpatients, cfg.floors);
+        const inScope = filterByWards(inpatients, cfg.wards);
         setCachedHisInpatients(inScope, cfg);
         setHisInpatients(inScope);
         if (inpatients.length > 0) {
-          // 換床更新用整份名單：病人可能轉到沒選的樓層
+          // 換床更新用整份名單：病人可能轉到沒選的病房
           const bedByMrn = new Map<string, string>();
           inpatients.forEach(hp => {
             const mrn = (hp.chartNumber || '').trim();

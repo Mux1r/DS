@@ -205,6 +205,24 @@ export const parseBed = (bed: string) => {
     : { floor: m[1], wing: '', room: m[5], seat: m[6] };
 };
 
+/**
+ * 床號 → 病房（15A、16B、9A、9I1）。房號 < 50 是 A 區，>= 50 是 B 區；
+ * 9 樓的分區直接寫在床號裡，B 區是 ICU，叫 9I1／9I2。規則和 Vitas 的 wards.ts 相同。
+ */
+export const wardOf = (bed: string): string => {
+  const m = bed.trim().toUpperCase().match(new RegExp(`^0?${FLOOR}(?:I(\\d)|([A-Z])|(\\d\\d))`));
+  if (!m) return '';
+  return m[1] + (m[2] ? `I${m[2]}` : m[3] || (Number(m[4]) < 50 ? 'A' : 'B'));
+};
+if (import.meta.env?.DEV) {
+  for (const [bed, ward] of [['1501-2', '15A'], ['1651-1', '16B'], ['1760', '17B'], ['912-3', '9A'], ['0912-3', '9A'], ['9A01-2', '9A'], ['9I1-5', '9I1'], ['9i2-12', '9I2'], ['', ''], ['2601', '']]) {
+    console.assert(wardOf(bed) === ward, 'wardOf', bed, wardOf(bed));
+  }
+}
+
+/** 9A、9I1、9I2、10A～20B、21A（21 樓只有 A 側） */
+export const WARDS = ['9A', '9I1', '9I2', ...Array.from({ length: 11 }, (_, i) => [`${i + 10}A`, `${i + 10}B`]).flat(), '21A'];
+
 // 棟別排序：ICU（I 棟）排在一般病房前面，純數字床號（無棟別）介於兩者之間
 const wingRank = (wing: string) => (wing === 'I' ? '0' : wing || '1');
 

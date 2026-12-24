@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { parseBed } from '../utils';
+import { WARDS, wardOf } from '../utils';
 
 const HIS_ENABLED_KEY = 'ds_his_enabled';
 const HIS_ROLE_KEY = 'ds_his_role';
@@ -49,9 +49,19 @@ export interface HisConfig {
   doctorCode: string;
   pin: string;
   bedFill: boolean; // 新增時輸入床號自動帶入
-  divisions: string[]; // 帶入哪些科別（空＝全部）
-  floors: string[]; // 帶入哪些樓層（空＝全部）
+  depts: string[]; // 帶入哪些科（DEPT_CODES 的名稱；空＝全部）
+  wards: string[]; // 帶入哪些病房（空＝全部）
 }
+
+/** 有值班的六大科 → Bridge 的科別代碼。牙科、門診、檢查、急診這些不列。 */
+export const DEPT_CODES: Record<string, string[]> = {
+  內科: ['100', '101', '102', '103', '104', '105', '106', '107', '108', '109', '110', '112'],
+  外科: ['200', '201', '202', '203', '204', '206', '207', '208', '209', '212', '213', '214', '216', '217', '218', '340'], // 含泌尿科、眼科
+  婦產科: ['350', '351'],
+  兒科: ['358', '359', '360', '361', '362', '363', '364', '365', '366', '367', '368'],
+  耳鼻喉科: ['330'],
+  骨科: ['270'],
+};
 
 export interface HisDivision {
   code: string;
@@ -154,13 +164,15 @@ const STORAGE_KEY = 'ds_his_config';
 const MIGRATED_CLUSTER_KEY = 'ds_his_migrated_cluster_v1';
 
 export const HIS_CLUSTER_URL = 'https://mux1r.github.io/his-bridge';
-export const HIS_CLUSTER_NODES = [
+// 測試版用的模擬 Bridge（scripts/mock-bridge.mjs），由啟動測試伺服器的環境變數指定；設了就只連它，正式 build 沒有
+const MOCK_BRIDGE: string = (import.meta.env.DEV && import.meta.env.VITE_HIS_MOCK) || '';
+export const HIS_CLUSTER_NODES = MOCK_BRIDGE ? [MOCK_BRIDGE] : [
   'https://wpb005.tail54a813.ts.net',
   'https://wpb128.tail54a813.ts.net',
   'https://wpb265.tail54a813.ts.net',
   'https://wpi018.tail54a813.ts.net',
 ];
-const LOCAL_BRIDGE_NODE = 'http://127.0.0.1:8080';
+const LOCAL_BRIDGE_NODE = MOCK_BRIDGE || 'http://127.0.0.1:8080';
 
 const SINGLE_NODE_URLS = new Set(HIS_CLUSTER_NODES.map(u => u.toLowerCase()));
 
@@ -170,13 +182,13 @@ export const DEFAULT_HIS_CONFIG: HisConfig = {
   doctorCode: '',
   pin: '',
   bedFill: false,
-  divisions: [],
-  floors: [],
+  depts: [],
+  wards: [],
 };
 
-/** 連過線、有打開帶入，而且至少選了一個科別或樓層 */
+/** 連過線、有打開帶入，而且至少選了一個科或病房 */
 export function isBedFillOn(cfg: HisConfig = loadHisConfig()): boolean {
-  return (!!getHisRole() || isHisFeatureEnabled()) && cfg.bedFill && (cfg.divisions.length > 0 || cfg.floors.length > 0);
+  return (!!getHisRole() || isHisFeatureEnabled()) && cfg.bedFill && (cfg.depts.length > 0 || cfg.wards.length > 0);
 }
 
 export function isClusterBaseUrl(url: string): boolean {
@@ -300,15 +312,15 @@ export function loadHisConfig(): HisConfig {
     const division = typeof parsed.division === 'string' && parsed.division.trim()
       ? parsed.division.trim()
       : DEFAULT_HIS_CONFIG.division;
-    const codes = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => /^\d+$/.test(String(x))) : null);
+    const known = (v: unknown, all: string[]) => (Array.isArray(v) ? all.filter(x => v.includes(x)) : null);
     // 這個設定出現之前，院內功能開著就會自動帶入預設科別 → 照舊
     const legacyOn = parsed.bedFill === undefined && isHisFeatureEnabled();
     return {
       baseUrl,
       division,
       bedFill: legacyOn || parsed.bedFill === true,
-      divisions: codes(parsed.divisions) ?? (legacyOn ? [division] : []),
-      floors: codes(parsed.floors) ?? [],
+      depts: known(parsed.depts, Object.keys(DEPT_CODES)) ?? (legacyOn ? Object.keys(DEPT_CODES).filter(k => DEPT_CODES[k].includes(division)) : []),
+      wards: known(parsed.wards, WARDS) ?? [],
       doctorCode: typeof parsed.doctorCode === 'string' ? parsed.doctorCode.trim() : '',
       pin: typeof parsed.pin === 'string' ? parsed.pin.trim() : '',
     };
@@ -332,7 +344,7 @@ export function saveHisConfig(cfg: HisConfig): void {
   }
 }
 
-/** 登出時清掉 PIN、身分和病人名單，不留給共用電腦的下一個人；選過的科別、樓層留著 */
+/** 登出時清掉 PIN、身分和病人名單，不留給共用電腦的下一個人；選過的科、病房留著 */
 export function clearHisAccess(): void {
   saveHisConfig({ ...loadHisConfig(), pin: '' });
   localStorage.removeItem(HIS_ROLE_KEY);
@@ -378,10 +390,6 @@ async function hisFetch<T>(
   pin = '',
   timeoutMs = 15000
 ): Promise<T> {
-  // 本機預覽（?preview）用假的院內資料；正式 build 會整段移除
-  if (import.meta.env.DEV && new URLSearchParams(location.search).has('preview')) {
-    return (await import('./hisPreview')).previewHisFetch(path, pin) as T;
-  }
   const cleanBase = baseUrl.trim().replace(/\/+$/, '');
   if (!isClusterBaseUrl(cleanBase)) {
     return singleHisFetch<T>(cleanBase, path, pin, timeoutMs);
@@ -592,9 +600,9 @@ export function filterHisInpatientsByBedPrefix(patients: HisInpatient[], inputBe
     .slice(0, limit);
 }
 
-/** 帶入範圍的識別字串：換了科別、樓層或伺服器，舊名單就不能再用 */
+/** 帶入範圍的識別字串：換了科、病房或伺服器，舊名單就不能再用 */
 export function bedFillScope(cfg: HisConfig): string {
-  return [cfg.baseUrl, cfg.divisions.join(','), cfg.floors.join(',')].join('|');
+  return [cfg.baseUrl, cfg.depts.join(','), cfg.wards.join(',')].join('|');
 }
 
 export function getCachedHisInpatients(cfg: HisConfig = loadHisConfig()): HisInpatient[] {
@@ -632,17 +640,17 @@ export function clearCachedHisInpatients(): void {
   }
 }
 
-export function filterByFloors(patients: HisInpatient[], floors: string[]): HisInpatient[] {
-  return floors.length ? patients.filter(p => floors.includes(parseBed(p.bedNumber)?.floor ?? '')) : patients;
+export function filterByWards(patients: HisInpatient[], wards: string[]): HisInpatient[] {
+  return wards.length ? patients.filter(p => wards.includes(wardOf(p.bedNumber))) : patients;
 }
 
 /**
- * 抓所選科別的在院名單（還沒依樓層過濾）。Bridge 只能一次查一科，所以只選樓層時要把全部科別查過一遍；
+ * 抓所選科別的在院名單（還沒依病房過濾）。Bridge 只能一次查一科，所以只選病房時要把全部科別查過一遍；
  * 同時最多 4 個請求，避免塞爆院內系統。部分科別失敗就用抓到的，全部失敗才丟錯。
  */
 export async function fetchBedFillInpatients(cfg: HisConfig): Promise<HisInpatient[]> {
-  const codes = cfg.divisions.length
-    ? cfg.divisions
+  const codes = cfg.depts.length
+    ? cfg.depts.flatMap(k => DEPT_CODES[k])
     : (await fetchHisMeta(cfg.baseUrl, cfg.pin)).divisions.map(d => d.code);
   const found = new Map<string, HisInpatient>();
   const queue = [...codes];
