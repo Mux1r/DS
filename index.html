@@ -8,9 +8,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Pheluna 值班</title>
     <meta name="apple-mobile-web-app-title" content="Pheluna 值班" />
-    <link rel="icon" type="image/png" href="./favicon.png?v=3" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=3" />
-    <link rel="manifest" href="./manifest.json?v=4" />
+    <link rel="icon" type="image/png" href="./favicon.png?v=4" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4" />
+    <link rel="manifest" href="./manifest.json?v=5" />
     <!-- 要在 React 之前同步執行：iOS 在頁面載入時就讀 manifest 與圖示。
          分頁以網址的 ?icon= 優先；已安裝的 app 以存過的設定優先，才不會被啟動網址蓋掉 -->
     <script id="icon-style">
@@ -29,9 +29,9 @@
           // 院內功能開關（?his=1）在 iPhone 也不會跟著進新的 app，靠啟動網址帶過去；standalone 屬性只有 Apple 有
           var his = params.get("his") === "1" && "standalone" in navigator;
           if (mascot || his) {
-            document.querySelector('link[rel="manifest"]').href = "./manifest" + (mascot ? "-mascot" : "") + (his ? "-his" : "") + ".json?v=4";
+            document.querySelector('link[rel="manifest"]').href = "./manifest" + (mascot ? "-mascot" : "") + (his ? "-his" : "") + ".json?v=5";
           }
-          if (mascot) document.querySelector('link[rel="apple-touch-icon"]').href = "./mascot-192.png?v=3";
+          if (mascot) document.querySelector('link[rel="apple-touch-icon"]').href = "./mascot-192.png?v=5";
         } catch (e) {}
       })();
     </script>

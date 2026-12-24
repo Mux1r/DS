@@ -78,7 +78,7 @@ const TOUR_STEPS: TourStep[] = [
 ];
 
 export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode }: HeaderProps) {
-  const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'icon-192.png'}?v=3`;
+  const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'icon-192.png?v=4'}`;
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);

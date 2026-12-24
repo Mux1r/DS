@@ -112,11 +112,11 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('duty_icon_style', iconStyle);
     const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (fav) fav.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-favicon.png' : 'favicon.png'}?v=3`;
+    if (fav) fav.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-favicon.png?v=5' : 'favicon.png?v=4'}`;
     const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
-    if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png' : 'apple-touch-icon.png'}?v=3`;
+    if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'apple-touch-icon.png?v=4'}`;
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    if (manifest) manifest.href = `${import.meta.env.BASE_URL}manifest${iconStyle === 'mascot' ? '-mascot' : ''}${manifest.href.includes('-his') ? '-his' : ''}.json?v=4`;
+    if (manifest) manifest.href = `${import.meta.env.BASE_URL}manifest${iconStyle === 'mascot' ? '-mascot' : ''}${manifest.href.includes('-his') ? '-his' : ''}.json?v=5`;
   }, [iconStyle]);
 
   // Density layout switch: true for high-density one-screen overview, false for full expanded card details
