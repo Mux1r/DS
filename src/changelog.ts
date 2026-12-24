@@ -2,7 +2,7 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
-    version: '3.25.10',
+    version: '3.25.11',
     date: '2026-12-24',
     items: [
       '新增「院內連線」：在設定填 PIN 碼後，新增時輸入床號，會自動帶入姓名、病歷號、主治醫師和診斷。可以選多個科別（內科、外科…）或病房（15A、9I1…）。',

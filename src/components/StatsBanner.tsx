@@ -27,7 +27,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
 
   return (
     <div
-      className="relative z-1 flex shrink-0"
+      className="flex shrink-0 h-9"
       id="stats-tab-banner-container"
       data-tour="tabs"
     >
@@ -40,7 +40,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
             id={id}
             onClick={() => onTabChange(key)}
             aria-pressed={active}
-            className={`flex-1 flex items-center justify-center gap-1.5 h-9 text-sm font-semibold cursor-pointer select-none transition-colors ${
+            className={`flex-1 flex items-center justify-center gap-1.5 text-sm font-semibold cursor-pointer select-none transition-colors ${
               active ? `folder-tab-active ${text}` : 'rounded-t-xl text-slate-500 hover:text-slate-800'
             }`}
           >
