@@ -4,9 +4,7 @@ export interface TourStep {
   target: string; // 畫面元素上的 data-tour 值
   title: string;
   body: string;
-  click?: string; // 進這一步前先按這個（CSS 選擇器），例如打開速記面板
-  shown?: string; // 看得到這個就代表已經打開了：不重按、也才需要收回（按鈕多半是切換式，按兩次會關掉）
-  undo?: string;  // 離開這一步時按這個，把剛才打開的收回去
+  click?: string; // 進這一步前先按這個（CSS 選擇器），例如切換分頁
 }
 
 interface Props {
@@ -26,10 +24,9 @@ export default function Tour({ steps, isDarkMode, onClose }: Props) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const step = steps[index];
 
-  // 需要的話先按一下（打開面板／展開卡片），等畫面長出來再找目標、捲到中間、量位置；視窗大小改變時重量。
-  // 離開這一步時按 undo 收回去，不然面板會一直開著蓋住下一步。
+  // 需要的話先按一下（切換分頁），等畫面長出來再找目標、捲到中間、量位置；視窗大小改變時重量。
   useLayoutEffect(() => {
-    if (step.click && !(step.shown && visible(step.shown))) visible(step.click)?.click();
+    if (step.click) visible(step.click)?.click();
     let el: HTMLElement | null = null;
     const measure = () => setRect(el ? el.getBoundingClientRect() : null);
     const timers = [
@@ -44,9 +41,6 @@ export default function Tour({ steps, isDarkMode, onClose }: Props) {
     return () => {
       timers.forEach(clearTimeout);
       window.removeEventListener('resize', measure);
-      // 收回要等 React 這一輪更新做完再按：在換步驟的同一輪裡按，關閉面板的更新會被吃掉（實測過）
-      const { undo, shown } = step;
-      if (undo) window.setTimeout(() => { if (!shown || visible(shown)) visible(undo)?.click(); }, 0);
     };
   }, [step]);
 

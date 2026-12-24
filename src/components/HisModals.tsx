@@ -179,10 +179,9 @@ export function HisSettingsModal({
 
   const toggle = (key: 'depts' | 'wards', v: string) =>
     save({ [key]: cfg[key].includes(v) ? cfg[key].filter(x => x !== v) : [...cfg[key], v] });
-  const picked = [...Object.keys(DEPT_CODES).filter(x => cfg.depts.includes(x)), ...WARDS.filter(x => cfg.wards.includes(x))];
 
   return (
-    <HisModalShell isDarkMode={isDarkMode} title="院內連線" subtitle="新增病人時，輸入床號就帶入資料" onClose={onClose} maxWidth="max-w-md">
+    <HisModalShell isDarkMode={isDarkMode} title="院內連線" onClose={onClose} maxWidth="max-w-md">
       <div className="space-y-4 text-xs">
         <form className="space-y-1.5" onSubmit={e => { e.preventDefault(); connect(); }}>
           <div className="flex items-center justify-between">
@@ -199,6 +198,7 @@ export function HisSettingsModal({
               inputMode="numeric"
               autoComplete="off"
               value={pin}
+              placeholder="有開 Tailscale 可以不填"
               onChange={e => setPin(e.target.value)}
               className={`${fieldClass} font-mono`}
             />
@@ -210,7 +210,6 @@ export function HisSettingsModal({
               <span className="text-xs font-bold">{connecting ? '連線中…' : '連線'}</span>
             </button>
           </div>
-          <p className="text-[0.75rem] opacity-60">有開 Tailscale 的裝置可以不填。只存在這台裝置，登出時會清掉。</p>
         </form>
 
         {error && (
@@ -227,12 +226,9 @@ export function HisSettingsModal({
               role="switch"
               aria-checked={cfg.bedFill}
               onClick={() => save({ bedFill: !cfg.bedFill })}
-              className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-black/10 dark:border-white/10 text-left cursor-pointer"
+              className="w-full flex items-center justify-between gap-3 pt-4 border-t border-black/10 dark:border-white/10 text-left cursor-pointer"
             >
-              <span>
-                <span className="block text-sm font-bold">輸入床號自動帶入</span>
-                <span className="block text-[0.75rem] opacity-60 mt-0.5">姓名、病歷號、主治醫師和診斷</span>
-              </span>
+              <span className="text-sm font-bold">輸入床號自動帶入病人資料</span>
               <span aria-hidden className={`relative w-10 h-6 rounded-full shrink-0 transition-colors ${cfg.bedFill ? 'bg-emerald-600' : 'bg-black/20 dark:bg-white/20'}`}>
                 <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-[#fff] shadow transition-transform ${cfg.bedFill ? 'translate-x-4' : ''}`} />
               </span>
@@ -240,21 +236,17 @@ export function HisSettingsModal({
 
             {cfg.bedFill && (
               <div className="space-y-4">
-                <p className={`leading-relaxed ${picked.length ? 'opacity-80' : 'text-rose-600 font-bold'}`}>
-                  {picked.length ? `已選：${picked.join('、')}` : '請至少選一個科別或病房'}
-                </p>
+                {!cfg.depts.length && !cfg.wards.length && <p className="text-rose-600 font-bold">請至少選一個科別或病房</p>}
                 {([['depts', '科別', Object.keys(DEPT_CODES)], ['wards', '病房', WARDS]] as const).map(([key, label, options]) => (
                   <fieldset key={key} className="space-y-2">
-                    <legend className="font-bold">{label}（可多選）</legend>
+                    <legend className="font-bold">{label}</legend>
                     {/* 病房排成格子，10A 另起一行，同一樓的 A、B 才會相鄰 */}
                     <div className={key === 'wards' ? 'grid grid-cols-6 gap-1.5' : 'flex flex-wrap gap-1.5'}>
                       {options.map(x => <Chip key={x} className={key === 'wards' ? `!px-0 ${x === '10A' ? 'col-start-1' : ''}` : ''} on={cfg[key].includes(x)} onClick={() => toggle(key, x)}>{x}</Chip>)}
                     </div>
                   </fieldset>
                 ))}
-                <p className="text-[0.75rem] leading-relaxed opacity-60">
-                  外科包含泌尿科、眼科等各次專科。科別和病房都選時，只帶入所選科別住在這些病房的病人。只選病房會把全部科別查一遍，第一次要等比較久。
-                </p>
+                <p className="text-[0.75rem] opacity-60">兩種都選時要同時符合。只選病房會比較慢。</p>
               </div>
             )}
           </>
@@ -428,7 +420,6 @@ export function HisOrImportModal({
       <HisModalShell
         isDarkMode={isDarkMode}
         title="從院內 OR 匯入手術紀錄"
-        subtitle="勾選後帶入病歷號、姓名、診斷/術式與建議 Case Log 標籤"
         onClose={onClose}
         maxWidth="max-w-2xl"
         headerRight={
@@ -826,7 +817,7 @@ export function HisInpatientImportModal({
       <HisModalShell
         isDarkMode={isDarkMode}
         title="從院內帶入住院新病人"
-        subtitle="依入院日或本科住院清單勾選帶入（不覆蓋現有紀錄）"
+        subtitle="不會覆蓋現有紀錄"
         onClose={onClose}
         maxWidth="max-w-xl"
         headerRight={

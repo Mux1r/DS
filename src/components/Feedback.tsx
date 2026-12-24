@@ -92,10 +92,7 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
       <div className={`relative w-full max-w-md max-h-[84vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-scale-up ${panel}`}>
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
-          <div>
-            <h3 id="feedback-title" className="text-sm font-bold">意見回報</h3>
-            <p className="text-[0.786rem] mt-0.5 opacity-60">遇到錯誤或有建議都可以寫在這裡</p>
-          </div>
+          <h3 id="feedback-title" className="text-sm font-bold">意見回報</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
             <X size={16} />
           </button>
@@ -131,7 +128,7 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
           )}
           {error && <p role="alert" className="text-rose-600 font-medium">{error}</p>}
           <p className="text-[0.715rem] leading-relaxed opacity-60">
-            會一起送出目前的版本號和瀏覽器類型，方便找問題{user?.email ? `；也會附上 ${user.email} 方便回覆` : ''}。請不要寫病人的姓名或病歷號，截圖裡也不要有。
+            會附上版本號、瀏覽器類型{user?.email ? `和 ${user.email}` : ''}。請不要寫病人的姓名或病歷號，截圖裡也不要有。
           </p>
         </div>
 

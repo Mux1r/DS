@@ -13,7 +13,7 @@ import BrandMark from './BrandMark';
 import HomeIconGuide from './HomeIconGuide';
 import HelpModal from './HelpModal';
 import { installedPlatform, type IconStyle } from '../homeIcon';
-import ShiftManager from './ShiftManager';
+import ShiftManager, { shiftLabel } from './ShiftManager';
 import { FavoritesManager } from './Favorites';
 import { HIS_ROLE_LABEL, HisSettingsModal } from './HisModals';
 import { getHisRole, isBedFillOn, isHisFeatureEnabled } from '../services/hisService';
@@ -59,27 +59,20 @@ interface HeaderProps {
   setIsHelpOpen: (open: boolean) => void;
 }
 
-// 設定頁照 HMSS 控制中心：半透明毛玻璃卡片。不用 bg-white，深色模式會被 index.css 強制改成實色
-const GLASS = 'bg-white/60 dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-sm';
+// 設定頁照 HMSS 控制中心：框線、透明度、排版都相同。不能單寫 bg-white，深色模式會被 index.css 強制改成實色
+const GLASS = 'bg-white/60 dark:bg-white/5 border border-slate-200 dark:border-white/10';
 const GLASS_HOVER = 'hover:bg-white/80 dark:hover:bg-white/10';
+// 設定清單的一列：有沒有切換鈕，高度都一樣
+const ROW = 'w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2 text-left';
 
 // 使用教學的步驟（target 對應畫面元素的 data-tour）
 const TOUR_STEPS: TourStep[] = [
-  { target: 'shift', title: '值班區間', body: '這裡是目前的值班。今天還沒有值班時旁邊會出現閃爍的「＋」，按下去新增。資料按值班分開存。' },
-  { target: 'phone', title: '電話速記', body: '護理師來電時按這裡，打床號和內容，再選要歸到新病人、醫囑、交班或會診。' },
-  { target: 'phone-panel', click: '[data-tour="phone"]', shown: '[data-tour="phone-panel"]', undo: '[data-tour="phone-close"]', title: '速記面板',
-    body: '打床號、診斷和內容，再按上方的新病人、醫囑、交班或會診，就會直接存到那一區。' },
-  { target: 'online', title: '上線號碼', body: '記下這班的上線號碼，只存在這台裝置上。' },
-  { target: 'tabs', title: '三個功能', body: '新病人、醫囑、交班。數字是還沒完成的項目數。' },
-  { target: 'patient-dots', click: '#tab-btn-new-patients', title: '新病人的三個點',
-    body: '每位新病人右邊有三個點：紅＝醫囑、黃＝探視、綠＝病歷，有顏色代表還沒做。做完點一下就變灰。' },
-  { target: 'patient-card', click: '[data-tour="patient-more"]', shown: '[data-tour="patient-expand"]', undo: '[data-tour="patient-more"]', title: '展開',
-    body: '按最右邊的 ⋮ 展開，三個點會變成有字的按鈕，還可以直接寫備註、加醫囑，不用打開編輯視窗。' },
-  { target: 'add', title: '新增', body: '在目前的分頁新增一筆。點卡片可以編輯內容。' },
-  // 收藏鈕在編輯視窗裡，教學時畫面上沒有，所以這步沒有框（說明卡置中）
-  { target: 'favorite', title: '⭐ 收藏病人', body: '想後續追蹤的病人，在新病人、醫囑、交班的編輯視窗上方按星星，補上病歷號就存起來了。收藏的病人在設定的「收藏病人」查看和寫追蹤筆記。' },
-  { target: 'help', title: '更新項目', body: '每次更新了什麼都寫在這裡，也可以再看一次這個教學。' },
-  { target: 'settings', title: '設定', body: '主題、交班簡報、值班管理、收藏病人、院內連線和意見回報都在這裡。' },
+  { target: 'shift', title: '值班區間', body: '目前的值班。今天還沒有值班時，按旁邊的「＋」新增。' },
+  { target: 'phone', title: '電話速記', body: '來電時按這裡，記下床號和內容，再選要存到哪一區。' },
+  { target: 'tabs', title: '三個功能', body: '數字是還沒完成的項目數。' },
+  { target: 'patient-dots', click: '#tab-btn-new-patients', title: '新病人的三個點', body: '紅＝醫囑、黃＝探視、綠＝病歷，做完點一下變灰。按旁邊的 ⋮ 可以直接寫備註。' },
+  { target: 'add', title: '新增', body: '在目前的分頁新增一筆。點卡片可以編輯。' },
+  { target: 'settings', title: '設定', body: '值班管理、收藏病人和院內連線都在這裡。' },
 ];
 
 export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, isHelpOpen, setIsHelpOpen }: HeaderProps) {
@@ -103,6 +96,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [isShiftSectionOpen, setIsShiftSectionOpen] = useState(false);
   const [isHisSettingsOpen, setIsHisSettingsOpen] = useState(false);
   const hisEnabled = isHisFeatureEnabled();
+  const selectedShift = availableShifts.find(s => s.id === selectedShiftId);
 
   // Live digital clock
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -155,15 +149,15 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
           role="dialog"
           aria-modal="true"
           aria-labelledby="settings-title"
-          className="fixed inset-0 z-50 flex flex-col bg-[#f5f5f2]/30 dark:bg-[#232320]/30 backdrop-blur-md pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-fade-in"
+          className="fixed inset-0 z-50 flex flex-col bg-white/30 dark:bg-[#232320]/30 backdrop-blur-md pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-fade-in"
         >
-          <div className="shrink-0 border-b border-slate-200/70 dark:border-white/10">
+          <div className="shrink-0 border-b border-slate-200 dark:border-white/10">
             <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <BrandMark mascot={iconStyle === 'mascot'} className="w-8 h-8 shrink-0 text-indigo-600" />
                 <div>
                   <h2 id="settings-title" className="text-base font-bold leading-tight text-slate-800">設定</h2>
-                  <p className="text-[0.786rem] text-slate-500">Pheluna</p>
+                  <p className="text-[11px] text-slate-600">Pheluna</p>
                 </div>
               </div>
               <button
@@ -173,7 +167,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 aria-label="關閉設定"
                 className="p-2 rounded-full text-slate-500 hover:bg-slate-200/60 dark:hover:bg-white/10 cursor-pointer"
               >
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
           </div>
@@ -181,9 +175,9 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
           <div className="flex-1 overflow-y-auto custom-scrollbar">
             {/* 字級寫在 span 上：index.css 對 button 設了 font-size: inherit */}
             <div className="max-w-md mx-auto px-4 py-6 space-y-5">
-              {/* 帳號：一條橫的 */}
+              {/* 帳號：直接一列，不包卡片 */}
               {user && (
-                <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl ${GLASS}`}>
+                <div className="flex items-center gap-3 px-1">
                   {user.photoURL ? (
                     <img src={user.photoURL} referrerPolicy="no-referrer" alt="" className="w-10 h-10 rounded-full shrink-0" />
                   ) : (
@@ -193,9 +187,9 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-slate-800 truncate">{user.displayName || user.email}</p>
-                    <p className="flex items-center gap-1.5 text-[0.786rem] text-slate-500">
+                    <p className="flex items-center gap-1.5 text-[11px] text-slate-600">
                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${syncStatus.error ? 'bg-rose-500' : syncStatus.isSyncing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
-                      {syncStatus.error ? '同步失敗，請檢查網路' : syncStatus.isSyncing ? '同步中…' : '值班資料已存到雲端'}
+                      {syncStatus.error ? '同步失敗，請檢查網路' : syncStatus.isSyncing ? '同步中…' : '已同步'}
                     </p>
                   </div>
                   <button type="button" onClick={onSignOut} className="shrink-0 cursor-pointer">
@@ -204,59 +198,39 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 </div>
               )}
 
-              {/* 值班管理、收藏病人並排；交班簡報一張寬的 */}
+              {/* 值班管理、收藏病人：兩張並排，用日期和數字說話 */}
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setIsShiftSectionOpen(true)}
                   aria-haspopup="dialog"
-                  className={`p-4 rounded-2xl text-left cursor-pointer active:scale-[0.98] ${GLASS} ${GLASS_HOVER}`}
+                  className={`p-4 rounded-2xl text-left cursor-pointer ${GLASS} ${GLASS_HOVER}`}
                 >
                   <CalendarDays size={16} className="text-indigo-600" />
-                  <span className="block text-sm font-bold mt-3 text-slate-800">值班管理</span>
-                  <span className="block text-[0.786rem] mt-1 text-slate-500">切換、修改、刪除</span>
+                  <span className="flex items-center h-6 text-sm font-bold mt-3 text-slate-800">{selectedShift ? shiftLabel(selectedShift) : '還沒有值班'}</span>
+                  <span className="block text-[11px] mt-1 text-slate-600">值班管理</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsFavoritesOpen(true)}
                   aria-haspopup="dialog"
-                  className={`p-4 rounded-2xl text-left cursor-pointer active:scale-[0.98] ${GLASS} ${GLASS_HOVER}`}
+                  className={`p-4 rounded-2xl text-left cursor-pointer ${GLASS} ${GLASS_HOVER}`}
                 >
                   <Star size={16} className={`text-amber-600 ${favorites.length ? 'fill-current' : ''}`} />
-                  <span className="block text-sm font-bold mt-3 text-slate-800">收藏病人</span>
-                  <span className="block text-[0.786rem] mt-1 text-slate-500">{favorites.length ? `${favorites.length} 位追蹤中` : '後續追蹤用'}</span>
-                </button>
-                <button
-                  type="button"
-                  id="copy-handover-text-btn"
-                  onClick={handleCopyHandover}
-                  className={`col-span-2 flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left cursor-pointer active:scale-[0.98] ${GLASS} ${GLASS_HOVER}`}
-                >
-                  {copiedHandover ? <Check size={16} className="text-emerald-600 stroke-[3] shrink-0" /> : <ClipboardCopy size={16} className="text-rose-600 shrink-0" />}
-                  <span className="text-sm font-bold text-slate-800">{copiedHandover ? '已複製交班簡報' : '複製交班簡報'}</span>
-                  <span className="ml-auto text-[0.786rem] text-slate-500">LINE 格式</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsHisSettingsOpen(true)}
-                  aria-haspopup="dialog"
-                  className={`col-span-2 flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left cursor-pointer active:scale-[0.98] ${GLASS} ${GLASS_HOVER}`}
-                >
-                  <Building2 size={16} className="text-indigo-600 shrink-0" />
-                  <span className="text-sm font-bold text-slate-800">院內連線</span>
-                  <span className="ml-auto text-[0.786rem] text-slate-500">{HIS_ROLE_LABEL[getHisRole()]}{isBedFillOn() ? ' · 自動帶入開啟' : ''}</span>
+                  <span className="block text-2xl font-bold mt-3 leading-none text-slate-800">{favorites.length}</span>
+                  <span className="block text-[11px] mt-1 text-slate-600">收藏病人</span>
                 </button>
               </div>
 
-              {/* 外觀、重新整理：一組分隔列表 */}
-              <div className={`rounded-2xl divide-y divide-slate-200/70 dark:divide-white/10 ${GLASS}`}>
-                <div className="flex items-center justify-between gap-3 px-4 py-3">
+              {/* 其餘設定：一組分隔列表 */}
+              <div className={`rounded-2xl divide-y divide-slate-200 dark:divide-white/10 ${GLASS}`}>
+                <div className={ROW}>
                   <span className="text-sm font-bold text-slate-800">外觀</span>
                   {/* 滑動式主題切換（同 HMSS） */}
-                  <div className="relative w-28 h-10 p-1 rounded-xl flex items-center gap-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">
+                  <div className="relative w-32 h-10 p-1 rounded-xl flex items-center gap-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">
                     <span
                       aria-hidden
-                      className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg bg-[#fafaf9] dark:bg-[#3a3a34] border border-slate-200 dark:border-white/10 shadow-sm transition-transform duration-[260ms] ease-[cubic-bezier(0.3,0.9,0.3,1)]"
+                      className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg bg-[#fafaf9] dark:bg-[#3a3a34] border border-slate-200 dark:border-white/10 shadow-md transition-transform duration-[260ms] ease-[cubic-bezier(0.3,0.9,0.3,1)]"
                       style={{ transform: isDarkMode ? 'translateX(calc(100% + 4px))' : 'none' }}
                     />
                     <button
@@ -279,12 +253,12 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className={ROW}>
                   <span className="text-sm font-bold text-slate-800">圖示風格</span>
                   <div className="relative w-44 h-10 p-1 rounded-xl flex items-center gap-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">
                     <span
                       aria-hidden
-                      className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg bg-[#fafaf9] dark:bg-[#3a3a34] border border-slate-200 dark:border-white/10 shadow-sm transition-transform duration-[260ms] ease-[cubic-bezier(0.3,0.9,0.3,1)]"
+                      className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg bg-[#fafaf9] dark:bg-[#3a3a34] border border-slate-200 dark:border-white/10 shadow-md transition-transform duration-[260ms] ease-[cubic-bezier(0.3,0.9,0.3,1)]"
                       style={{ transform: iconStyle === 'mascot' ? 'translateX(calc(100% + 4px))' : 'none' }}
                     />
                     <button
@@ -307,29 +281,25 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                     </button>
                   </div>
                 </div>
+                <button type="button" onClick={() => setIsHisSettingsOpen(true)} aria-haspopup="dialog" className={`${ROW} cursor-pointer`}>
+                  <span className="text-sm font-bold text-slate-800">院內連線</span>
+                  <span className="ml-auto text-[11px] text-slate-600">{HIS_ROLE_LABEL[getHisRole()]}{isBedFillOn() ? ' · 自動帶入' : ''}</span>
+                  <Building2 size={16} className="text-indigo-600 shrink-0" />
+                </button>
+                <button type="button" id="copy-handover-text-btn" onClick={handleCopyHandover} className={`${ROW} cursor-pointer`}>
+                  <span className="text-sm font-bold text-slate-800" aria-live="polite">{copiedHandover ? '已複製交班簡報' : '複製交班簡報'}</span>
+                  {copiedHandover ? <Check size={16} className="text-emerald-600 stroke-[3] shrink-0" /> : <ClipboardCopy size={16} className="text-indigo-600 shrink-0" />}
+                </button>
                 {iconGuidePlatform && (
-                  <button type="button" onClick={() => setIsIconGuideOpen(true)} aria-haspopup="dialog" className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer">
-                    <span className="min-w-0">
-                      <span className="block text-sm font-bold text-slate-800">{iconGuidePlatform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</span>
-                      <span className="block text-[0.786rem] text-slate-500">重新安裝，換成上面選的圖示</span>
-                    </span>
+                  <button type="button" onClick={() => setIsIconGuideOpen(true)} aria-haspopup="dialog" className={`${ROW} cursor-pointer`}>
+                    <span className="text-sm font-bold text-slate-800">{iconGuidePlatform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</span>
                     <Smartphone size={16} className="text-indigo-600 shrink-0" />
                   </button>
                 )}
-                <div className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-800">重新整理</p>
-                    <p className="text-[0.786rem] text-slate-500 truncate">畫面怪怪的或想抓最新版本時用</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => window.location.reload()}
-                    className="flex items-center gap-1.5 px-3 h-8 rounded-full shrink-0 bg-emerald-500/10 text-emerald-700 cursor-pointer hover:bg-emerald-500/20"
-                  >
-                    <RotateCw size={14} />
-                    <span className="text-xs font-bold">重新整理</span>
-                  </button>
-                </div>
+                <button type="button" onClick={() => window.location.reload()} className={`${ROW} cursor-pointer`}>
+                  <span className="text-sm font-bold text-slate-800">重新整理</span>
+                  <RotateCw size={16} className="text-indigo-600 shrink-0" />
+                </button>
               </div>
 
               {/* 說明、回報：兩顆膠囊按鈕 */}
@@ -352,7 +322,12 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 </button>
               </div>
 
-              <p className="text-center text-[0.715rem] text-slate-500 font-mono">Clinical Shift v{version} · 僅供個人值班紀錄使用</p>
+              {/* 關於 */}
+              <div className="flex flex-col items-center pt-4">
+                <BrandMark mascot={iconStyle === 'mascot'} className="w-12 h-12 text-indigo-600" />
+                <p className="text-sm font-bold mt-2.5 text-slate-800">Pheluna 值班</p>
+              </div>
+              <p className="text-center text-[10px] text-slate-600">v{version} · 僅供個人值班紀錄使用</p>
             </div>
           </div>
         </div>

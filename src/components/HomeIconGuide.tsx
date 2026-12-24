@@ -29,7 +29,7 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, his, isDar
 
   const copyStep = (
     <>
-      先複製專用連結
+      複製專用連結
       <span className="mt-1.5 flex items-center gap-2">
         <span className="flex-1 min-w-0 break-all select-all rounded-lg px-2.5 py-2 text-[11px] bg-black/5 dark:bg-white/10">{link}</span>
         <button type="button" onClick={copy} className="shrink-0 h-9 px-3 rounded-full flex items-center gap-1.5 text-white bg-[#5b7993] cursor-pointer">
@@ -40,28 +40,14 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, his, isDar
     </>
   );
 
-  const steps: Record<InstallPlatform, ReactNode[]> = {
-    ios: [
-      copyStep,
-      '打開 Safari，貼上連結並前往',
-      '點「分享」（找不到就先點「⋯」），選「加入主畫面」，再按「加入」',
-      '打開新的 Pheluna，重新登入',
-      '確認沒問題後，再刪掉舊的圖示',
-    ],
-    android: [
-      copyStep,
-      '長按主畫面上的 Pheluna，選「解除安裝」或「移除」',
-      '打開原本安裝時用的瀏覽器（通常是 Chrome），貼上連結',
-      '點右上角「⋮」，選「安裝應用程式」或「加到主畫面」',
-    ],
-    windows: [
-      copyStep,
-      '在「開始」選單找到 Pheluna，按右鍵選「解除安裝」',
-      '打開原本安裝時用的瀏覽器（Chrome 或 Edge），貼上連結',
-      '點網址列右邊的安裝圖示',
-      '如果之前有釘選在工作列，請重新釘選',
-    ],
-  };
+  const steps: ReactNode[] =
+    platform === 'ios'
+      ? [copyStep, '用 Safari 打開連結，點「分享」→「加入主畫面」', '打開新的 Pheluna 登入，確認沒問題再刪掉舊的']
+      : [
+          copyStep,
+          platform === 'windows' ? '在「開始」選單對 Pheluna 按右鍵，選「解除安裝」' : '長按主畫面上的 Pheluna，選「解除安裝」',
+          platform === 'windows' ? '用原本的瀏覽器打開連結，點網址列右邊的安裝圖示' : '用原本的瀏覽器打開連結，點「⋮」→「安裝應用程式」',
+        ];
 
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+7vh)]" role="dialog" aria-modal="true" aria-labelledby="home-icon-title">
@@ -71,15 +57,11 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, his, isDar
           <img src={iconSrc} alt="" className="w-14 h-14 rounded-[22%] shadow-sm shrink-0" />
           <div>
             <h3 id="home-icon-title" className="text-base font-bold">{platform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</h3>
-            <p className="text-xs leading-relaxed mt-0.5 opacity-70">
-              {platform === 'windows'
-                ? '如果視窗上方出現 App 更新提示，按更新就會換好；沒有出現，再照下面的步驟重新安裝。'
-                : '主畫面的圖示要重新加入才會換成這一款。'}
-            </p>
+            {platform === 'windows' && <p className="text-xs mt-0.5 opacity-70">視窗上方有更新提示的話，按更新就好。</p>}
           </div>
         </div>
         <ol className="space-y-3 text-sm leading-relaxed">
-          {steps[platform].map((step, i) => (
+          {steps.map((step, i) => (
             <li key={i} className="flex gap-3">
               <span className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold bg-black/5 dark:bg-white/10">{i + 1}</span>
               <div className="flex-1 min-w-0">{step}</div>
@@ -88,8 +70,8 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, his, isDar
         </ol>
         <p className="text-xs leading-relaxed opacity-70">
           {platform === 'ios'
-            ? '值班資料在雲端，登入後就會回來。上線號碼和院內連線設定只存在舊的 app 裡，不會帶過去，請先記下來。'
-            : '如果移除時詢問是否一併清除資料，請不要勾選，登入狀態和設定才會保留。'}
+            ? '上線號碼和院內連線設定不會帶過去，請先記下來。'
+            : '解除安裝時不要勾選清除資料，才會保持登入。'}
         </p>
         <button type="button" onClick={onLater} className="w-full h-10 rounded-full border border-current/15 cursor-pointer">
           <span className="text-xs font-bold">之後再說</span>

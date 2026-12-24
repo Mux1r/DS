@@ -98,18 +98,15 @@ function DraftForm({ initial, submitLabel, onSubmit, onCancel }: {
   );
 }
 
-function Modal({ isDarkMode, title, subtitle, onClose, children }: {
-  isDarkMode: boolean; title: string; subtitle: string; onClose: () => void; children: ReactNode;
+function Modal({ isDarkMode, title, onClose, children }: {
+  isDarkMode: boolean; title: string; onClose: () => void; children: ReactNode;
 }) {
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+8vh)]" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
       <div className={`relative w-full max-w-md max-h-[84vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-scale-up ${panelClass(isDarkMode)}`}>
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
-          <div>
-            <h3 className="text-sm font-bold">{title}</h3>
-            <p className="text-[0.786rem] mt-0.5 opacity-60">{subtitle}</p>
-          </div>
+          <h3 className="text-sm font-bold">{title}</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
             <X size={16} />
           </button>
@@ -125,7 +122,7 @@ export function FavoritePrompt({ isDarkMode, initial, onSave, onClose }: {
   isDarkMode: boolean; initial: Draft; onSave: (d: Draft) => void; onClose: () => void;
 }) {
   return (
-    <Modal isDarkMode={isDarkMode} title="收藏病人" subtitle="補上病歷號，之後在設定的「收藏病人」追蹤" onClose={onClose}>
+    <Modal isDarkMode={isDarkMode} title="收藏病人" onClose={onClose}>
       <DraftForm initial={initial} submitLabel="收藏" onSubmit={d => { onSave(d); onClose(); }} onCancel={onClose} />
     </Modal>
   );
@@ -142,7 +139,7 @@ export function FavoritesManager({ isDarkMode, favorites, onChange, onClose }: {
   const empty: Draft = { mrn: '', bed: '', diagnosis: '', note: '' };
 
   return (
-    <Modal isDarkMode={isDarkMode} title="收藏病人" subtitle="要後續追蹤的病人，跨值班保存" onClose={onClose}>
+    <Modal isDarkMode={isDarkMode} title="收藏病人" onClose={onClose}>
       <div className="space-y-2 text-sm">
         {adding ? (
           <div className="p-3 rounded-2xl border border-black/10 dark:border-white/10">
@@ -157,7 +154,7 @@ export function FavoritesManager({ isDarkMode, favorites, onChange, onClose }: {
         )}
 
         {favorites.length === 0 && !adding && (
-          <p className="py-6 text-center text-xs opacity-60">還沒有收藏的病人。可以在新病人、醫囑、交班的編輯視窗按「收藏」加進來。</p>
+          <p className="py-6 text-center text-xs opacity-60">還沒有收藏的病人。編輯病人時按星星也能加進來。</p>
         )}
 
         {favorites.map(f => {

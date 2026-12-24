@@ -14,7 +14,7 @@ interface Props {
   onClose: () => void;
 }
 
-const label = (s: Shift) =>
+export const shiftLabel = (s: Shift) =>
   s.startDate === s.endDate
     ? s.startDate.slice(5).replace('-', '/')
     : `${s.startDate.slice(5).replace('-', '/')} – ${s.endDate.slice(5).replace('-', '/')}`;
@@ -51,10 +51,7 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
       <div className={`relative w-full max-w-md max-h-[80vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-scale-up ${panel}`}>
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
-          <div>
-            <h3 id="shift-manager-title" className="text-sm font-bold">值班管理</h3>
-            <p className="text-[0.786rem] mt-0.5 opacity-60">點一班切換過去；鉛筆修改日期</p>
-          </div>
+          <h3 id="shift-manager-title" className="text-sm font-bold">值班管理</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">
             <X size={16} />
           </button>
@@ -93,7 +90,7 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
             if (deleteId === s.id) {
               return (
                 <div key={s.id} className="p-3 rounded-2xl border border-rose-200 bg-rose-50">
-                  <p className="text-xs font-semibold text-rose-700 mb-2.5">確定刪除「{label(s)}」？會從值班清單移除。</p>
+                  <p className="text-xs font-semibold text-rose-700 mb-2.5">確定刪除「{shiftLabel(s)}」？會從值班清單移除。</p>
                   <div className="flex justify-end gap-2 text-xs font-bold">
                     <button type="button" onClick={() => setDeleteId(null)} className="px-3 h-8 rounded-xl opacity-70 hover:opacity-100 cursor-pointer">取消</button>
                     <button type="button" onClick={() => { onDelete(s.id); setDeleteId(null); }} className="px-3.5 h-8 rounded-xl bg-[#99696e] text-white cursor-pointer hover:brightness-110">刪除</button>
@@ -111,13 +108,13 @@ export default function ShiftManager({ shifts, selectedShiftId, isDarkMode, onSe
               >
                 <button type="button" onClick={() => onSelect(s.id)} className="flex-1 flex items-center gap-2.5 px-2.5 py-3 text-left cursor-pointer" title="切換到這班">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${isSelected ? 'bg-indigo-500' : 'bg-slate-300'}`} />
-                  <span className={`font-semibold ${isSelected ? 'text-indigo-700' : ''}`}>{label(s)}</span>
+                  <span className={`font-semibold ${isSelected ? 'text-indigo-700' : ''}`}>{shiftLabel(s)}</span>
                   {isSelected && <span className="text-[0.715rem] font-bold text-indigo-600">目前</span>}
                 </button>
-                <button type="button" onClick={() => beginEdit(s)} aria-label={`修改 ${label(s)} 的日期`} className="w-9 h-9 flex items-center justify-center rounded-xl opacity-50 hover:opacity-100 hover:bg-indigo-100 cursor-pointer">
+                <button type="button" onClick={() => beginEdit(s)} aria-label={`修改 ${shiftLabel(s)} 的日期`} className="w-9 h-9 flex items-center justify-center rounded-xl opacity-50 hover:opacity-100 hover:bg-indigo-100 cursor-pointer">
                   <Pencil size={14} />
                 </button>
-                <button type="button" onClick={() => { setDeleteId(s.id); setEditingId(null); }} aria-label={`刪除 ${label(s)}`} className="w-9 h-9 flex items-center justify-center rounded-xl opacity-50 hover:opacity-100 hover:bg-rose-100 hover:text-rose-600 cursor-pointer">
+                <button type="button" onClick={() => { setDeleteId(s.id); setEditingId(null); }} aria-label={`刪除 ${shiftLabel(s)}`} className="w-9 h-9 flex items-center justify-center rounded-xl opacity-50 hover:opacity-100 hover:bg-rose-100 hover:text-rose-600 cursor-pointer">
                   <Trash2 size={14} />
                 </button>
               </div>
