@@ -116,11 +116,13 @@
   --animate-scale-up: scale-up 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
   --animate-slide-in-right: slide-in-right 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
   --animate-pulse-once: pulse-once 0.5s ease-out;
+  --animate-menu-in: menu-in 0.14s ease-out;
 
   @keyframes fade-in { from { opacity: 0; } }
   @keyframes scale-up { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
   @keyframes slide-in-right { from { transform: translateX(100%); } }
   @keyframes pulse-once { 50% { opacity: 0.45; } }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
 }
 
 /* 按鈕、輸入框的顏色／大小變化一律帶短過渡；放在 base 層，個別寫了 duration 的照自己的 */
@@ -396,3 +398,73 @@ body {
     background: radial-gradient(circle at 100% 0, transparent 10px, var(--surface) 10.5px);
   }
 }
+
+/* 透明玻璃：功能列、下拉選單、彈窗共用（與 Rixvia、Vitas 相同） */
+:root {
+  --glass-bar: rgb(255 255 255 / 0.26);
+  --glass-pop: rgb(255 255 255 / 0.7);
+  --glass-modal: rgb(255 255 255 / 0.62);
+  --glass-line: rgb(34 34 27 / 0.14);
+  --bar-btn-line: rgb(34 34 27 / 0.24);
+  --glass-in: rgb(34 34 27 / 0.035);
+  --glass-shadow: 0 6px 20px -10px rgb(34 34 27 / 0.18);
+  --scrim: rgb(28 28 24 / 0.2);
+}
+.dark {
+  --glass-bar: rgb(50 50 45 / 0.28);
+  --glass-pop: rgb(50 50 45 / 0.7);
+  --glass-modal: rgb(50 50 45 / 0.6);
+  --glass-line: rgb(255 255 255 / 0.14);
+  --bar-btn-line: rgb(255 255 255 / 0.24);
+  --glass-in: rgb(255 255 255 / 0.05);
+  --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
+  --scrim: rgb(0 0 0 / 0.45);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, .dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }
+}
+@utility glass {
+  --color-slate-50: var(--glass-in);
+  --color-slate-100: var(--glass-in);
+  background-color: var(--tone, var(--glass-pop));
+  border: 0.5px solid var(--glass-line);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--glass-shadow);
+}
+@utility glass-modal {
+  --tone: var(--glass-modal);
+  @apply glass;
+}
+/* 玻璃做在 ::before：放在本體的話，裡面的下拉選單就不會有自己的玻璃，fixed 也會跑位 */
+@utility glass-bar {
+  --color-slate-50: var(--glass-in);
+  --color-slate-100: var(--glass-in);
+  position: relative;
+  &::before {
+    --tone: var(--glass-bar);
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    @apply glass;
+  }
+}
+@utility scrim { background-color: var(--scrim); }
+/* 名稱和右邊功能之間的細線，兩端淡出 */
+/* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
+@utility bar-btn {
+  height: 32px;
+  border: 1px solid var(--bar-btn-line);
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgb(34 34 27 / 0.06);
+  &:hover, &[aria-expanded="true"] { border-color: currentColor; }
+  &:active { opacity: 0.6; }
+}
+/* 深色模式的欄位在玻璃上也要透明 */
+.dark :is(.glass, .glass-modal, .glass-bar) :is(input, textarea, select, .bg-white) {
+  background-color: var(--glass-in) !important;
+}
+.dark :is(.glass, .glass-modal, .glass-bar) .bg-transparent { background-color: transparent !important; }
+.dark option { background-color: var(--surface); }
+.dark input { color-scheme: dark; }

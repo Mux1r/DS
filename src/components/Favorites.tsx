@@ -7,7 +7,7 @@ import { HisPatientReportModal } from './HisModals';
 
 const MAX_NOTE = 2000;
 const panelClass = (dark: boolean) =>
-  dark ? 'bg-[#2c2c27] border-white/10 text-[#eaeade]' : 'bg-[#fafaf9] border-[#e8e8e3] text-[#33332d]';
+  dark ? 'text-[#eaeade]' : 'text-[#33332d]';
 const fieldClass = 'w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white text-sm outline-none focus:ring-2 focus:ring-[#60788c]/40';
 
 type Draft = Pick<FavoritePatient, 'mrn' | 'bed' | 'diagnosis' | 'note'>;
@@ -103,8 +103,8 @@ function Modal({ isDarkMode, title, onClose, children }: {
 }) {
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+8vh)]" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
-      <div className={`relative w-full max-w-md max-h-[84vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-scale-up ${panelClass(isDarkMode)}`}>
+      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
+      <div className={`relative w-full max-w-md max-h-[84vh] rounded-3xl glass-modal flex flex-col overflow-hidden animate-scale-up ${panelClass(isDarkMode)}`}>
         <div className="p-5 border-b border-inherit flex items-center justify-between shrink-0">
           <h3 className="text-sm font-bold">{title}</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 rounded-full opacity-60 hover:opacity-100 cursor-pointer">

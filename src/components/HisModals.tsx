@@ -51,8 +51,8 @@ import { WARDS } from '../utils';
 
 const panelClass = (dark: boolean) =>
   dark
-    ? 'bg-[#2c2c27] border-white/10 text-[#eaeade]'
-    : 'bg-[#fafaf9] border-[#e8e8e3] text-[#33332d]';
+    ? 'text-[#eaeade]'
+    : 'text-[#33332d]';
 
 const fieldClass =
   'w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-300';
@@ -89,9 +89,9 @@ function HisModalShell({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
+      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
       <div
-        className={`relative w-full ${maxWidth} max-h-[88vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-scale-up ${panelClass(isDarkMode)}`}
+        className={`relative w-full ${maxWidth} max-h-[88vh] rounded-3xl glass-modal flex flex-col overflow-hidden animate-scale-up ${panelClass(isDarkMode)}`}
       >
         <div className="px-5 py-4 border-b border-inherit flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">

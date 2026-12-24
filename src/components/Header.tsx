@@ -325,7 +325,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
               {/* 關於 */}
               <div className="flex flex-col items-center pt-4">
                 <BrandMark mascot={iconStyle === 'mascot'} className="w-12 h-12 text-indigo-600" />
-                <p className="text-sm font-bold mt-2.5 text-slate-800">Pheluna 值班</p>
+                <p className="text-sm font-bold mt-2.5 text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</p>
               </div>
               <p className="text-center text-[10px] text-slate-600">v{version} · 僅供個人值班紀錄使用</p>
             </div>

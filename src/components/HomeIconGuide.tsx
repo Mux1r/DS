@@ -51,8 +51,8 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, his, isDar
 
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+7vh)]" role="dialog" aria-modal="true" aria-labelledby="home-icon-title">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
-      <div className={`relative w-full max-w-md max-h-[86vh] overflow-y-auto rounded-3xl border shadow-2xl p-5 space-y-4 animate-scale-up ${isDarkMode ? 'bg-[#2c2c27] border-white/10 text-[#eaeade]' : 'bg-[#fafaf9] border-[#e8e8e3] text-[#33332d]'}`}>
+      <div className="absolute inset-0 scrim animate-fade-in" onClick={onClose} />
+      <div className={`relative w-full max-w-md max-h-[86vh] overflow-y-auto rounded-3xl glass-modal p-5 space-y-4 animate-scale-up ${isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]'}`}>
         <div className="flex items-center gap-3">
           <img src={iconSrc} alt="" className="w-14 h-14 rounded-[22%] shadow-sm shrink-0" />
           <div>
