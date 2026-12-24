@@ -15,6 +15,7 @@ import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favori
 // Import UI components
 import Header from './components/Header';
 import type { IconStyle } from './homeIcon';
+import BrandMark from './components/BrandMark';
 import StatsBanner from './components/StatsBanner';
 import ChartsTab from './components/ChartsTab';
 import {
@@ -1978,39 +1979,48 @@ export default function App() {
         {/* Compact, tightly-spaced control ribbon replacing bulky header */}
         <div className="flex flex-col gap-2 mb-2 text-xs" id="inline-sys-controls">
           {/* Row 1: single top bar (mobile + desktop) */}
-          <div className="flex flex-row items-center gap-1 bg-white border border-slate-200/50 py-1.5 pl-3 pr-1 md:pl-4 md:pr-2 rounded-xl shadow-sm w-full select-none">
+          <div className="flex flex-row items-center gap-1 h-12 bg-white border border-slate-200/50 px-1.5 rounded-xl shadow-sm w-full select-none">
 
             {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
-            <div className={`items-center gap-1.5 md:gap-3 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
-              {/* Mode menu: duty board ⇄ chart notes (admin only) */}
+            <div className={`items-center gap-1 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
+              {/* 標誌＋簡稱：有院內權限時點擊切換功能，與 Rixvia、Vitas 同一套 */}
               {hisEnabled ? (
-                <div className="relative shrink-0">
+                <div className="relative shrink-0" onKeyDown={e => { if (e.key === 'Escape') setIsModeMenuOpen(false); }}>
                   <button
                     type="button"
                     onClick={() => setIsModeMenuOpen(o => !o)}
-                    className="flex items-center gap-0.5 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
-                    title="切換模式"
+                    className="flex items-center gap-1.5 h-9 px-1.5 rounded-lg text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+                    title="切換功能"
+                    aria-haspopup="menu"
+                    aria-expanded={isModeMenuOpen}
                   >
-                    <span>{appMode === 'charts' ? '病歷紀錄' : 'Pheluna'}</span>
-                    <ChevronDown size={14} className="text-slate-400 shrink-0" />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-indigo-600" />
+                    <span className="text-[14px] font-bold">Luna</span>
+                    {appMode === 'charts' && <>
+                      <span aria-hidden className="h-4 w-px mx-0.5 bg-slate-200 shrink-0" />
+                      <span className="text-[13px] font-semibold text-slate-600">病歷紀錄</span>
+                    </>}
+                    <ChevronDown size={14} className={`max-[350px]:hidden text-slate-400 shrink-0 transition-transform ${isModeMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {isModeMenuOpen && (
                     <>
                       {/* ponytail: 透明背景代替 click-outside listener */}
                       <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
-                      <div className="absolute left-0 top-full mt-1.5 bg-white border border-slate-200/80 rounded-xl z-50 py-1.5 min-w-[150px] shadow-lg">
-                        {([['duty', '值班列表', Clipboard], ['charts', '病歷紀錄', FileText]] as const).map(([m, label, Icon]) => (
+                      <div role="menu" className="absolute left-0 top-full mt-2 bg-white border border-slate-200/80 rounded-xl z-50 py-1.5 min-w-40 shadow-lg">
+                        {([['duty', '值班列表', Clipboard, 'text-indigo-600'], ['charts', '病歷紀錄', FileText, 'text-amber-600']] as const).map(([m, label, Icon, tone]) => (
                           <button
                             key={m}
                             type="button"
+                            role="menuitemradio"
+                            aria-checked={appMode === m}
                             onClick={() => { setAppMode(m); setIsModeMenuOpen(false); }}
-                            className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left transition-colors cursor-pointer ${
+                            className={`w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left transition-colors cursor-pointer ${
                               appMode === m ? 'font-semibold text-slate-900 bg-slate-50' : 'text-slate-600 hover:bg-slate-50'
                             }`}
                           >
-                            <Icon size={13} className="text-slate-400 shrink-0" />
+                            <Icon size={16} className={`${tone} shrink-0`} />
                             <span className="flex-1">{label}</span>
-                            {appMode === m && <Check size={10} className="text-slate-400 shrink-0" />}
+                            {appMode === m && <Check size={14} className="text-slate-400 shrink-0" />}
                           </button>
                         ))}
                       </div>
@@ -2018,13 +2028,14 @@ export default function App() {
                   )}
                 </div>
               ) : (
-                <span className="flex items-center gap-1.5 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans shrink-0">
-                  <span>Pheluna</span>
+                <span className="flex items-center gap-1.5 h-9 px-1.5 text-slate-800 shrink-0">
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-indigo-600" />
+                  <span className="text-[14px] font-bold">Luna</span>
                 </span>
               )}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}
               {appMode === 'duty' && <>
-              <div className="h-4 w-px ml-1 bg-slate-200 shrink-0 max-[350px]:hidden"></div>
+              <div className="h-4 w-px bg-slate-200 shrink-0 max-[350px]:hidden"></div>
 
               {/* Shift selector + add button (shared ref for click-outside) */}
               <div ref={dateDropdownRef} className="relative flex items-center">
@@ -2307,7 +2318,7 @@ export default function App() {
                   onClick={() => { setIsMobileSearchOpen(false); setSearchQuery(''); }}
                   className="flex md:hidden w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all cursor-pointer"
                 >
-                  <X size={15} />
+                  <X size={16} />
                 </button>
               ) : (
                 <button
@@ -2315,7 +2326,7 @@ export default function App() {
                   onClick={() => setIsMobileSearchOpen(true)}
                   className="flex md:hidden w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all cursor-pointer"
                 >
-                  <Search size={15} />
+                  <Search size={16} />
                 </button>
               )}
 
@@ -2328,7 +2339,7 @@ export default function App() {
                 title="更新項目與使用教學"
                 aria-label="更新項目與使用教學"
               >
-                <HelpCircle size={15} />
+                <HelpCircle size={16} />
               </button>
 
               {/* Settings — hidden on mobile when search expanded */}
@@ -2336,10 +2347,10 @@ export default function App() {
                 type="button"
                 onClick={() => setIsSidebarOpen(true)}
                 className={`w-8 h-8 items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all cursor-pointer shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}
-                title="主控台"
+                title="設定"
                 data-tour="settings"
               >
-                <Settings size={15} />
+                <Settings size={16} />
               </button>
 
             </div>
@@ -2577,7 +2588,7 @@ export default function App() {
           <div
             ref={panelNewRef}
             id="panel-new-patients"
-            className={`relative flex flex-col gap-2 bg-white rounded-xl p-2.5 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex flex-col gap-2 bg-white rounded-b-xl p-2.5 border border-t-0 border-slate-150/80 shadow-xs transition-colors duration-200 ${
               mobileTab !== 'new' ? 'hidden' : 'flex'
             }`}
           >
@@ -3219,7 +3230,7 @@ export default function App() {
           <div
             ref={panelOrdersRef}
             id="panel-general-orders"
-            className={`relative flex flex-col gap-2 bg-white rounded-xl p-2.5 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex flex-col gap-2 bg-white rounded-b-xl p-2.5 border border-t-0 border-slate-150/80 shadow-xs transition-colors duration-200 ${
               mobileTab !== 'orders' ? 'hidden' : 'flex'
             }`}
           >
@@ -3641,7 +3652,7 @@ export default function App() {
           <div
             ref={panelHandoversRef}
             id="panel-handovers"
-            className={`relative flex flex-col gap-2 bg-white rounded-xl p-2.5 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex flex-col gap-2 bg-white rounded-b-xl p-2.5 border border-t-0 border-slate-150/80 shadow-xs transition-colors duration-200 ${
               mobileTab !== 'handovers' ? 'hidden' : 'flex'
             }`}
           >

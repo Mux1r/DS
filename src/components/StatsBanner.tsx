@@ -3,104 +3,53 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
 import { DutyState } from '../types';
 import { Clipboard, Users, ListTodo } from 'lucide-react';
 
+type Tab = 'new' | 'orders' | 'handovers';
+
 interface StatsBannerProps {
   state: DutyState;
-  activeTab: 'new' | 'orders' | 'handovers';
-  onTabChange: (tab: 'new' | 'orders' | 'handovers') => void;
+  activeTab: Tab;
+  onTabChange: (tab: Tab) => void;
 }
 
+/** 資料夾式分頁：目前的分頁和下方面板連成一片（與 Vitas 相同），功能顏色只用在文字和數字。 */
 export default function StatsBanner({ state, activeTab, onTabChange }: StatsBannerProps) {
-  // Calculated stats
-  const pendingWorkNew = state.newPatients.filter(p => !p.orderDone || !p.visited || !p.chartDone).length;
-  const pendingOrdersCount = state.generalOrders.filter(o => !o.isCompleted).length;
-  const pendingHandoversCount = state.handoverPatients.filter(h => !h.isHandedOver).length;
+  const tabs = [
+    { key: 'new', id: 'tab-btn-new-patients', label: '新病人', Icon: Users, text: 'text-[#60788c] dark:text-indigo-600', badge: 'bg-indigo-150 text-indigo-700',
+      count: state.newPatients.filter(p => !p.orderDone || !p.visited || !p.chartDone).length },
+    { key: 'orders', id: 'tab-btn-general-orders', label: '醫囑', Icon: ListTodo, text: 'text-[#82735f] dark:text-amber-600', badge: 'bg-amber-150 text-amber-700',
+      count: state.generalOrders.filter(o => !o.isCompleted).length },
+    { key: 'handovers', id: 'tab-btn-handovers', label: '交班', Icon: Clipboard, text: 'text-[#99696e] dark:text-rose-600', badge: 'bg-rose-150 text-rose-700',
+      count: state.handoverPatients.filter(h => !h.isHandedOver).length },
+  ] as const;
 
   return (
-    <div 
-      className="relative bg-slate-100/80 border border-slate-200/50 p-0.5 rounded-xl w-full flex flex-row gap-1 mb-2 shadow-3xs dark:bg-slate-100 dark:border-slate-300/40"
+    <div
+      className="folder-tab-tray flex gap-1 px-2.5 pt-1.5 rounded-t-xl border border-b-0 border-slate-150/80 overflow-hidden"
       id="stats-tab-banner-container"
       data-tour="tabs"
     >
-      {/* 滑動色塊：寬度＝三等分（扣掉 p-0.5 與 gap-1），位移一格＝自身寬度＋gap；顏色跟著分頁換 */}
-      <span
-        aria-hidden
-        className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-0.75rem)/3)] rounded-lg transition-[transform,background-color] duration-[260ms] ease-[cubic-bezier(0.3,0.9,0.3,1)] ${
-          activeTab === 'new' ? 'bg-[#60788c] dark:bg-[#526677]' : activeTab === 'orders' ? 'bg-[#82735f] dark:bg-[#6a5b47]' : 'bg-[#99696e] dark:bg-[#724a4c]'
-        }`}
-        style={{ transform: `translateX(calc(${['new', 'orders', 'handovers'].indexOf(activeTab)} * (100% + 0.25rem)))` }}
-      />
-      {/* Tab 1: New Patients */}
-      <button
-        type="button"
-        id="tab-btn-new-patients"
-        onClick={() => onTabChange('new')}
-        className={`relative flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 md:px-3 rounded-lg border border-transparent transition-all text-sm font-semibold cursor-pointer select-none ${
-          activeTab === 'new'
-            ? 'text-white'
-            : 'text-slate-600 hover:text-indigo-600 hover:bg-white/60 dark:hover:bg-slate-150'
-        }`}
-      >
-        <Users size={13} className="stroke-[2.5] shrink-0" />
-        <span className="hidden sm:inline">新病人</span>
-        <span className="sm:hidden">新病人</span>
-        <span className={`px-1 py-0.5 rounded-md font-semibold text-[11px] font-mono leading-none shrink-0 ${
-          activeTab === 'new'
-            ? 'bg-white/20 text-white'
-            : 'bg-indigo-150 text-indigo-700 border border-indigo-100/30 dark:bg-indigo-150 dark:text-indigo-950 dark:border-indigo-300/30'
-        }`}>
-          {pendingWorkNew}
-        </span>
-      </button>
-
-      {/* Tab 2: General Orders */}
-      <button
-        type="button"
-        id="tab-btn-general-orders"
-        onClick={() => onTabChange('orders')}
-        className={`relative flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 md:px-3 rounded-lg border border-transparent transition-all text-sm font-semibold cursor-pointer select-none ${
-          activeTab === 'orders'
-            ? 'text-white'
-            : 'text-slate-600 hover:text-amber-600 hover:bg-white/60 dark:hover:bg-slate-150'
-        }`}
-      >
-        <ListTodo size={13} className="stroke-[2.5] shrink-0" />
-        <span className="hidden sm:inline">醫囑</span>
-        <span className="sm:hidden">醫囑</span>
-        <span className={`px-1 py-0.5 rounded-md font-semibold text-[11px] font-mono leading-none shrink-0 ${
-          activeTab === 'orders'
-            ? 'bg-white/25 text-white'
-            : 'bg-amber-150 text-amber-700 border border-amber-100/30 dark:bg-amber-150 dark:text-amber-950 dark:border-amber-300/30'
-        }`}>
-          {pendingOrdersCount}
-        </span>
-      </button>
-
-      {/* Tab 3: Handover Patients */}
-      <button
-        type="button"
-        id="tab-btn-handovers"
-        onClick={() => onTabChange('handovers')}
-        className={`relative flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 md:px-3 rounded-lg border border-transparent transition-all text-sm font-semibold cursor-pointer select-none ${
-          activeTab === 'handovers'
-            ? 'text-white'
-            : 'text-slate-600 hover:text-rose-600 hover:bg-white/60 dark:hover:bg-slate-150'
-        }`}
-      >
-        <Clipboard size={13} className="stroke-[2.5] shrink-0" />
-        <span className="hidden sm:inline">交班</span>
-        <span className="sm:hidden">交班</span>
-        <span className={`px-1 py-0.5 rounded-md font-semibold text-[11px] font-mono leading-none shrink-0 ${
-          activeTab === 'handovers'
-            ? 'bg-white/20 text-white'
-            : 'bg-rose-150 text-rose-700 border border-rose-100/30 dark:bg-rose-150 dark:text-rose-950 dark:border-rose-300/30'
-        }`}>
-          {pendingHandoversCount}
-        </span>
-      </button>
+      {tabs.map(({ key, id, label, Icon, text, badge, count }) => {
+        const active = activeTab === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            id={id}
+            onClick={() => onTabChange(key)}
+            aria-pressed={active}
+            className={`flex-1 flex items-center justify-center gap-1.5 h-9 text-sm font-semibold cursor-pointer select-none transition-colors ${
+              active ? `folder-tab-active ${text}` : 'rounded-t-xl text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Icon size={14} className="shrink-0" />
+            {label}
+            <span className={`min-w-[18px] px-1 py-0.5 rounded-md text-[11px] text-center tabular-nums leading-none shrink-0 ${badge}`}>{count}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

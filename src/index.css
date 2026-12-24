@@ -367,3 +367,35 @@ body {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* 資料夾式分頁：底部左右凹圓角，和下方面板同色相連（與 Vitas 相同） */
+:root { --tab-tray: #efefeb; --surface: #ffffff; }
+.dark { --tab-tray: #1b1b18; --surface: #2c2c27; }
+@utility folder-tab-tray {
+  background-color: var(--tab-tray);
+}
+@utility folder-tab-active {
+  position: relative;
+  background-color: var(--surface);
+  border-radius: 0.75rem 0.75rem 0 0;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+  }
+
+  &::before {
+    left: -10px;
+    background: radial-gradient(circle at 0 0, transparent 10px, var(--surface) 10.5px);
+  }
+
+  &::after {
+    right: -10px;
+    background: radial-gradient(circle at 100% 0, transparent 10px, var(--surface) 10.5px);
+  }
+}
