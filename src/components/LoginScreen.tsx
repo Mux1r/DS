@@ -21,7 +21,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f1eef9] via-[#edf2f8] to-[#ecf5f0] flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-100 p-8 flex flex-col items-center gap-6">
         {/* 跟主畫面同一個 App 圖示 */}
         <img

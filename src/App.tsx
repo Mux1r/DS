@@ -1911,7 +1911,7 @@ export default function App() {
 
   if (authLoading && !PREVIEW) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="text-slate-400 text-sm">連線中...</div>
       </div>
     );

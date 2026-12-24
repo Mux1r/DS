@@ -178,7 +178,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
           role="dialog"
           aria-modal="true"
           aria-labelledby="settings-title"
-          className="fixed inset-0 z-50 flex flex-col bg-white/30 dark:bg-[#232320]/30 backdrop-blur-md pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-fade-in"
+          className="fixed inset-0 z-50 flex flex-col page-glass backdrop-blur-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-fade-in"
         >
           <div className="shrink-0 border-b border-slate-200 dark:border-white/10">
             <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
@@ -229,10 +229,10 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
 
               {/* Luna 自己的功能：值班一大塊，旁邊收藏與院內連線，交班簡報是動作所以獨立一條 */}
               <div className="grid grid-cols-2 gap-2.5">
-                <ControlTile kind="big" className="row-span-2" icon={<CalendarDays size={18} />} tone="primary" label={selectedShift ? shiftLabel(selectedShift) : '還沒有值班'} sub="值班管理" aria-haspopup="dialog" onClick={() => setIsShiftSectionOpen(true)} />
-                <ControlTile kind="pill" icon={<Star size={18} className={favorites.length ? 'fill-current' : ''} />} tone="amber" label="收藏病人" sub={`${favorites.length} 位`} aria-haspopup="dialog" onClick={() => setIsFavoritesOpen(true)} />
-                <ControlTile kind="pill" icon={<Building2 size={18} />} tone="cyan" label="院內連線" sub={HIS_ROLE_LABEL[getHisRole()] + (isBedFillOn() ? ' · 自動帶入' : '')} aria-haspopup="dialog" onClick={() => setIsHisSettingsOpen(true)} />
-                <ControlTile kind="slim" className="col-span-2" id="copy-handover-text-btn" icon={copiedHandover ? <Check size={15} /> : <ClipboardCopy size={15} />} tone="green" label={copiedHandover ? '已複製交班簡報' : '複製交班簡報'} onClick={handleCopyHandover} />
+                <ControlTile kind="big" className="row-span-2" icon={<CalendarDays size={18} />} tone="indigo" label={selectedShift ? shiftLabel(selectedShift) : '還沒有值班'} sub="值班管理" aria-haspopup="dialog" onClick={() => setIsShiftSectionOpen(true)} />
+                <ControlTile kind="pill" icon={<Star size={18} className={favorites.length ? 'fill-current' : ''} />} tone="gold" label="收藏病人" sub={`${favorites.length} 位`} aria-haspopup="dialog" onClick={() => setIsFavoritesOpen(true)} />
+                <ControlTile kind="pill" icon={<Building2 size={18} />} tone="teal" label="院內連線" sub={HIS_ROLE_LABEL[getHisRole()] + (isBedFillOn() ? ' · 自動帶入' : '')} aria-haspopup="dialog" onClick={() => setIsHisSettingsOpen(true)} />
+                <ControlTile kind="slim" className="col-span-2" id="copy-handover-text-btn" icon={copiedHandover ? <Check size={15} /> : <ClipboardCopy size={15} />} tone="lime" label={copiedHandover ? '已複製交班簡報' : '複製交班簡報'} onClick={handleCopyHandover} />
               </div>
 
               {/* 四個 app 都相同 */}

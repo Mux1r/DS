@@ -164,7 +164,7 @@ html, body {
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  background-color: #f5f5f2; /* Soft plaster gray-cream background */
+  background-color: var(--page);
   color: #33332d; /* Warm pebble near-charcoal */
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -263,7 +263,6 @@ body {
 
 /* Ensure the background flips perfectly for everything using standard bg-white */
 .dark body {
-  background-color: #232320; /* darker than cards (#2c2c27) so cards read as raised surfaces */
   color: #eaeade;
 }
 
@@ -449,16 +448,12 @@ body {
   --glass-in: rgb(34 34 27 / 0.035);
   --glass-shadow: 0 6px 20px -10px rgb(34 34 27 / 0.18);
   --scrim: rgb(28 28 24 / 0.2);
-  /* 設定頁按鈕的顏色：從這個 app 的配色取，不用外來的鮮豔色 */
   --seg-thumb: #fafaf9;
-  --tone-primary: var(--color-indigo-500);
-  --tone-blue: #5f82a6;
-  --tone-green: var(--color-emerald-500);
-  --tone-cyan: #5f8a8f;
-  --tone-amber: var(--color-amber-500);
-  --tone-violet: var(--color-violet-600);
-  --tone-rose: var(--color-rose-500);
-  --tone-gray: var(--color-slate-600);
+  --page: #f5f5f2; /* Soft plaster gray-cream background */
+  --wash-a: color-mix(in srgb, #7fa8dc 34%, transparent);
+  --wash-b: color-mix(in srgb, #a596e0 24%, transparent);
+  --wash-c: color-mix(in srgb, #7fc4b0 24%, transparent);
+  --tone-hue: 248;
 }
 .dark {
   --glass-bar: rgb(255 255 255 / 0.07);
@@ -470,8 +465,10 @@ body {
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
   --seg-thumb: #4a4a43;
-  --tone-blue: #92b4d6;
-  --tone-cyan: #8db8bc;
+  --page: #232320; /* darker than cards (#2c2c27) so cards read as raised surfaces */
+  --wash-a: color-mix(in srgb, #6d97c9 26%, transparent);
+  --wash-b: color-mix(in srgb, #8b7cc4 22%, transparent);
+  --wash-c: color-mix(in srgb, #5fa08c 18%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
   :root, .dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }

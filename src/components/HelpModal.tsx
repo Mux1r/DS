@@ -1,4 +1,4 @@
-import { ChevronRight, Sparkles, X } from 'lucide-react';
+import { ChevronRight, CircleQuestionMark, X } from 'lucide-react';
 import { CHANGELOG } from '../changelog';
 
 export default function HelpModal({ isDarkMode, onClose, onStartTour }: { isDarkMode: boolean; onClose: () => void; onStartTour?: () => void }) {
@@ -28,7 +28,7 @@ export default function HelpModal({ isDarkMode, onClose, onStartTour }: { isDark
         {onStartTour && (
           <div className="p-4 border-t border-inherit">
             <button type="button" onClick={onStartTour} className="w-full flex items-center gap-2 h-11 px-4 rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer">
-              <Sparkles size={16} className="shrink-0" />
+              <CircleQuestionMark size={16} className="shrink-0" />
               <span className="text-sm font-bold flex-1 text-left">使用教學</span>
               <ChevronRight size={16} className="shrink-0" />
             </button>
