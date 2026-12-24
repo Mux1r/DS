@@ -2168,10 +2168,8 @@ export default function App() {
                   id="quick-phone-add-trigger-desktop"
                   data-tour="phone"
                   onClick={() => { setShowQuickPhoneAdd(!showQuickPhoneAdd); clearQp(); }}
-                  className={`group relative flex items-center justify-center gap-2.5 rounded-full overflow-hidden border-2 py-1 px-5 transition-all duration-200 cursor-pointer hover:brightness-110 ${
-                showQuickPhoneAdd
-                  ? 'bg-[#99696e] border-[#7d5257] text-white'
-                  : 'bg-[#5f7f6d] border-[#4a6556] text-white'
+                  className={`group relative flex items-center justify-center gap-2.5 btn-main rounded-full py-1 px-5 cursor-pointer ${
+                showQuickPhoneAdd ? '[--main:#a5626a]' : ''
               }`}
             >
               <PhoneCall size={14} className="relative shrink-0 transition-transform duration-200 group-hover:-rotate-12" />
@@ -2271,10 +2269,8 @@ export default function App() {
               id="quick-phone-add-trigger-mobile"
               data-tour="phone"
               onClick={() => { setShowQuickPhoneAdd(!showQuickPhoneAdd); clearQp(); }}
-              className={`group relative flex items-center justify-center gap-2.5 rounded-full overflow-hidden border-2 h-9 px-4 transition-all duration-200 cursor-pointer hover:brightness-110 flex-1 min-w-0 ${
-                showQuickPhoneAdd
-                  ? 'bg-[#99696e] border-[#7d5257] text-white'
-                  : 'bg-[#5f7f6d] border-[#4a6556] text-white'
+              className={`group relative flex items-center justify-center gap-2.5 btn-main rounded-full h-9 px-4 cursor-pointer flex-1 min-w-0 ${
+                showQuickPhoneAdd ? '[--main:#a5626a]' : ''
               }`}
             >
               <PhoneCall size={14} className="relative shrink-0 transition-transform duration-200 group-hover:-rotate-12" />

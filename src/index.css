@@ -164,7 +164,6 @@ html, body {
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  background-color: var(--page);
   color: #313236;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -425,9 +424,11 @@ body {
   --scrim: rgb(28 28 24 / 0.2);
   --field: #fff;
   --page: #f9fafc;
+  --edge: #faf0ed;
+  --main: #3f8067;
   --wash-a: color-mix(in srgb, #ffae85 27%, transparent);
-  --wash-b: color-mix(in srgb, #8ea2f0 20%, transparent);
-  --wash-c: color-mix(in srgb, #f6a5b5 18%, transparent);
+  --wash-b: color-mix(in srgb, #8ea2f0 25%, transparent);
+  --wash-c: color-mix(in srgb, #7fd0b0 24%, transparent);
   --tone-hue: 248;
 }
 .dark {
@@ -441,9 +442,10 @@ body {
   --scrim: rgb(0 0 0 / 0.45);
   --field: #17191e;
   --page: #111318;
+  --edge: #181c2b;
   --wash-a: color-mix(in srgb, #f58a6a 17%, transparent);
-  --wash-b: color-mix(in srgb, #5f78e8 22%, transparent);
-  --wash-c: color-mix(in srgb, #c46a9c 13%, transparent);
+  --wash-b: color-mix(in srgb, #5f78e8 27%, transparent);
+  --wash-c: color-mix(in srgb, #4fa088 19%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
   :root, .dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }
