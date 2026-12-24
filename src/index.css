@@ -86,20 +86,20 @@
   --color-emerald-950: #141c17;
 
   /* 5. Pebbled Clay Grays & Plasters (originally Slate) */
-  --color-slate-50: #fafaf9;
-  --color-slate-100: #f3f3f0;
-  --color-slate-150: #e8e8e3;
-  --color-slate-200: #dadad4;
-  --color-slate-300: #ccccc5;
-  --color-slate-305: #bebeb3;
-  --color-slate-400: #9a9a8f;
-  --color-slate-500: #7a7a70;
-  --color-slate-600: #676760;
-  --color-slate-700: #5a5a51;
-  --color-slate-800: #41413a;
-  --color-slate-850: #33332d;
-  --color-slate-900: #22221b;
-  --color-slate-950: #161611;
+  --color-slate-50: #f8faff;
+  --color-slate-100: #f1f3f8;
+  --color-slate-150: #e6e7ec;
+  --color-slate-200: #d8d9de;
+  --color-slate-300: #cacbd0;
+  --color-slate-305: #bcbdc2;
+  --color-slate-400: #98999e;
+  --color-slate-500: #78797d;
+  --color-slate-600: #65666b;
+  --color-slate-700: #58595d;
+  --color-slate-800: #3f4044;
+  --color-slate-850: #313236;
+  --color-slate-900: #202125;
+  --color-slate-950: #151519;
 
   /* 6. Lavender Gray (originally Violet) — 會診標記專用，只定義有用到的色階 */
   --color-violet-100: #eeebf4;
@@ -165,7 +165,7 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   background-color: var(--page);
-  color: #33332d; /* Warm pebble near-charcoal */
+  color: #313236;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -237,20 +237,20 @@ body {
   --color-emerald-955: #f4fbf6;
 
   /* 5. Pebbled Clay Grays & Plasters (originally Slate) */
-  --color-slate-50: #272722;
-  --color-slate-100: #30302b;
-  --color-slate-150: #3a3a34;
-  --color-slate-200: #44443d;
-  --color-slate-300: #585850;
-  --color-slate-305: #636359;
-  --color-slate-400: #9c9c91;
-  --color-slate-500: #b0b0a5;
-  --color-slate-600: #bcbcb0;
-  --color-slate-700: #d0d0c2;
-  --color-slate-800: #dbdbcd;
-  --color-slate-850: #eaeade;
-  --color-slate-900: #f4f4e8;
-  --color-slate-950: #fafaf5;
+  --color-slate-50: #26262a;
+  --color-slate-100: #2e2f33;
+  --color-slate-150: #38393d;
+  --color-slate-200: #424347;
+  --color-slate-300: #56575b;
+  --color-slate-305: #616266;
+  --color-slate-400: #9a9ba0;
+  --color-slate-500: #aeafb4;
+  --color-slate-600: #babbc0;
+  --color-slate-700: #cdcfd4;
+  --color-slate-800: #d8dadf;
+  --color-slate-850: #e7e9ee;
+  --color-slate-900: #f1f3f8;
+  --color-slate-950: #f8f9ff;
 
   /* 6. Lavender Gray (originally Violet) */
   --color-violet-100: #37343c;
@@ -263,24 +263,24 @@ body {
 
 /* Ensure the background flips perfectly for everything using standard bg-white */
 .dark body {
-  color: #eaeade;
+  color: #e7e9ee;
 }
 
 .dark .bg-white {
-  background-color: #2c2c27 !important;
+  background-color: var(--surface) !important;
 }
 
 /* Specific text/fill protections for white labels/icons inside primary colored items */
 .dark .text-white {
-  color: #fafaf5 !important;
+  color: #f8f9ff !important;
 }
 
 .dark .stroke-white {
-  stroke: #fafaf5 !important;
+  stroke: #f8f9ff !important;
 }
 
 .dark .fill-white {
-  fill: #fafaf5 !important;
+  fill: #f8f9ff !important;
 }
 
 /* Ensure white text inside medium/high primary solid buttons becomes dark near-charcoal for crisp legibility */
@@ -378,11 +378,11 @@ body {
 
 :root {
   --surface: #ffffff;
-  --lift-shadow: rgb(34 34 27 / 0.16);
+  --lift-shadow: rgb(28 29 38 / 0.05);
 }
 .dark {
-  --surface: #2c2c27;
-  --lift-shadow: rgb(0 0 0 / 0.55);
+  --surface: #1f2126;
+  --lift-shadow: rgb(0 0 0 / 0.16);
 }
 /* 資料夾式分頁：外形由 FolderShape 畫在最底層，分頁和面板自己都不上色、不描邊。
    .folder 不可以自成圖層（isolation、z-index），不然裡面的彈窗會被 top bar 蓋住 */
@@ -418,34 +418,32 @@ body {
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.6);
   --glass-modal: rgb(255 255 255 / 0.52);
-  --glass-line: rgb(34 34 27 / 0.14);
-  --bar-btn-line: rgb(34 34 27 / 0.24);
-  --glass-in: rgb(34 34 27 / 0.035);
-  --glass-shadow: 0 6px 20px -10px rgb(34 34 27 / 0.18);
+  --glass-line: rgb(28 29 38 / 0.14);
+  --bar-btn-line: rgb(28 29 38 / 0.24);
+  --glass-in: rgb(28 29 38 / 0.035);
+  --glass-shadow: 0 6px 20px -10px rgb(28 29 38 / 0.18);
   --scrim: rgb(28 28 24 / 0.2);
-  --seg-thumb: #fafaf9;
   --field: #fff;
-  --page: #f5f5f2; /* Soft plaster gray-cream background */
-  --wash-a: color-mix(in srgb, #ecb277 27%, transparent);
-  --wash-b: color-mix(in srgb, #91a8cb 18%, transparent);
-  --wash-c: color-mix(in srgb, #e8a561 23%, transparent);
+  --page: #f9fafc;
+  --wash-a: color-mix(in srgb, #ffae85 27%, transparent);
+  --wash-b: color-mix(in srgb, #8ea2f0 20%, transparent);
+  --wash-c: color-mix(in srgb, #f6a5b5 18%, transparent);
   --tone-hue: 248;
 }
 .dark {
   --glass-bar: rgb(255 255 255 / 0.07);
-  --glass-pop: rgb(50 50 45 / 0.6);
-  --glass-modal: rgb(50 50 45 / 0.5);
+  --glass-pop: rgb(37 39 46 / 0.6);
+  --glass-modal: rgb(37 39 46 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
-  --seg-thumb: #4a4a43;
-  --field: #1f1f1c;
-  --page: #232320; /* darker than cards (#2c2c27) so cards read as raised surfaces */
-  --wash-a: color-mix(in srgb, #b9834a 21%, transparent);
-  --wash-b: color-mix(in srgb, #6c84ad 19%, transparent);
-  --wash-c: color-mix(in srgb, #a76c37 18%, transparent);
+  --field: #17191e;
+  --page: #111318;
+  --wash-a: color-mix(in srgb, #f58a6a 17%, transparent);
+  --wash-b: color-mix(in srgb, #5f78e8 22%, transparent);
+  --wash-c: color-mix(in srgb, #c46a9c 13%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
   :root, .dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }
@@ -485,7 +483,7 @@ body {
   height: 32px;
   border: 1px solid var(--bar-btn-line);
   border-radius: 999px;
-  box-shadow: 0 1px 2px rgb(34 34 27 / 0.06);
+  box-shadow: 0 1px 2px rgb(28 29 38 / 0.06);
   &:hover, &[aria-expanded="true"] { border-color: currentColor; }
   &:active { opacity: 0.6; }
 }

@@ -87,7 +87,7 @@ const idOf = (r: { mrn: string; name: string; note: string }) => {
 // class 必須寫死字面值，Tailwind 不會生成拼接出來的名稱。
 const ACCENT = {
   caselog: {
-    tab: 'bg-white text-indigo-700 shadow-xs',
+    tab: 'bg-[var(--seg-thumb)] text-indigo-700',
     chipOn: 'bg-indigo-600 text-white border-indigo-600',
     btn: 'bg-indigo-600 hover:bg-indigo-700',
     bar: 'bg-indigo-50 border-indigo-200',
@@ -100,7 +100,7 @@ const ACCENT = {
   },
   epa: {
     // 跟值班列表的醫囑同一組琥珀色（bg-amber-500 / amber-50 / amber-150）
-    tab: 'bg-white text-amber-600 shadow-xs',
+    tab: 'bg-[var(--seg-thumb)] text-amber-600',
     chipOn: 'bg-amber-500 text-white border-amber-500',
     btn: 'bg-amber-500 hover:bg-amber-600',
     bar: 'bg-amber-50 border-amber-150',
