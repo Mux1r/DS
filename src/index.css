@@ -474,6 +474,37 @@ body {
   --tone: var(--glass-modal);
   @apply glass;
 }
+/* 設定頁的控制中心按鈕（四個 app 同一套）：膠囊形，--c 是這個功能的顏色 */
+@utility tile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 6px;
+  border: 0.5px solid var(--glass-line);
+  border-radius: 999px;
+  background-color: var(--glass-modal);
+  text-align: left;
+}
+@utility tile-lg {
+  height: 50px;
+  gap: 8px;
+}
+@utility tile-ico {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  color: var(--c);
+  background-color: color-mix(in srgb, var(--c) 16%, transparent);
+}
+button.tile { cursor: pointer; }
+button.tile:hover { border-color: var(--c); }
+button.tile:active { background-color: color-mix(in srgb, var(--c) 16%, var(--glass-modal)); }
+
 /* 玻璃做在 ::before：放在本體的話，裡面的下拉選單就不會有自己的玻璃，fixed 也會跑位 */
 @utility glass-bar {
   --color-slate-50: var(--glass-in);

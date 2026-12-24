@@ -11,6 +11,7 @@ import Tour, { TourStep } from './Tour';
 import Feedback from './Feedback';
 import BrandMark from './BrandMark';
 import Segment from './Segment';
+import ControlTile from './ControlTile';
 import HomeIconGuide from './HomeIconGuide';
 import HelpModal from './HelpModal';
 import InstallPrompt, { InstallGuideModal, isAppStandalone } from './InstallPrompt';
@@ -63,12 +64,6 @@ interface HeaderProps {
   isHelpOpen: boolean;
   setIsHelpOpen: (open: boolean) => void;
 }
-
-// 設定頁照 HMSS 控制中心：框線、透明度、排版都相同。不能單寫 bg-white，深色模式會被 index.css 強制改成實色
-const GLASS = 'bg-white/60 dark:bg-white/5 border border-slate-200 dark:border-white/10';
-const GLASS_HOVER = 'hover:bg-white/80 dark:hover:bg-white/10';
-// 設定清單的一列：有沒有切換鈕，高度都一樣
-const ROW = 'w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2 text-left';
 
 // 使用教學的步驟（target 對應畫面元素的 data-tour）
 const TOUR_STEPS: TourStep[] = [
@@ -217,7 +212,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
 
           <div className="flex-1 overflow-y-auto custom-scrollbar">
             {/* 字級寫在 span 上：index.css 對 button 設了 font-size: inherit */}
-            <div className="max-w-md mx-auto px-4 py-6 space-y-5">
+            <div className="max-w-md mx-auto px-4 py-4 space-y-4 text-slate-800">
               {/* 帳號：直接一列，不包卡片 */}
               {user && (
                 <div className="flex items-center gap-3 px-1">
@@ -241,47 +236,18 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 </div>
               )}
 
-              {/* 值班管理、收藏病人：兩張並排，用日期和數字說話 */}
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsShiftSectionOpen(true)}
-                  aria-haspopup="dialog"
-                  className={`p-4 rounded-2xl text-left cursor-pointer ${GLASS} ${GLASS_HOVER}`}
-                >
-                  <CalendarDays size={16} className="text-indigo-600" />
-                  <span className="flex items-center h-6 text-sm font-bold mt-3 text-slate-800">{selectedShift ? shiftLabel(selectedShift) : '還沒有值班'}</span>
-                  <span className="block text-[11px] mt-1 text-slate-600">值班管理</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsFavoritesOpen(true)}
-                  aria-haspopup="dialog"
-                  className={`p-4 rounded-2xl text-left cursor-pointer ${GLASS} ${GLASS_HOVER}`}
-                >
-                  <Star size={16} className={`text-amber-600 ${favorites.length ? 'fill-current' : ''}`} />
-                  <span className="block text-2xl font-bold mt-3 leading-none text-slate-800">{favorites.length}</span>
-                  <span className="block text-[11px] mt-1 text-slate-600">收藏病人</span>
-                </button>
+              {/* Luna 自己的功能 */}
+              <div className="grid grid-cols-2 gap-2">
+                <ControlTile icon={<CalendarDays size={18} />} color="#3b82f6" label="值班管理" sub={selectedShift ? shiftLabel(selectedShift) : '還沒有值班'} aria-haspopup="dialog" onClick={() => setIsShiftSectionOpen(true)} />
+                <ControlTile icon={<Star size={18} className={favorites.length ? 'fill-current' : ''} />} color="#f59e0b" label="收藏病人" sub={`${favorites.length} 位`} aria-haspopup="dialog" onClick={() => setIsFavoritesOpen(true)} />
+                <ControlTile icon={<Building2 size={18} />} color="#0ea5a4" label="院內連線" sub={HIS_ROLE_LABEL[getHisRole()] + (isBedFillOn() ? ' · 自動帶入' : '')} aria-haspopup="dialog" onClick={() => setIsHisSettingsOpen(true)} />
+                <ControlTile id="copy-handover-text-btn" icon={copiedHandover ? <Check size={18} /> : <ClipboardCopy size={18} />} color="#10b981" label="交班簡報" sub={copiedHandover ? '已複製' : '點一下複製'} onClick={handleCopyHandover} />
               </div>
 
-              {/* Luna 自己的設定 */}
-              <div className={`rounded-2xl divide-y divide-slate-200 dark:divide-white/10 ${GLASS}`}>
-                <button type="button" onClick={() => setIsHisSettingsOpen(true)} aria-haspopup="dialog" className={`${ROW} cursor-pointer`}>
-                  <span className="text-sm font-bold text-slate-800">院內連線</span>
-                  <span className="ml-auto text-[11px] text-slate-600">{HIS_ROLE_LABEL[getHisRole()]}{isBedFillOn() ? ' · 自動帶入' : ''}</span>
-                  <Building2 size={16} className="text-indigo-600 shrink-0" />
-                </button>
-                <button type="button" id="copy-handover-text-btn" onClick={handleCopyHandover} className={`${ROW} cursor-pointer`}>
-                  <span className="text-sm font-bold text-slate-800" aria-live="polite">{copiedHandover ? '已複製交班簡報' : '複製交班簡報'}</span>
-                  {copiedHandover ? <Check size={16} className="text-emerald-600 stroke-[3] shrink-0" /> : <ClipboardCopy size={16} className="text-indigo-600 shrink-0" />}
-                </button>
-              </div>
-
-              {/* 以下四個 app 都相同：主題與圖示、常用動作、更新紀錄與意見回報 */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className={`p-3 rounded-2xl space-y-2.5 ${GLASS}`}>
-                  <span className="block px-1 text-sm font-bold text-slate-800">主題</span>
+              {/* 以下四個 app 都相同 */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="tile justify-between">
+                  <span className="pl-2 text-xs font-medium">主題</span>
                   <Segment
                     label="主題"
                     value={isDarkMode ? 'dark' : 'light'}
@@ -292,65 +258,44 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                     ]}
                   />
                 </div>
-                <div className={`p-3 rounded-2xl space-y-2.5 ${GLASS}`}>
-                  <span className="block px-1 text-sm font-bold text-slate-800">圖示</span>
+                <div className="tile justify-between">
+                  <span className="pl-2 text-xs font-medium">圖示</span>
                   <Segment
                     label="圖示"
                     value={iconStyle}
                     onChange={chooseIconStyle}
                     options={[
-                      { value: 'pro', label: '原始', content: <BrandMark mascot={false} className="w-5 h-5" /> },
-                      { value: 'mascot', label: '醫療姬', content: <BrandMark mascot className="w-5 h-5" /> },
+                      { value: 'pro', label: '原始', content: <BrandMark mascot={false} className="w-[18px] h-[18px]" />, activeClass: 'text-indigo-600' },
+                      { value: 'mascot', label: '醫療姬', content: <BrandMark mascot className="w-[18px] h-[18px]" />, activeClass: 'text-pink-500' },
                     ]}
                   />
                 </div>
               </div>
 
-              <div className={`grid grid-cols-2 rounded-2xl [&>*]:border-slate-200 dark:[&>*]:border-white/10 [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t [&>*:last-child:nth-child(odd)]:col-span-2 ${GLASS}`}>
-                <button type="button" onClick={shareApp} className={`${ROW} cursor-pointer`}>
-                  <span className="text-sm font-bold text-slate-800" aria-live="polite">{copiedLink ? '已複製' : '分享網址'}</span>
-                  <Share2 size={16} className="text-indigo-600 shrink-0" />
-                </button>
+              <div className="grid grid-cols-2 min-[340px]:grid-cols-3 gap-2">
+                <ControlTile icon={<Share2 size={16} />} color="#3b82f6" label={copiedLink ? '已複製' : '分享網址'} onClick={shareApp} />
                 {iconGuidePlatform ? (
-                  <button type="button" onClick={() => setIsIconGuideOpen(true)} aria-haspopup="dialog" className={`${ROW} cursor-pointer`}>
-                    <span className="text-sm font-bold text-slate-800">更換圖示</span>
-                    <Smartphone size={16} className="text-indigo-600 shrink-0" />
-                  </button>
+                  <ControlTile icon={<Smartphone size={16} />} color="#22a55b" label="更換圖示" aria-haspopup="dialog" onClick={() => setIsIconGuideOpen(true)} />
                 ) : (
-                  <button type="button" onClick={() => { setIsSidebarOpen(false); handleInstallApp(); }} className={`${ROW} cursor-pointer`}>
-                    <span className="text-sm font-bold text-slate-800">安裝 App</span>
-                    <Smartphone size={16} className="text-indigo-600 shrink-0" />
-                  </button>
+                  <ControlTile icon={<Smartphone size={16} />} color="#22a55b" label="安裝 App" onClick={() => { setIsSidebarOpen(false); handleInstallApp(); }} />
                 )}
+                <ControlTile icon={<RotateCw size={16} />} color="#06a3b7" label="重新整理" onClick={() => window.location.reload()} />
                 {appMode === 'duty' && (
-                  <button type="button" onClick={() => { setIsSidebarOpen(false); setIsTourOpen(true); }} className={`${ROW} cursor-pointer`}>
-                    <span className="text-sm font-bold text-slate-800">使用教學</span>
-                    <Sparkles size={16} className="text-indigo-600 shrink-0" />
-                  </button>
+                  <ControlTile icon={<Sparkles size={16} />} color="#f59e0b" label="使用教學" onClick={() => { setIsSidebarOpen(false); setIsTourOpen(true); }} />
                 )}
-                <button type="button" onClick={() => window.location.reload()} className={`${ROW} cursor-pointer`}>
-                  <span className="text-sm font-bold text-slate-800">重新整理</span>
-                  <RotateCw size={16} className="text-indigo-600 shrink-0" />
-                </button>
-              </div>
-
-              <div className="flex justify-center gap-2 text-slate-600">
-                <button type="button" onClick={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }} aria-haspopup="dialog" className="h-10 px-3 flex items-center gap-1.5 hover:text-indigo-600 cursor-pointer">
-                  <History size={16} />
-                  <span className="text-xs font-medium">更新紀錄</span>
-                </button>
-                <button type="button" onClick={() => setIsFeedbackOpen(true)} aria-haspopup="dialog" className="h-10 px-3 flex items-center gap-1.5 hover:text-indigo-600 cursor-pointer">
-                  <MessageSquareWarning size={16} />
-                  <span className="text-xs font-medium">意見回報</span>
-                </button>
+                <ControlTile icon={<History size={16} />} color="#8b5cf6" label="更新紀錄" aria-haspopup="dialog" onClick={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }} />
+                <ControlTile icon={<MessageSquareWarning size={16} />} color="#f43f5e" label="意見回報" aria-haspopup="dialog" onClick={() => setIsFeedbackOpen(true)} />
               </div>
 
               {/* 關於 */}
-              <div className="flex flex-col items-center">
-                <BrandMark mascot={iconStyle === 'mascot'} className="w-12 h-12 text-indigo-600" />
-                <p className="text-sm font-bold mt-2.5 text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</p>
+              <div className="pt-1 text-center text-[11px] text-slate-600">
+                <p className="flex items-center justify-center gap-1.5">
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 text-indigo-600" />
+                  <span className="text-xs font-bold text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</span>
+                  v{version}
+                </p>
+                <p className="mt-1">僅供個人值班紀錄使用</p>
               </div>
-              <p className="text-center text-[10px] text-slate-600">v{version} · 僅供個人值班紀錄使用</p>
             </div>
           </div>
         </div>
