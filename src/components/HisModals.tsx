@@ -200,7 +200,9 @@ export function HisSettingsModal({
               value={pin}
               placeholder="有開 Tailscale 可以不填"
               onChange={e => setPin(e.target.value)}
-              className={`${fieldClass} font-mono`}
+              /* 只用系統字型：Safari 以 U+F79A 畫密碼圓點，會被醫院造字字型的空白字蓋掉 */
+              style={{ fontFamily: 'system-ui, sans-serif' }}
+              className={fieldClass}
             />
             <button
               type="submit"
