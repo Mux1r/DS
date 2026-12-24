@@ -285,16 +285,6 @@ export async function resolveHisClusterNode(pin = '', exclude?: string): Promise
   return winner;
 }
 
-export function getActiveHisNodeLabel(): string {
-  if (!cachedActiveNode) return '';
-  try {
-    const h = new URL(cachedActiveNode.url).hostname;
-    return h === '127.0.0.1' ? '本機(127.0.0.1)' : h.split('.')[0];
-  } catch {
-    return cachedActiveNode.url;
-  }
-}
-
 export function loadHisConfig(): HisConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

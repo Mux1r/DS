@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { DutyState, NewPatient, GeneralOrder, HandoverPatient, SyncStatus, Shift, ChartRecord, FavoritePatient, LostShift } from './types';
-import { getInitialState, saveState, formatTime, formatBedInput, parseBed, compareBed } from './utils';
+import { formatBedInput, parseBed, compareBed } from './utils';
 import { db, auth } from './firebase';
 import { doc, collection, getDocsFromServer, setDoc, serverTimestamp, onSnapshot, runTransaction } from 'firebase/firestore';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
@@ -48,27 +48,17 @@ import {
   ListTodo,
   Clipboard,
   Search,
-  HeartPulse,
   Plus,
   X,
   Trash2,
   Check,
   Clock,
   PhoneCall,
-  Sliders,
   Settings,
-  ShieldAlert,
   AlertCircle,
-  Sparkles,
   User as UserIcon,
-  HeartCrack,
-  Activity,
   FileText,
   ChevronDown,
-  CalendarDays,
-  ChevronUp,
-  Sun,
-  Moon,
   MoreVertical,
   Pencil,
   Hash,
@@ -76,8 +66,6 @@ import {
   Eye,
   EyeOff,
   Info,
-  RefreshCw,
-  HelpCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import * as anim from './motion';
@@ -133,7 +121,6 @@ export default function App() {
   }, [iconStyle]);
 
   // Density layout switch: true for high-density one-screen overview, false for full expanded card details
-  const [isCompact, setIsCompact] = useState<boolean>(true);
 
   // System console sidebar drawer visibility state
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
@@ -319,7 +306,6 @@ export default function App() {
   }, [bedFillOn]);
 
   // Toggle for the main search & switcher dashboard panel, default collapsed!
-  const [isDashboardExpanded, setIsDashboardExpanded] = useState(false);
 
   // Expanded control row state for compact patient cards
   const [expandedControlPatientId, setExpandedControlPatientId] = useState<string | null>(null);
@@ -993,10 +979,6 @@ export default function App() {
     setNewPatients((prev) => prev.map((item) => (item.id === pId ? { ...item, ...updates } : item)));
   };
 
-  const deletePatient = (pId: string) => {
-    setNewPatients((prev) => prev.filter((item) => item.id !== pId));
-  };
-
   const addOrder = (o: GeneralOrder) => {
     setGeneralOrders((prev) => [o, ...prev]);
   };
@@ -1005,20 +987,12 @@ export default function App() {
     setGeneralOrders((prev) => prev.map((item) => (item.id === oId ? { ...item, ...updates } : item)));
   };
 
-  const deleteOrder = (oId: string) => {
-    setGeneralOrders((prev) => prev.filter((item) => item.id !== oId));
-  };
-
   const addHandover = (h: HandoverPatient) => {
     setHandoverPatients((prev) => [h, ...prev]);
   };
 
   const updateHandover = (hId: string, updates: Partial<HandoverPatient>) => {
     setHandoverPatients((prev) => prev.map((item) => (item.id === hId ? { ...item, ...updates } : item)));
-  };
-
-  const deleteHandover = (hId: string) => {
-    setHandoverPatients((prev) => prev.filter((item) => item.id !== hId));
   };
 
   const BED_PROFILES_KEY = `bed_profiles_${selectedShiftId || 'global'}`;
@@ -1314,13 +1288,6 @@ export default function App() {
   };
 
   // --- Handlers for high-level operations ---
-  const handleClear = () => {
-    setNewPatients([]);
-    setGeneralOrders([]);
-    setHandoverPatients([]);
-    // Debounced save effect will sync empty state to Firebase
-  };
-
   // --- List Mutation Handlers ---
   const handleAddPatientSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1937,7 +1904,7 @@ export default function App() {
                     aria-haspopup="menu"
                     aria-expanded={isModeMenuOpen}
                   >
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-indigo-600 max-[380px]:hidden" />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-indigo-600 max-[380px]:hidden" />
                     <span className="text-[14px] font-bold">{appMode === 'charts' ? 'Selene' : <>Phe<span className="text-indigo-600">luna</span></>}</span>
                   </button>
                   <AnimatePresence>
@@ -1969,7 +1936,7 @@ export default function App() {
                 </div>
               ) : (
                 <span className="flex items-center gap-1.5 h-9 px-1.5 text-slate-800 shrink-0">
-                  <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-indigo-600 max-[380px]:hidden" />
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-indigo-600 max-[380px]:hidden" />
                   <span className="text-[14px] font-bold">Phe<span className="text-indigo-600">luna</span></span>
                 </span>
               )}
@@ -1988,7 +1955,6 @@ export default function App() {
                 >
                   {(() => {
                     const shift = availableShifts.find(s => s.id === selectedShiftId);
-                    const today = getTodayDateString();
                     if (!shift) return <span className="text-slate-400">無值班</span>;
                     const label = shift.startDate === shift.endDate
                       ? shift.startDate.slice(5).replace('-', '/')
@@ -2070,7 +2036,7 @@ export default function App() {
                               }}
                               className="flex-1 h-full flex items-center gap-2.5 text-left cursor-pointer"
                             >
-                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-200'}`} />
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? 'bg-emerald-500' : 'bg-slate-200'}`} />
                               <span className={`text-[13px] font-semibold tabular-nums ${isSelected ? 'text-slate-900' : 'text-slate-600'}`}>{label}</span>
                               {isSelected && <Check size={14} className="ml-auto text-indigo-600 shrink-0" />}
                             </button>
@@ -2191,7 +2157,7 @@ export default function App() {
               </span>
             </button>
                 <label className="flex items-center gap-1.5 rounded-full border field px-3 py-1.5 focus-within:border-emerald-400 transition-colors">
-                  <span className="text-xs text-slate-400 shrink-0">上線</span>
+                  <span className="text-xs text-slate-500 shrink-0">上線</span>
                   <input
                     type="tel"
                     inputMode="tel"
@@ -2292,7 +2258,7 @@ export default function App() {
               </span>
             </button>
             <label className="flex items-center gap-1 shrink-0 h-9 rounded-full border field px-3 focus-within:border-emerald-400 transition-colors">
-              <span className="text-xs text-slate-400 shrink-0">上線</span>
+              <span className="text-xs text-slate-500 shrink-0">上線</span>
               <input
                 type="tel"
                 inputMode="tel"
@@ -2709,7 +2675,7 @@ export default function App() {
                         </div>
   
                         {pError && (
-                          <p className="text-xs text-rose-600 bg-rose-50 dark:bg-rose-150 px-3 py-2 rounded-lg flex items-center gap-1.5 border border-rose-100 animate-pulse">
+                          <p className="text-xs text-rose-600 bg-rose-50 dark:bg-rose-150 px-3 py-2 rounded-lg flex items-center gap-1.5 border border-rose-100">
                             <AlertCircle size={14} />
                             {pError}
                           </p>
@@ -2738,249 +2704,30 @@ export default function App() {
                   const tasksCompleted = [p.orderDone, p.visited, p.chartDone].filter(Boolean).length;
                   const allDone = tasksCompleted === 3;
 
-                  if (isCompact) {
-                    return (
-                      <div
-                        key={p.id}
-                        id={`compact-new-patient-${p.id}`}
-                        draggable={isPatientEditMode}
-                        onDragStart={isPatientEditMode ? (e) => { e.dataTransfer.effectAllowed = 'move'; setDragPatientId(p.id); } : undefined}
-                        onDragOver={isPatientEditMode ? (e) => { e.preventDefault(); setDragOverPatientId(p.id); } : undefined}
-                        onDragLeave={isPatientEditMode ? () => setDragOverPatientId(null) : undefined}
-                        onDrop={isPatientEditMode ? (e) => {
-                          e.preventDefault();
-                          if (!dragPatientId || dragPatientId === p.id) { setDragOverPatientId(null); return; }
-                          const ids = filteredNew.map(x => x.id);
-                          const from = ids.indexOf(dragPatientId);
-                          const to = ids.indexOf(p.id);
-                          if (from === -1 || to === -1) { setDragOverPatientId(null); return; }
-                          const next = [...ids];
-                          next.splice(from, 1);
-                          next.splice(to, 0, dragPatientId);
-                          setUserPatientOrder(next);
-                          setSortNewPatients('user');
-                          setDragPatientId(null);
-                          setDragOverPatientId(null);
-                        } : undefined}
-                        onClick={isPatientEditMode ? undefined : () => {
-                          editFocusFieldRef.current = null;
-                          setEditingPatientId(p.id);
-                          setPBed(p.bed);
-                          setPName(p.name || '');
-                          setPMrn(p.mrn || '');
-                          setPVs(p.vs || '');
-                          setPDiagnosis(p.diagnosis);
-                          setPProblems(p.problems || []);
-                          setPNote(p.note || '');
-                          setShowAddPatient(true);
-                        }}
-                        className={`border rounded-xl px-2.5 py-1.5 transition-colors duration-150 ${isPatientEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
-                          dragOverPatientId === p.id ? 'border-indigo-400 bg-indigo-50/50 dark:bg-indigo-50' :
-                          allDone
-                            ? 'border-slate-200 bg-slate-100 grayscale opacity-55 hover:opacity-100 hover:grayscale-0'
-                            : 'border-slate-150/80 bg-[var(--sheet)] hover:border-slate-200 hover:shadow-3xs'
-                        }`}
-                      >
-                        {/* Compact bed, name, diagnosis, triggers, and action buttons in one line */}
-                        <div className="flex items-center justify-between gap-1.5 w-full">
-                          {/* Left: Bed, name, and diagnosis — grip inside so justify-between always has 2 items */}
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                            {isPatientEditMode && (
-                              <GripVertical size={14} className="text-slate-300 shrink-0" />
-                            )}
-                            {/* Bed tag — wrapper expands hit zone to prevent accidental card-click */}
-                            <div
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                editFocusFieldRef.current = 'bed';
-                                setEditingPatientId(p.id);
-                                setPBed(p.bed);
-                                setPName(p.name || '');
-                                setPMrn(p.mrn || '');
-                                setPVs(p.vs || '');
-                                setPDiagnosis(p.diagnosis);
-                                setPProblems(p.problems || []);
-                                setPNote(p.note || '');
-                                setShowAddPatient(true);
-                              }}
-                              className="shrink-0 p-1.5 -m-1.5 cursor-pointer"
-                            >
-                              <span className="font-mono text-sm font-bold px-1.5 py-0.5 bg-indigo-150 text-indigo-700 border border-indigo-100/30 rounded-md hover:bg-indigo-100 transition-colors dark:bg-indigo-150 dark:text-indigo-950 dark:border-indigo-300/40">
-                                {renderBed(p.bed)}
-                              </span>
-                            </div>
-                            <span
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                editFocusFieldRef.current = 'diagnosis';
-                                setEditingPatientId(p.id);
-                                setPBed(p.bed);
-                                setPName(p.name || '');
-                                setPMrn(p.mrn || '');
-                                setPVs(p.vs || '');
-                                setPDiagnosis(p.diagnosis);
-                                setPProblems(p.problems || []);
-                                setPNote(p.note || '');
-                                setShowAddPatient(true);
-                              }}
-                              className="text-sm text-slate-700 truncate font-medium leading-tight hover:text-slate-900 transition-colors"
-                            >
-                              {p.diagnosis}
-                            </span>
-                            {!!p.note?.trim() && (
-                              <span
-                                title={p.note}
-                                onClick={(e) => { e.stopPropagation(); setInlineOrderText(''); setExpandedControlPatientId(expandedControlPatientId === p.id ? null : p.id); }}
-                                className="shrink-0 text-[#a9bac9] hover:text-[#7f97ab] cursor-pointer p-1 -m-1"
-                              >
-                                <FileText size={12} />
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Right: morphing dot→pill buttons */}
-                          <div data-tour="patient-dots" className="flex items-center shrink-0 ml-auto select-none min-w-[28px]">
-                            {isPatientEditMode ? (
-                              /* Edit mode: unique key prevents React from reusing circle button DOM nodes (avoids transition-all height animation jitter) */
-                              <button
-                                key="patient-edit-trash"
-                                onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.filter((pItem) => pItem.id !== p.id)); }}
-                                className="w-7 h-7 flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors shrink-0"
-                                title="刪除"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            ) : (
-                              <>
-                                {/* 醫囑: circle → pill */}
-                                <button
-                                  key="patient-dot-order"
-                                  type="button"
-                                  onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.map((item) => item.id === p.id ? { ...item, orderDone: !item.orderDone } : item)); }}
-                                  title="醫囑"
-                                  style={{ transition: 'width 300ms ease-in-out, background-color 300ms ease-in-out, border-color 300ms ease-in-out' }}
-                                  className={`relative overflow-hidden flex items-center justify-center rounded-full cursor-pointer border shrink-0 ${
-                                    expandedControlPatientId === p.id
-                                      ? p.orderDone ? 'w-[38px] h-5 border-transparent' : 'w-[38px] h-5 bg-rose-50 border-rose-200'
-                                      : 'w-5 h-5 border-transparent'
-                                  }`}
-                                >
-                                  <span className={`absolute flex items-center justify-center transition-all duration-300 ${expandedControlPatientId === p.id ? 'opacity-0 scale-50' : 'opacity-100 scale-100'}`}>
-                                    <span className={`block w-2.5 h-2.5 rounded-full ${p.orderDone ? 'bg-slate-200' : 'bg-rose-400'}`} />
-                                  </span>
-                                  <span className={`absolute text-xs font-semibold whitespace-nowrap transition-all duration-300 ${expandedControlPatientId === p.id ? 'opacity-100 scale-100' : 'opacity-0 scale-75'} ${p.orderDone ? 'text-slate-300' : 'text-rose-500'}`}>醫囑</span>
-                                </button>
-                                {/* 探視: circle → pill */}
-                                <button
-                                  key="patient-dot-visited"
-                                  type="button"
-                                  onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.map((item) => item.id === p.id ? { ...item, visited: !item.visited } : item)); }}
-                                  title="探視"
-                                  style={{ transition: 'width 300ms ease-in-out, background-color 300ms ease-in-out, border-color 300ms ease-in-out' }}
-                                  className={`relative overflow-hidden flex items-center justify-center rounded-full cursor-pointer border shrink-0 ml-1.5 ${
-                                    expandedControlPatientId === p.id
-                                      ? p.visited ? 'w-[38px] h-5 border-transparent' : 'w-[38px] h-5 bg-amber-50 border-amber-200'
-                                      : 'w-5 h-5 border-transparent'
-                                  }`}
-                                >
-                                  <span className={`absolute flex items-center justify-center transition-all duration-300 ${expandedControlPatientId === p.id ? 'opacity-0 scale-50' : 'opacity-100 scale-100'}`}>
-                                    <span className={`block w-2.5 h-2.5 rounded-full ${p.visited ? 'bg-slate-200' : 'bg-amber-400'}`} />
-                                  </span>
-                                  <span className={`absolute text-xs font-semibold whitespace-nowrap transition-all duration-300 ${expandedControlPatientId === p.id ? 'opacity-100 scale-100' : 'opacity-0 scale-75'} ${p.visited ? 'text-slate-300' : 'text-amber-500'}`}>探視</span>
-                                </button>
-                                {/* 病歷: circle → pill */}
-                                <button
-                                  key="patient-dot-chart"
-                                  type="button"
-                                  onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.map((item) => item.id === p.id ? { ...item, chartDone: !item.chartDone } : item)); }}
-                                  title="病歷"
-                                  style={{ transition: 'width 300ms ease-in-out, background-color 300ms ease-in-out, border-color 300ms ease-in-out' }}
-                                  className={`relative overflow-hidden flex items-center justify-center rounded-full cursor-pointer border shrink-0 ml-1.5 ${
-                                    expandedControlPatientId === p.id
-                                      ? p.chartDone ? 'w-[38px] h-5 border-transparent' : 'w-[38px] h-5 bg-emerald-50 border-emerald-400'
-                                      : 'w-5 h-5 border-transparent'
-                                  }`}
-                                >
-                                  <span className={`absolute flex items-center justify-center transition-all duration-300 ${expandedControlPatientId === p.id ? 'opacity-0 scale-50' : 'opacity-100 scale-100'}`}>
-                                    <span className={`block w-2.5 h-2.5 rounded-full ${p.chartDone ? 'bg-slate-200' : 'bg-emerald-400'}`} />
-                                  </span>
-                                  <span className={`absolute text-xs font-semibold whitespace-nowrap transition-all duration-300 ${expandedControlPatientId === p.id ? 'opacity-100 scale-100' : 'opacity-0 scale-75'} ${p.chartDone ? 'text-slate-300' : 'text-emerald-600'}`}>病歷</span>
-                                </button>
-                                {/* Single toggle button: extends to card's right edge, vertical hit zone via card padding */}
-                                <button
-                                  key="patient-dot-toggle"
-                                  onClick={(e) => { e.stopPropagation(); setInlineOrderText(''); setExpandedControlPatientId(expandedControlPatientId === p.id ? null : p.id); }}
-                                  className="group relative ml-0.5 -mr-2.5 pr-1 flex items-center justify-center rounded-r-xl transition-colors duration-150 shrink-0 self-stretch"
-                                  title={expandedControlPatientId === p.id ? '收起' : '展開 Toggle'}
-                                >
-                                  <span className="relative w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 group-hover:text-slate-600 group-hover:bg-slate-100 transition-colors duration-150">
-                                    <MoreVertical
-                                      size={13}
-                                      className={`absolute transition-all duration-300 ${expandedControlPatientId === p.id ? 'opacity-0 scale-50 rotate-90' : 'opacity-100 scale-100 rotate-0'}`}
-                                    />
-                                    <X
-                                      size={12}
-                                      className={`absolute transition-all duration-300 ${expandedControlPatientId === p.id ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-90'}`}
-                                    />
-                                  </span>
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                        {expandedControlPatientId === p.id && (
-                          <div onClick={e => e.stopPropagation()} className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
-                            <div className="flex flex-col gap-1">
-                              <span className="text-[11px] text-slate-400 font-medium">備註</span>
-                              <textarea
-                                value={p.note || ''}
-                                onChange={e => updatePatient(p.id, { note: e.target.value })}
-                                rows={3}
-                                placeholder="備註..."
-                                className="w-full text-xs text-slate-600 p-2 border rounded-lg resize-none focus:outline-none focus:ring-1 focus:ring-slate-300"
-                              />
-                            </div>
-                            <div className="flex flex-col gap-1">
-                              <span className="text-[11px] text-slate-400 font-medium">醫囑</span>
-                              <div className="flex flex-col gap-1">
-                                {generalOrders.filter(o => o.bed.toUpperCase() === p.bed.toUpperCase()).map(o => (
-                                  <div key={o.id} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border ${o.isCompleted ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
-                                    <button type="button" onClick={e => { e.stopPropagation(); updateOrder(o.id, { isCompleted: !o.isCompleted }); }} className={`flex items-center justify-center rounded border shrink-0 w-[14px] h-[14px] ${o.isCompleted ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}`}>
-                                      {o.isCompleted && <Check size={8} className="stroke-[3]" />}
-                                    </button>
-                                    <span className={`flex-1 leading-snug ${o.isCompleted ? 'line-through text-slate-400' : 'text-amber-900'}`}>{o.orderTask}</span>
-                                  </div>
-                                ))}
-                                <div className="flex gap-1 mt-0.5">
-                                  <input
-                                    type="text"
-                                    value={inlineOrderText}
-                                    onChange={e => setInlineOrderText(e.target.value)}
-                                    onKeyDown={e => { if (e.key === 'Enter' && inlineOrderText.trim()) { e.preventDefault(); addOrder({ id: `order-${Date.now()}`, bed: p.bed, name: '', diagnosis: p.diagnosis, orderTask: inlineOrderText.trim(), note: '', isCompleted: false, priority: 'normal', createdAt: new Date().toISOString() }); setInlineOrderText(''); }}}
-                                    placeholder="新增醫囑..."
-                                    className="flex-1 min-w-0 text-xs px-2 py-1 border rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={e => { e.stopPropagation(); if (!inlineOrderText.trim()) return; addOrder({ id: `order-${Date.now()}`, bed: p.bed, name: '', diagnosis: p.diagnosis, orderTask: inlineOrderText.trim(), note: '', isCompleted: false, priority: 'normal', createdAt: new Date().toISOString() }); setInlineOrderText(''); }}
-                                    className="flex items-center justify-center w-6 h-6 bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition-colors shrink-0"
-                                  >
-                                    <Plus size={11} className="stroke-[3]" />
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-
                   return (
                     <div
                       key={p.id}
                       id={`compact-new-patient-${p.id}`}
-                      onClick={() => {
+                      draggable={isPatientEditMode}
+                      onDragStart={isPatientEditMode ? (e) => { e.dataTransfer.effectAllowed = 'move'; setDragPatientId(p.id); } : undefined}
+                      onDragOver={isPatientEditMode ? (e) => { e.preventDefault(); setDragOverPatientId(p.id); } : undefined}
+                      onDragLeave={isPatientEditMode ? () => setDragOverPatientId(null) : undefined}
+                      onDrop={isPatientEditMode ? (e) => {
+                        e.preventDefault();
+                        if (!dragPatientId || dragPatientId === p.id) { setDragOverPatientId(null); return; }
+                        const ids = filteredNew.map(x => x.id);
+                        const from = ids.indexOf(dragPatientId);
+                        const to = ids.indexOf(p.id);
+                        if (from === -1 || to === -1) { setDragOverPatientId(null); return; }
+                        const next = [...ids];
+                        next.splice(from, 1);
+                        next.splice(to, 0, dragPatientId);
+                        setUserPatientOrder(next);
+                        setSortNewPatients('user');
+                        setDragPatientId(null);
+                        setDragOverPatientId(null);
+                      } : undefined}
+                      onClick={isPatientEditMode ? undefined : () => {
                         editFocusFieldRef.current = null;
                         setEditingPatientId(p.id);
                         setPBed(p.bed);
@@ -2992,16 +2739,22 @@ export default function App() {
                         setPNote(p.note || '');
                         setShowAddPatient(true);
                       }}
-                      className={`border rounded-xl p-3.5 flex flex-col gap-3 transition-all cursor-pointer ${
+                      className={`border rounded-xl px-2.5 py-1.5 transition-colors duration-150 ${isPatientEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        dragOverPatientId === p.id ? 'border-indigo-400 bg-indigo-50/50 dark:bg-indigo-50' :
                         allDone
                           ? 'border-slate-200 bg-slate-100 grayscale opacity-55 hover:opacity-100 hover:grayscale-0'
-                          : 'border-slate-100 bg-[var(--sheet)] hover:border-slate-200 hover:shadow-xs'
+                          : 'border-slate-150/80 bg-[var(--sheet)] hover:border-slate-200 hover:shadow-3xs'
                       }`}
                     >
-                      {/* Top Bed, Name & Delete Row */}
-                      <div className="flex items-center justify-between gap-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
+                      {/* Compact bed, name, diagnosis, triggers, and action buttons in one line */}
+                      <div className="flex items-center justify-between gap-1.5 w-full">
+                        {/* Left: Bed, name, and diagnosis — grip inside so justify-between always has 2 items */}
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          {isPatientEditMode && (
+                            <GripVertical size={14} className="text-slate-300 shrink-0" />
+                          )}
+                          {/* Bed tag — wrapper expands hit zone to prevent accidental card-click */}
+                          <div
                             onClick={(e) => {
                               e.stopPropagation();
                               editFocusFieldRef.current = 'bed';
@@ -3015,130 +2768,175 @@ export default function App() {
                               setPNote(p.note || '');
                               setShowAddPatient(true);
                             }}
-                            className="font-mono text-sm font-bold px-2 py-0.5 bg-indigo-150 text-indigo-700 border border-indigo-100/30 rounded-md hover:bg-indigo-100 transition-colors dark:bg-indigo-150 dark:text-indigo-950 dark:border-indigo-300/40"
+                            className="shrink-0 p-1.5 -m-1.5 cursor-pointer"
                           >
-                            {renderBed(p.bed)}
+                            <span className="font-mono text-sm font-bold px-1.5 py-0.5 bg-indigo-150 text-indigo-700 border border-indigo-100/30 rounded-md hover:bg-indigo-100 transition-colors dark:bg-indigo-150 dark:text-indigo-950 dark:border-indigo-300/40">
+                              {renderBed(p.bed)}
+                            </span>
+                          </div>
+                          <span
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              editFocusFieldRef.current = 'diagnosis';
+                              setEditingPatientId(p.id);
+                              setPBed(p.bed);
+                              setPName(p.name || '');
+                              setPMrn(p.mrn || '');
+                              setPVs(p.vs || '');
+                              setPDiagnosis(p.diagnosis);
+                              setPProblems(p.problems || []);
+                              setPNote(p.note || '');
+                              setShowAddPatient(true);
+                            }}
+                            className="text-sm text-slate-700 truncate font-medium leading-tight hover:text-slate-900 transition-colors"
+                          >
+                            {p.diagnosis}
                           </span>
-                        </div>
-
-                        {/* Complete Status micro dot */}
-                        <div className="flex items-center gap-1.5">
-                          {allDone && (
-                            <span className="text-[11px] text-emerald-600 bg-emerald-50 border border-emerald-100 rounded px-1 flex items-center font-bold">
-                              完
+                          {!!p.note?.trim() && (
+                            <span
+                              title={p.note}
+                              onClick={(e) => { e.stopPropagation(); setInlineOrderText(''); setExpandedControlPatientId(expandedControlPatientId === p.id ? null : p.id); }}
+                              className="shrink-0 text-[#a9bac9] hover:text-[#7f97ab] cursor-pointer p-1 -m-1"
+                            >
+                              <FileText size={12} />
                             </span>
                           )}
-                          <button
-                            id={`del-p-btn-${p.id}`}
-                            onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.filter((pItem) => pItem.id !== p.id)); }}
-                            className="text-slate-300 hover:text-rose-500 p-0.5 rounded transition-colors"
-                            title="刪除本床新病人記錄"
-                          >
-                            <Trash2 size={12} />
-                          </button>
+                        </div>
+
+                        {/* Right: morphing dot→pill buttons */}
+                        <div data-tour="patient-dots" className="flex items-center shrink-0 ml-auto select-none min-w-[28px]">
+                          {isPatientEditMode ? (
+                            /* Edit mode: unique key prevents React from reusing circle button DOM nodes (avoids transition-all height animation jitter) */
+                            <button
+                              key="patient-edit-trash"
+                              onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.filter((pItem) => pItem.id !== p.id)); }}
+                              className="w-7 h-7 flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors shrink-0"
+                              title="刪除"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          ) : (
+                            <>
+                              {/* 醫囑: circle → pill */}
+                              <button
+                                key="patient-dot-order"
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.map((item) => item.id === p.id ? { ...item, orderDone: !item.orderDone } : item)); }}
+                                title="醫囑"
+                                style={{ transition: 'width 300ms ease-in-out, background-color 300ms ease-in-out, border-color 300ms ease-in-out' }}
+                                className={`relative overflow-hidden flex items-center justify-center rounded-full cursor-pointer border shrink-0 ${
+                                  expandedControlPatientId === p.id
+                                    ? p.orderDone ? 'w-[38px] h-5 border-transparent' : 'w-[38px] h-5 bg-rose-50 border-rose-200'
+                                    : 'w-5 h-5 border-transparent'
+                                }`}
+                              >
+                                <span className={`absolute flex items-center justify-center transition-all duration-200 ${expandedControlPatientId === p.id ? 'opacity-0 scale-50' : 'opacity-100 scale-100'}`}>
+                                  <span className={`block w-2.5 h-2.5 rounded-full ${p.orderDone ? 'bg-slate-200' : 'bg-rose-400'}`} />
+                                </span>
+                                <span className={`absolute text-xs font-semibold whitespace-nowrap transition-all duration-200 ${expandedControlPatientId === p.id ? 'opacity-100 scale-100' : 'opacity-0 scale-75'} ${p.orderDone ? 'text-slate-300' : 'text-rose-500'}`}>醫囑</span>
+                              </button>
+                              {/* 探視: circle → pill */}
+                              <button
+                                key="patient-dot-visited"
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.map((item) => item.id === p.id ? { ...item, visited: !item.visited } : item)); }}
+                                title="探視"
+                                style={{ transition: 'width 300ms ease-in-out, background-color 300ms ease-in-out, border-color 300ms ease-in-out' }}
+                                className={`relative overflow-hidden flex items-center justify-center rounded-full cursor-pointer border shrink-0 ml-1.5 ${
+                                  expandedControlPatientId === p.id
+                                    ? p.visited ? 'w-[38px] h-5 border-transparent' : 'w-[38px] h-5 bg-amber-50 border-amber-200'
+                                    : 'w-5 h-5 border-transparent'
+                                }`}
+                              >
+                                <span className={`absolute flex items-center justify-center transition-all duration-200 ${expandedControlPatientId === p.id ? 'opacity-0 scale-50' : 'opacity-100 scale-100'}`}>
+                                  <span className={`block w-2.5 h-2.5 rounded-full ${p.visited ? 'bg-slate-200' : 'bg-amber-400'}`} />
+                                </span>
+                                <span className={`absolute text-xs font-semibold whitespace-nowrap transition-all duration-200 ${expandedControlPatientId === p.id ? 'opacity-100 scale-100' : 'opacity-0 scale-75'} ${p.visited ? 'text-slate-300' : 'text-amber-500'}`}>探視</span>
+                              </button>
+                              {/* 病歷: circle → pill */}
+                              <button
+                                key="patient-dot-chart"
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.map((item) => item.id === p.id ? { ...item, chartDone: !item.chartDone } : item)); }}
+                                title="病歷"
+                                style={{ transition: 'width 300ms ease-in-out, background-color 300ms ease-in-out, border-color 300ms ease-in-out' }}
+                                className={`relative overflow-hidden flex items-center justify-center rounded-full cursor-pointer border shrink-0 ml-1.5 ${
+                                  expandedControlPatientId === p.id
+                                    ? p.chartDone ? 'w-[38px] h-5 border-transparent' : 'w-[38px] h-5 bg-emerald-50 border-emerald-400'
+                                    : 'w-5 h-5 border-transparent'
+                                }`}
+                              >
+                                <span className={`absolute flex items-center justify-center transition-all duration-200 ${expandedControlPatientId === p.id ? 'opacity-0 scale-50' : 'opacity-100 scale-100'}`}>
+                                  <span className={`block w-2.5 h-2.5 rounded-full ${p.chartDone ? 'bg-slate-200' : 'bg-emerald-400'}`} />
+                                </span>
+                                <span className={`absolute text-xs font-semibold whitespace-nowrap transition-all duration-200 ${expandedControlPatientId === p.id ? 'opacity-100 scale-100' : 'opacity-0 scale-75'} ${p.chartDone ? 'text-slate-300' : 'text-emerald-600'}`}>病歷</span>
+                              </button>
+                              {/* Single toggle button: extends to card's right edge, vertical hit zone via card padding */}
+                              <button
+                                key="patient-dot-toggle"
+                                onClick={(e) => { e.stopPropagation(); setInlineOrderText(''); setExpandedControlPatientId(expandedControlPatientId === p.id ? null : p.id); }}
+                                className="group relative ml-0.5 -mr-2.5 pr-1 flex items-center justify-center rounded-r-xl transition-colors duration-150 shrink-0 self-stretch"
+                                title={expandedControlPatientId === p.id ? '收起' : '展開 Toggle'}
+                              >
+                                <span className="relative w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 group-hover:text-slate-600 group-hover:bg-slate-100 transition-colors duration-150">
+                                  <MoreVertical
+                                    size={13}
+                                    className={`absolute transition-all duration-200 ${expandedControlPatientId === p.id ? 'opacity-0 scale-50 rotate-90' : 'opacity-100 scale-100 rotate-0'}`}
+                                  />
+                                  <X
+                                    size={12}
+                                    className={`absolute transition-all duration-200 ${expandedControlPatientId === p.id ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-90'}`}
+                                  />
+                                </span>
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
-
-                      {/* Diagnostic details */}
-                      <div className="text-sm text-slate-600 pl-0.5">
-                        <p
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            editFocusFieldRef.current = 'diagnosis';
-                            setEditingPatientId(p.id);
-                            setPBed(p.bed);
-                            setPName(p.name || '');
-                            setPMrn(p.mrn || '');
-                            setPVs(p.vs || '');
-                            setPDiagnosis(p.diagnosis);
-                            setPProblems(p.problems || []);
-                            setPNote(p.note || '');
-                            setShowAddPatient(true);
-                          }}
-                          className="font-medium text-slate-800 leading-snug hover:text-slate-600 transition-colors cursor-pointer"
-                        >
-                          <span className="text-slate-400 text-xs font-medium pr-1">Dx:</span>
-                          {p.diagnosis}
-                        </p>
-                        {!!p.note?.trim() && (
-                          <p title={p.note} className="mt-1 text-xs text-[#a9bac9] flex items-center gap-1">
-                            <FileText size={11} className="shrink-0" />
-                            <span className="truncate">{p.note}</span>
-                          </p>
-                        )}
-                      </div>
-
-                      {/* The exactly 3 toggles required by checklist */}
-                      <div className="grid grid-cols-3 gap-1 pt-2 border-t border-slate-100/60 text-xs">
-                        {/* 1. 開醫囑 Done Toggle */}
-                        <button
-                          id={`p-order-tgl-${p.id}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setNewPatients((prev) =>
-                              prev.map((item) => item.id === p.id ? { ...item, orderDone: !item.orderDone } : item)
-                            );
-                          }}
-                          className={`flex items-center justify-center gap-1 py-0.5 rounded-full font-semibold cursor-pointer transition-all text-xs tracking-wider border ${
-                            p.orderDone
-                              ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                              : 'text-slate-400 hover:text-slate-600 border-transparent'
-                          }`}
-                        >
-                          <div className={`w-2.5 h-2.5 rounded-full flex items-center justify-center shrink-0 ${
-                            p.orderDone ? 'bg-emerald-600 text-white' : 'border border-slate-300'
-                          }`}>
-                            {p.orderDone && <Check size={7} className="stroke-[3]" />}
+                      {expandedControlPatientId === p.id && (
+                        <div onClick={e => e.stopPropagation()} className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+                          <div className="flex flex-col gap-1">
+                            <span className="text-[11px] text-slate-400 font-medium">備註</span>
+                            <textarea
+                              value={p.note || ''}
+                              onChange={e => updatePatient(p.id, { note: e.target.value })}
+                              rows={3}
+                              placeholder="備註..."
+                              className="w-full text-xs text-slate-600 p-2 border rounded-lg resize-none focus:outline-none focus:ring-1 focus:ring-slate-300"
+                            />
                           </div>
-                          <span>開立醫囑</span>
-                        </button>
-
-                        {/* 2. 看病人 Visited Toggle */}
-                        <button
-                          id={`p-visit-tgl-${p.id}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setNewPatients((prev) =>
-                              prev.map((item) => item.id === p.id ? { ...item, visited: !item.visited } : item)
-                            );
-                          }}
-                          className={`flex items-center justify-center gap-1 py-0.5 rounded-full font-semibold cursor-pointer transition-all text-xs tracking-wider border ${
-                            p.visited
-                              ? 'bg-amber-100 text-amber-800 border-amber-200'
-                              : 'text-slate-400 hover:text-slate-600 border-transparent'
-                          }`}
-                        >
-                          <div className={`w-2.5 h-2.5 rounded-full flex items-center justify-center shrink-0 ${
-                            p.visited ? 'bg-amber-600 text-white' : 'border border-slate-300'
-                          }`}>
-                            {p.visited && <Check size={7} className="stroke-[3]" />}
+                          <div className="flex flex-col gap-1">
+                            <span className="text-[11px] text-slate-400 font-medium">醫囑</span>
+                            <div className="flex flex-col gap-1">
+                              {generalOrders.filter(o => o.bed.toUpperCase() === p.bed.toUpperCase()).map(o => (
+                                <div key={o.id} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border ${o.isCompleted ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
+                                  <button type="button" onClick={e => { e.stopPropagation(); updateOrder(o.id, { isCompleted: !o.isCompleted }); }} className={`flex items-center justify-center rounded border shrink-0 w-[14px] h-[14px] ${o.isCompleted ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}`}>
+                                    {o.isCompleted && <Check size={8} className="stroke-[3]" />}
+                                  </button>
+                                  <span className={`flex-1 leading-snug ${o.isCompleted ? 'line-through text-slate-400' : 'text-amber-900'}`}>{o.orderTask}</span>
+                                </div>
+                              ))}
+                              <div className="flex gap-1 mt-0.5">
+                                <input
+                                  type="text"
+                                  value={inlineOrderText}
+                                  onChange={e => setInlineOrderText(e.target.value)}
+                                  onKeyDown={e => { if (e.key === 'Enter' && inlineOrderText.trim()) { e.preventDefault(); addOrder({ id: `order-${Date.now()}`, bed: p.bed, name: '', diagnosis: p.diagnosis, orderTask: inlineOrderText.trim(), note: '', isCompleted: false, priority: 'normal', createdAt: new Date().toISOString() }); setInlineOrderText(''); }}}
+                                  placeholder="新增醫囑..."
+                                  className="flex-1 min-w-0 text-xs px-2 py-1 border rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={e => { e.stopPropagation(); if (!inlineOrderText.trim()) return; addOrder({ id: `order-${Date.now()}`, bed: p.bed, name: '', diagnosis: p.diagnosis, orderTask: inlineOrderText.trim(), note: '', isCompleted: false, priority: 'normal', createdAt: new Date().toISOString() }); setInlineOrderText(''); }}
+                                  className="flex items-center justify-center w-6 h-6 bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition-colors shrink-0"
+                                >
+                                  <Plus size={11} className="stroke-[3]" />
+                                </button>
+                              </div>
+                            </div>
                           </div>
-                          <span>看病人</span>
-                        </button>
-
-                        {/* 3. 寫病歷 ChartDone Toggle */}
-                        <button
-                          id={`p-chart-tgl-${p.id}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setNewPatients((prev) =>
-                              prev.map((item) => item.id === p.id ? { ...item, chartDone: !item.chartDone } : item)
-                            );
-                          }}
-                          className={`flex items-center justify-center gap-1 py-0.5 rounded-full font-semibold cursor-pointer transition-all text-xs tracking-wider border ${
-                            p.chartDone
-                              ? 'bg-indigo-100 text-indigo-700 border-indigo-200'
-                              : 'text-slate-400 hover:text-slate-600 border-transparent'
-                          }`}
-                        >
-                          <div className={`w-2.5 h-2.5 rounded-full flex items-center justify-center shrink-0 ${
-                            p.chartDone ? 'bg-indigo-600 text-white' : 'border border-slate-300'
-                          }`}>
-                            {p.chartDone && <Check size={7} className="stroke-[3]" />}
-                          </div>
-                          <span>打完病歷</span>
-                        </button>
-                      </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -3331,7 +3129,7 @@ export default function App() {
                         {/* Priority and Nurse name fields removed by request */}
   
                         {oError && (
-                          <p className="text-xs text-rose-600 bg-rose-50 dark:bg-rose-150 px-3 py-2 rounded-lg flex items-center gap-1.5 border border-rose-100 animate-pulse">
+                          <p className="text-xs text-rose-600 bg-rose-50 dark:bg-rose-150 px-3 py-2 rounded-lg flex items-center gap-1.5 border border-rose-100">
                             <AlertCircle size={14} />
                             {oError}
                           </p>
@@ -3359,157 +3157,67 @@ export default function App() {
                 </div>
               ) : (
                 filteredOrders.map((o) => {
-                  if (isCompact) {
-                    return (
-                      <div
-                        key={o.id}
-                        id={`compact-order-card-${o.id}`}
-                        draggable={isOrderEditMode}
-                        onDragStart={isOrderEditMode ? (e) => { e.dataTransfer.effectAllowed = 'move'; setDragOrderId(o.id); } : undefined}
-                        onDragOver={isOrderEditMode ? (e) => { e.preventDefault(); setDragOverOrderId(o.id); } : undefined}
-                        onDragLeave={isOrderEditMode ? () => setDragOverOrderId(null) : undefined}
-                        onDrop={isOrderEditMode ? (e) => {
-                          e.preventDefault();
-                          if (!dragOrderId || dragOrderId === o.id) { setDragOverOrderId(null); return; }
-                          const ids = filteredOrders.map(x => x.id);
-                          const from = ids.indexOf(dragOrderId); const to = ids.indexOf(o.id);
-                          if (from === -1 || to === -1) { setDragOverOrderId(null); return; }
-                          const next = [...ids]; next.splice(from, 1); next.splice(to, 0, dragOrderId);
-                          setUserOrdersOrder(next); setSortOrders('user');
-                          setDragOrderId(null); setDragOverOrderId(null);
-                        } : undefined}
-                        onClick={isOrderEditMode ? undefined : () => {
-                          oEditFocusFieldRef.current = null;
-                          setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
-                          setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
-                          setONote(o.note || '');
-                          setOPriority(o.priority || 'normal'); setShowAddOrder(true);
-                        }}
-                        className={`border rounded-xl px-2.5 py-2 flex items-center gap-2 transition-all ${isOrderEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
-                          dragOverOrderId === o.id ? 'border-amber-400 bg-amber-50/50 dark:bg-amber-50' :
-                          o.isCompleted
-                            ? 'border-slate-100 bg-slate-100/30 dark:bg-slate-50 opacity-60'
-                            : 'border-slate-150/80 bg-[var(--sheet)] hover:border-slate-200 shadow-3xs'
-                        }`}
-                      >
-                        {/* Edit mode grip */}
-                        {isOrderEditMode && <GripVertical size={14} className="text-slate-300 shrink-0 -ml-0.5" />}
-                        {/* Interactive compact checkbox — wrapper expands hit zone to prevent accidental edit trigger */}
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="flex-shrink-0 flex items-center justify-center p-2 -m-2"
-                        >
-                          <button
-                            type="button"
-                            id={`order-checkbox-tgl-${o.id}`}
-                            onClick={() => {
-                              setGeneralOrders((prev) =>
-                                prev.map((item) => item.id === o.id ? { ...item, isCompleted: !item.isCompleted } : item)
-                              );
-                            }}
-                            className={`w-4 h-4 rounded flex items-center justify-center border cursor-pointer transition-all ${
-                              o.isCompleted
-                                ? 'bg-emerald-600 border-emerald-600 text-white shadow-3xs'
-                                : 'border-slate-305 hover:border-slate-400 bg-white shadow-3xs'
-                            }`}
-                          >
-                            {o.isCompleted && <Check size={8} className="stroke-[3]" />}
-                          </button>
-                        </div>
-
-                        {/* Content flow */}
-                        <div className="flex-grow min-w-0 flex flex-col gap-0.5">
-                          <div className="flex items-center justify-between gap-1 flex-wrap">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  oEditFocusFieldRef.current = 'bed';
-                                  setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
-                                  setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
-                                  setONote(o.note || '');
-                                  setOPriority(o.priority || 'normal'); setShowAddOrder(true);
-                                }}
-                                className="font-mono text-sm font-bold px-1.5 py-0.5 bg-amber-150 text-amber-800 border border-amber-100/30 rounded-md shrink-0 hover:bg-amber-100 transition-colors dark:bg-amber-150 dark:text-amber-950 dark:border-amber-300/40"
-                              >
-                                {renderBed(o.bed)}
-                              </span>
-                              <span
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  oEditFocusFieldRef.current = 'task';
-                                  setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
-                                  setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
-                                  setONote(o.note || '');
-                                  setOPriority(o.priority || 'normal'); setShowAddOrder(true);
-                                }}
-                                className={`text-sm font-semibold leading-relaxed truncate hover:opacity-70 transition-opacity ${
-                                  o.isCompleted ? 'text-slate-400 line-through font-normal' : 'text-amber-950 font-bold'
-                                }`}
-                              >
-                                {o.orderTask}
-                              </span>
-                            </div>
-                            {isOrderEditMode && (
-                              <button
-                                id={`del-o-btn-${o.id}`}
-                                onClick={(e) => { e.stopPropagation(); setGeneralOrders((prev) => prev.filter((item) => item.id !== o.id)); }}
-                                className="text-slate-300 hover:text-rose-500 p-0.5 rounded transition-colors shrink-0"
-                                title="刪除"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  }
-
                   return (
                     <div
                       key={o.id}
                       id={`compact-order-card-${o.id}`}
-                      onClick={() => {
+                      draggable={isOrderEditMode}
+                      onDragStart={isOrderEditMode ? (e) => { e.dataTransfer.effectAllowed = 'move'; setDragOrderId(o.id); } : undefined}
+                      onDragOver={isOrderEditMode ? (e) => { e.preventDefault(); setDragOverOrderId(o.id); } : undefined}
+                      onDragLeave={isOrderEditMode ? () => setDragOverOrderId(null) : undefined}
+                      onDrop={isOrderEditMode ? (e) => {
+                        e.preventDefault();
+                        if (!dragOrderId || dragOrderId === o.id) { setDragOverOrderId(null); return; }
+                        const ids = filteredOrders.map(x => x.id);
+                        const from = ids.indexOf(dragOrderId); const to = ids.indexOf(o.id);
+                        if (from === -1 || to === -1) { setDragOverOrderId(null); return; }
+                        const next = [...ids]; next.splice(from, 1); next.splice(to, 0, dragOrderId);
+                        setUserOrdersOrder(next); setSortOrders('user');
+                        setDragOrderId(null); setDragOverOrderId(null);
+                      } : undefined}
+                      onClick={isOrderEditMode ? undefined : () => {
                         oEditFocusFieldRef.current = null;
                         setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
                         setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
                         setONote(o.note || '');
                         setOPriority(o.priority || 'normal'); setShowAddOrder(true);
                       }}
-                      className={`border rounded-xl p-3.5 flex items-center gap-2.5 transition-all cursor-pointer ${
+                      className={`border rounded-xl px-2.5 py-2 flex items-center gap-2 transition-all ${isOrderEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        dragOverOrderId === o.id ? 'border-amber-400 bg-amber-50/50 dark:bg-amber-50' :
                         o.isCompleted
-                          ? 'border-slate-100 bg-slate-100/50 dark:bg-slate-50 opacity-60'
-                          : 'border-slate-200/80 bg-[var(--sheet)] hover:border-slate-300 shadow-xs'
+                          ? 'border-slate-100 bg-slate-100/30 dark:bg-slate-50 opacity-60'
+                          : 'border-slate-150/80 bg-[var(--sheet)] hover:border-slate-200 shadow-3xs'
                       }`}
                     >
-                      {/* Interactive complete checkmark — wrapper expands hit zone */}
+                      {/* Edit mode grip */}
+                      {isOrderEditMode && <GripVertical size={14} className="text-slate-300 shrink-0 -ml-0.5" />}
+                      {/* Interactive compact checkbox — wrapper expands hit zone to prevent accidental edit trigger */}
                       <div
                         onClick={(e) => e.stopPropagation()}
                         className="flex-shrink-0 flex items-center justify-center p-2 -m-2"
                       >
                         <button
+                          type="button"
                           id={`order-checkbox-tgl-${o.id}`}
                           onClick={() => {
                             setGeneralOrders((prev) =>
                               prev.map((item) => item.id === o.id ? { ...item, isCompleted: !item.isCompleted } : item)
                             );
                           }}
-                          className={`w-4.5 h-4.5 rounded-md flex items-center justify-center border cursor-pointer transition-all ${
+                          className={`w-4 h-4 rounded flex items-center justify-center border cursor-pointer transition-all ${
                             o.isCompleted
-                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              ? 'bg-emerald-600 border-emerald-600 text-white shadow-3xs'
                               : 'border-slate-305 hover:border-slate-400 bg-white shadow-3xs'
                           }`}
-                          title={o.isCompleted ? '重設為未開立' : '標記此醫囑開立完成'}
                         >
-                          {o.isCompleted && <Check size={11} className="stroke-[3]" />}
+                          {o.isCompleted && <Check size={8} className="stroke-[3]" />}
                         </button>
                       </div>
 
-                      {/* Info block */}
-                      <div className="flex-grow flex flex-col gap-1.5 min-w-0">
+                      {/* Content flow */}
+                      <div className="flex-grow min-w-0 flex flex-col gap-0.5">
                         <div className="flex items-center justify-between gap-1 flex-wrap">
-                          <div className="flex items-center gap-1 flex-wrap">
+                          <div className="flex items-center gap-1.5 min-w-0">
                             <span
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -3519,48 +3227,35 @@ export default function App() {
                                 setONote(o.note || '');
                                 setOPriority(o.priority || 'normal'); setShowAddOrder(true);
                               }}
-                              className="font-mono text-sm font-bold px-1.5 py-0.5 bg-amber-150 text-amber-800 border border-amber-100/30 rounded-md hover:bg-amber-100 transition-colors dark:bg-amber-150 dark:text-amber-950 dark:border-amber-300/40"
+                              className="font-mono text-sm font-bold px-1.5 py-0.5 bg-amber-150 text-amber-800 border border-amber-100/30 rounded-md shrink-0 hover:bg-amber-100 transition-colors dark:bg-amber-150 dark:text-amber-950 dark:border-amber-300/40"
                             >
                               {renderBed(o.bed)}
                             </span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 ml-auto">
-                            <span className="text-xs text-slate-400 font-mono flex items-center gap-0.5">
-                              {formatTime(o.createdAt)}
+                            <span
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                oEditFocusFieldRef.current = 'task';
+                                setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
+                                setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
+                                setONote(o.note || '');
+                                setOPriority(o.priority || 'normal'); setShowAddOrder(true);
+                              }}
+                              className={`text-sm font-semibold leading-relaxed truncate hover:opacity-70 transition-opacity ${
+                                o.isCompleted ? 'text-slate-400 line-through font-normal' : 'text-amber-950 font-bold'
+                              }`}
+                            >
+                              {o.orderTask}
                             </span>
+                          </div>
+                          {isOrderEditMode && (
                             <button
                               id={`del-o-btn-${o.id}`}
                               onClick={(e) => { e.stopPropagation(); setGeneralOrders((prev) => prev.filter((item) => item.id !== o.id)); }}
-                              className="text-slate-300 hover:text-rose-500 p-0.5 rounded transition-colors"
-                              title="刪除此醫囑"
+                              className="text-slate-300 hover:text-rose-500 p-0.5 rounded transition-colors shrink-0"
+                              title="刪除"
                             >
-                              <Trash2 size={12} />
+                              <Trash2 size={13} />
                             </button>
-                          </div>
-                        </div>
-
-                        {/* Order Text content */}
-                        <p
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            oEditFocusFieldRef.current = 'task';
-                            setEditingOrderId(o.id); setOBed(o.bed); setOName(o.name && o.name !== '不具名' ? o.name : ''); setOMrn(o.mrn || ''); setOVs(o.vs || ''); setOProblems(o.problems || []);
-                            setOTask(o.orderTask); setODiagnosis(o.diagnosis || '');
-                            setONote(o.note || '');
-                            setOPriority(o.priority || 'normal'); setShowAddOrder(true);
-                          }}
-                          className={`text-sm font-semibold leading-relaxed hover:opacity-70 transition-opacity ${
-                            o.isCompleted ? 'text-slate-400 line-through font-normal' : 'text-amber-950'
-                          }`}
-                        >
-                          {o.orderTask}
-                        </p>
-
-                        {/* Caller nurse / Remark */}
-                        <div className="text-xs text-slate-500 space-y-0.5">
-                          {(o.diagnosis && o.diagnosis !== '無') && (
-                            <p className="truncate">Dx: {o.diagnosis}</p>
                           )}
                         </div>
                       </div>
@@ -3763,7 +3458,7 @@ export default function App() {
                         </div>
   
                         {hError && (
-                          <p className="text-xs text-rose-600 bg-rose-50 dark:bg-rose-150 px-3 py-2 rounded-lg flex items-center gap-1.5 border border-rose-100 animate-pulse">
+                          <p className="text-xs text-rose-600 bg-rose-50 dark:bg-rose-150 px-3 py-2 rounded-lg flex items-center gap-1.5 border border-rose-100">
                             <AlertCircle size={14} />
                             {hError}
                           </p>
@@ -3794,270 +3489,135 @@ export default function App() {
                   const critical = h.status === 'critical';
                   const unstable = h.status === 'unstable';
 
-                  if (isCompact) {
-                    return (
-                      <div
-                        key={h.id}
-                        id={`compact-handover-card-${h.id}`}
-                        draggable={isHandoverEditMode}
-                        onDragStart={isHandoverEditMode ? (e) => { e.dataTransfer.effectAllowed = 'move'; setDragHandoverId(h.id); } : undefined}
-                        onDragOver={isHandoverEditMode ? (e) => { e.preventDefault(); setDragOverHandoverId(h.id); } : undefined}
-                        onDragLeave={isHandoverEditMode ? () => setDragOverHandoverId(null) : undefined}
-                        onDrop={isHandoverEditMode ? (e) => {
-                          e.preventDefault();
-                          if (!dragHandoverId || dragHandoverId === h.id) { setDragOverHandoverId(null); return; }
-                          const ids = filteredHandovers.map(x => x.id);
-                          const from = ids.indexOf(dragHandoverId); const to = ids.indexOf(h.id);
-                          if (from === -1 || to === -1) { setDragOverHandoverId(null); return; }
-                          const next = [...ids]; next.splice(from, 1); next.splice(to, 0, dragHandoverId);
-                          setUserHandoversOrder(next); setSortHandovers('user');
-                          setDragHandoverId(null); setDragOverHandoverId(null);
-                        } : undefined}
-                        onClick={isHandoverEditMode ? undefined : () => {
-                          hEditFocusFieldRef.current = null;
-                          setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
-                          setHDiagnosis(h.diagnosis || '');
-                          setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
-                        }}
-                        className={`border rounded-xl px-2.5 py-2 flex items-start gap-2 transition-all ${isHandoverEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
-                          dragOverHandoverId === h.id ? 'border-rose-400 bg-rose-50/50 dark:bg-rose-50' :
-                          h.isHandedOver ? 'border-slate-100 bg-slate-100/40 dark:bg-slate-50 grayscale opacity-55 hover:opacity-100 hover:grayscale-0 shadow-3xs' :
-                          h.isConsult ? 'border-violet-300 bg-violet-100/40 dark:bg-violet-100 shadow-3xs' :
-                          critical
-                            ? 'border-rose-200 bg-rose-50/25 dark:bg-rose-50 shadow-3xs'
-                            : 'border-slate-150 bg-[var(--sheet)] hover:border-slate-200 shadow-3xs'
-                        }`}
-                      >
-                        {/* Edit mode grip */}
-                        {isHandoverEditMode && <GripVertical size={14} className="text-slate-300 shrink-0 mt-0.5" />}
-                        {/* Content flow */}
-                        <div className="flex-grow min-w-0 flex flex-col gap-0.5">
-                          <div className="flex items-center justify-between gap-1 flex-wrap">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  hEditFocusFieldRef.current = 'bed';
-                                  setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
-                                  setHDiagnosis(h.diagnosis || '');
-                                  setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
-                                }}
-                                className={`font-mono text-sm font-bold px-1.5 py-0.5 rounded-md border shrink-0 hover:opacity-80 transition-opacity ${
-                                  critical ? 'bg-rose-150 text-rose-800 border-rose-200 dark:bg-rose-150 dark:text-rose-950 dark:border-rose-300/40'
-                                    : unstable ? 'bg-amber-150 text-amber-700/90 border-amber-100 dark:bg-amber-150 dark:text-amber-950 dark:border-amber-300/30'
-                                    : 'bg-emerald-150 text-emerald-700/90 border-emerald-100 dark:bg-emerald-150 dark:text-emerald-950 dark:border-emerald-300/30'
-                                }`}
-                              >
-                                {renderBed(h.bed)}
-                              </span>
-                              {h.name && h.name !== '不具名' && (
-                                <span className="font-bold text-sm text-slate-850 shrink-0">{h.name}</span>
-                              )}
-                              {h.diagnosis && h.diagnosis !== '無' && (
-                                <span
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    hEditFocusFieldRef.current = 'diagnosis';
-                                    setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
-                                    setHDiagnosis(h.diagnosis || '');
-                                    setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
-                                  }}
-                                  className="text-sm font-semibold leading-relaxed truncate text-slate-900 hover:opacity-70 transition-opacity"
-                                >
-                                  {h.diagnosis}
-                                </span>
-                              )}
-                            </div>
-
-                            {isHandoverEditMode && (
-                              <button
-                                id={`del-h-btn-${h.id}`}
-                                onClick={(e) => { e.stopPropagation(); setHandoverPatients((prev) => prev.filter((item) => item.id !== h.id)); }}
-                                className="text-slate-300 hover:text-rose-500 p-0.5 rounded transition-colors shrink-0"
-                                title="刪除"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            )}
-                          </div>
-
-                          {/* Secondary details context */}
-                          {(h.attentionPoints || h.note) && (
-                            <div className="text-xs text-slate-500 leading-normal flex items-start gap-1.5">
-                              {h.attentionPoints && (
-                                <span
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    hEditFocusFieldRef.current = 'note';
-                                    setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
-                                    setHDiagnosis(h.diagnosis || '');
-                                    setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
-                                  }}
-                                  className="truncate hover:opacity-70 transition-opacity"
-                                >
-                                  {h.attentionPoints}
-                                </span>
-                              )}
-                              {h.note && (
-                                <span className="truncate text-slate-600">{h.note}</span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        {/* Handed-over check */}
-                        {!isHandoverEditMode && (
-                          <button
-                            id={`compact-handover-done-btn-${h.id}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setHandoverPatients((prev) =>
-                                prev.map((item) => item.id === h.id ? { ...item, isHandedOver: !item.isHandedOver } : item)
-                              );
-                            }}
-                            className={`shrink-0 mt-0.5 w-[18px] h-[18px] rounded-md border flex items-center justify-center transition-all cursor-pointer ${
-                              h.isHandedOver
-                                ? 'bg-emerald-600 border-emerald-600 text-white'
-                                : 'bg-white border-slate-300 hover:border-emerald-400'
-                            }`}
-                            title={h.isHandedOver ? '取消已交班標記' : '標記已交班'}
-                          >
-                            {h.isHandedOver && <Check size={11} className="stroke-[3]" />}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  let borderStyle = 'border-slate-200/80 bg-[var(--sheet)] hover:border-slate-300 shadow-xs';
-                  if (h.isHandedOver) {
-                    borderStyle = 'border-slate-100 bg-slate-100/40 dark:bg-slate-50 opacity-60';
-                  } else if (h.isConsult) {
-                    borderStyle = 'border-violet-300 bg-violet-100/40 dark:bg-violet-100 shadow-xs';
-                  } else if (critical) {
-                    borderStyle = 'border-rose-200 bg-rose-50/5 hover:bg-rose-50/10 dark:bg-rose-50 dark:hover:bg-rose-50 shadow-rose-50/30 shadow-2xs';
-                  }
-
-
                   return (
                     <div
                       key={h.id}
                       id={`compact-handover-card-${h.id}`}
-                      onClick={() => {
+                      draggable={isHandoverEditMode}
+                      onDragStart={isHandoverEditMode ? (e) => { e.dataTransfer.effectAllowed = 'move'; setDragHandoverId(h.id); } : undefined}
+                      onDragOver={isHandoverEditMode ? (e) => { e.preventDefault(); setDragOverHandoverId(h.id); } : undefined}
+                      onDragLeave={isHandoverEditMode ? () => setDragOverHandoverId(null) : undefined}
+                      onDrop={isHandoverEditMode ? (e) => {
+                        e.preventDefault();
+                        if (!dragHandoverId || dragHandoverId === h.id) { setDragOverHandoverId(null); return; }
+                        const ids = filteredHandovers.map(x => x.id);
+                        const from = ids.indexOf(dragHandoverId); const to = ids.indexOf(h.id);
+                        if (from === -1 || to === -1) { setDragOverHandoverId(null); return; }
+                        const next = [...ids]; next.splice(from, 1); next.splice(to, 0, dragHandoverId);
+                        setUserHandoversOrder(next); setSortHandovers('user');
+                        setDragHandoverId(null); setDragOverHandoverId(null);
+                      } : undefined}
+                      onClick={isHandoverEditMode ? undefined : () => {
                         hEditFocusFieldRef.current = null;
                         setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
                         setHDiagnosis(h.diagnosis || '');
                         setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                       }}
-                      className={`border rounded-xl p-3.5 flex flex-col gap-2.5 transition-all cursor-pointer ${borderStyle}`}
+                      className={`border rounded-xl px-2.5 py-2 flex items-start gap-2 transition-all ${isHandoverEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        dragOverHandoverId === h.id ? 'border-rose-400 bg-rose-50/50 dark:bg-rose-50' :
+                        h.isHandedOver ? 'border-slate-100 bg-slate-100/40 dark:bg-slate-50 grayscale opacity-55 hover:opacity-100 hover:grayscale-0 shadow-3xs' :
+                        h.isConsult ? 'border-violet-300 bg-violet-100/40 dark:bg-violet-100 shadow-3xs' :
+                        critical
+                          ? 'border-rose-200 bg-rose-50/25 dark:bg-rose-50 shadow-3xs'
+                          : 'border-slate-150 bg-[var(--sheet)] hover:border-slate-200 shadow-3xs'
+                      }`}
                     >
-                      {/* Top Bed, Status Badge & Switch Action Row */}
-                      <div className="flex items-center justify-between gap-1 flex-wrap">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              hEditFocusFieldRef.current = 'bed';
-                              setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
-                              setHDiagnosis(h.diagnosis || '');
-                              setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
-                            }}
-                            className={`font-mono text-sm font-bold px-1.5 py-0.5 rounded-md border hover:opacity-80 transition-opacity ${
-                              critical ? 'bg-rose-150 text-rose-800 border-rose-200 dark:bg-rose-150 dark:text-rose-950 dark:border-rose-300/40'
-                                : h.status === 'unstable' ? 'bg-amber-150 text-amber-700/90 border-amber-100 dark:bg-amber-150 dark:text-amber-950 dark:border-amber-300/30'
-                                : 'bg-emerald-150 text-emerald-700/90 border-emerald-100 dark:bg-emerald-150 dark:text-emerald-950 dark:border-emerald-300/30'
-                            }`}
-                          >
-                            {renderBed(h.bed)}
-                          </span>
-                          {h.name && h.name !== '不具名' && (
-                            <span className="font-bold text-sm text-slate-850 truncate max-w-[85px]">
-                              {h.name}
+                      {/* Edit mode grip */}
+                      {isHandoverEditMode && <GripVertical size={14} className="text-slate-300 shrink-0 mt-0.5" />}
+                      {/* Content flow */}
+                      <div className="flex-grow min-w-0 flex flex-col gap-0.5">
+                        <div className="flex items-center justify-between gap-1 flex-wrap">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                hEditFocusFieldRef.current = 'bed';
+                                setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
+                                setHDiagnosis(h.diagnosis || '');
+                                setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
+                              }}
+                              className={`font-mono text-sm font-bold px-1.5 py-0.5 rounded-md border shrink-0 hover:opacity-80 transition-opacity ${
+                                critical ? 'bg-rose-150 text-rose-800 border-rose-200 dark:bg-rose-150 dark:text-rose-950 dark:border-rose-300/40'
+                                  : unstable ? 'bg-amber-150 text-amber-700/90 border-amber-100 dark:bg-amber-150 dark:text-amber-950 dark:border-amber-300/30'
+                                  : 'bg-emerald-150 text-emerald-700/90 border-emerald-100 dark:bg-emerald-150 dark:text-emerald-950 dark:border-emerald-300/30'
+                              }`}
+                            >
+                              {renderBed(h.bed)}
                             </span>
-                          )}
-                          <span className={`inline-block w-2.5 h-2.5 rounded-full shrink-0 ${
-                            critical ? 'bg-rose-500 ring-2 ring-rose-200' : unstable ? 'bg-amber-400 ring-2 ring-amber-200' : 'bg-emerald-500 ring-2 ring-emerald-200'
-                          }`} />
-                        </div>
-
-                        <div className="flex items-center gap-1 ml-auto">
-                          <span className="text-xs text-slate-400 font-mono">
-                            {formatTime(h.createdAt)}
-                          </span>
-                          <button
-                            id={`del-h-btn-${h.id}`}
-                            onClick={(e) => { e.stopPropagation(); setHandoverPatients((prev) => prev.filter((item) => item.id !== h.id)); }}
-                            className="text-slate-300 hover:text-rose-500 p-0.5 rounded transition-colors"
-                            title="刪除此交班病人"
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Main Content */}
-                      <div className="text-xs text-slate-650 space-y-1.5 leading-snug pl-0.5">
-                        {/* Direct Clinical Guide (Critical call-to-action) */}
-                        {h.attentionPoints && <div
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            hEditFocusFieldRef.current = 'note';
-                            setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
-                            setHDiagnosis(h.diagnosis || '');
-                            setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
-                          }}
-                          className={`p-2.5 rounded-lg border hover:opacity-80 transition-opacity ${
-                            critical
-                              ? 'bg-rose-100/30 border-rose-150 text-rose-950 font-medium'
-                              : 'bg-slate-50 border-slate-100 text-slate-700'
-                          }`}
-                        >
-                          <div className="flex items-center gap-1 text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">
-                            <Sliders size={11} className={critical ? 'text-rose-600' : 'text-slate-400'} />
-                            <span>觀察重點及急處置指引：</span>
+                            {h.name && h.name !== '不具名' && (
+                              <span className="font-bold text-sm text-slate-850 shrink-0">{h.name}</span>
+                            )}
+                            {h.diagnosis && h.diagnosis !== '無' && (
+                              <span
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  hEditFocusFieldRef.current = 'diagnosis';
+                                  setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
+                                  setHDiagnosis(h.diagnosis || '');
+                                  setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
+                                }}
+                                className="text-sm font-semibold leading-relaxed truncate text-slate-900 hover:opacity-70 transition-opacity"
+                              >
+                                {h.diagnosis}
+                              </span>
+                            )}
                           </div>
-                          <p className="text-sm leading-relaxed select-all font-semibold">
-                            {h.attentionPoints}
-                          </p>
-                        </div>}
 
-                        {h.diagnosis && h.diagnosis !== '無' && (
-                          <p className="truncate text-xs text-slate-500">
-                            Dx: <span className="font-medium text-slate-700 select-all">{h.diagnosis}</span>
-                          </p>
-                        )}
+                          {isHandoverEditMode && (
+                            <button
+                              id={`del-h-btn-${h.id}`}
+                              onClick={(e) => { e.stopPropagation(); setHandoverPatients((prev) => prev.filter((item) => item.id !== h.id)); }}
+                              className="text-slate-300 hover:text-rose-500 p-0.5 rounded transition-colors shrink-0"
+                              title="刪除"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
 
-                        {h.note && (
-                          <p className="text-xs text-slate-600 whitespace-pre-wrap">
-                            {h.note}
-                          </p>
+                        {/* Secondary details context */}
+                        {(h.attentionPoints || h.note) && (
+                          <div className="text-xs text-slate-500 leading-normal flex items-start gap-1.5">
+                            {h.attentionPoints && (
+                              <span
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  hEditFocusFieldRef.current = 'note';
+                                  setEditingHandoverId(h.id); setHBed(h.bed); setHName(h.name && h.name !== '不具名' ? h.name : ''); setHMrn(h.mrn || ''); setHVs(h.vs || ''); setHProblems(h.problems || []);
+                                  setHDiagnosis(h.diagnosis || '');
+                                  setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
+                                }}
+                                className="truncate hover:opacity-70 transition-opacity"
+                              >
+                                {h.attentionPoints}
+                              </span>
+                            )}
+                            {h.note && (
+                              <span className="truncate text-slate-600">{h.note}</span>
+                            )}
+                          </div>
                         )}
                       </div>
-
-                      {/* Sticky Handover done action switch */}
-                      <div className="pt-2 border-t border-slate-100/60 flex justify-end">
+                      {/* Handed-over check */}
+                      {!isHandoverEditMode && (
                         <button
-                          id={`handover-confirm-btn-${h.id}`}
+                          id={`compact-handover-done-btn-${h.id}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             setHandoverPatients((prev) =>
                               prev.map((item) => item.id === h.id ? { ...item, isHandedOver: !item.isHandedOver } : item)
                             );
                           }}
-                          className={`flex items-center gap-1.5 py-1 px-2.5 rounded-lg text-xs font-bold cursor-pointer transition-all border ${
+                          className={`shrink-0 mt-0.5 w-[18px] h-[18px] rounded-md border flex items-center justify-center transition-all cursor-pointer ${
                             h.isHandedOver
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-100 shadow-3xs'
-                              : 'bg-white hover:bg-slate-50 text-slate-500 border-slate-200'
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-white border-slate-300 hover:border-emerald-400'
                           }`}
-                          title={h.isHandedOver ? '標記設為未交接完成' : '標記與接班醫師、護理師交代交代妥當'}
+                          title={h.isHandedOver ? '取消已交班標記' : '標記已交班'}
                         >
-                          <div className={`w-3 h-3 rounded-full flex items-center justify-center ${
-                            h.isHandedOver ? 'bg-emerald-600 text-white' : 'border border-slate-350'
-                          }`}>
-                            {h.isHandedOver && <Check size={7.5} className="stroke-[3.5]" />}
-                          </div>
-                          <span>已跟接班醫師交代完成</span>
+                          {h.isHandedOver && <Check size={11} className="stroke-[3]" />}
                         </button>
-                      </div>
+                      )}
                     </div>
                   );
                 })

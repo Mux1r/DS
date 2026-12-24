@@ -26,7 +26,6 @@ import {
   Check,
   X,
   CalendarDays,
-  HelpCircle,
   Star,
   Building2,
 } from 'lucide-react';
@@ -129,13 +128,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const hisEnabled = isHisFeatureEnabled();
   const selectedShift = availableShifts.find(s => s.id === selectedShiftId);
 
-  // Live digital clock
-  const [currentTime, setCurrentTime] = useState(new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   // Esc 關掉最上層：先回報視窗，再設定頁（教學自己處理 Esc）
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -150,20 +142,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [isFeedbackOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
-
-  const formatLocalDate = (d: Date) => {
-    const options: Intl.DateTimeFormatOptions = { 
-      year: 'numeric', 
-      month: 'long', 
-      day: 'numeric', 
-      weekday: 'short' 
-    };
-    return d.toLocaleDateString('zh-TW', options);
-  };
-
-  const formatLocalTime = (d: Date) => {
-    return d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-  };
 
   const handleCopyHandover = () => {
     const text = generateHandoverText(state);
@@ -186,7 +164,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
             <div className="shrink-0 border-b border-slate-200 dark:border-white/10">
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <BrandMark mascot={iconStyle === 'mascot'} className="w-8 h-8 shrink-0 text-indigo-600" />
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-9 h-9 shrink-0 text-indigo-600" />
                   <div>
                     <h2 id="settings-title" className="text-base font-bold leading-tight text-slate-800">設定</h2>
                     <p className="text-[11px] text-slate-600">Pheluna</p>
@@ -256,7 +234,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 {/* 關於 */}
                 <div className="pt-1 text-center text-[11px] text-slate-600">
                   <p className="flex items-center justify-center gap-1.5">
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 text-indigo-600" />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 -my-0.5 text-indigo-600" />
                     <span className="text-xs font-bold text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</span>
                     v{version}
                   </p>

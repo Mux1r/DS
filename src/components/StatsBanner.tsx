@@ -42,7 +42,7 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
             aria-pressed={active}
             data-folder-tab={active || undefined}
             className={`flex-1 flex items-center justify-center gap-1.5 text-sm font-semibold cursor-pointer select-none transition-colors ${
-              active ? text : 'rounded-t-xl text-slate-500 hover:text-slate-800'
+              active ? text : 'rounded-t-xl text-slate-600 hover:text-slate-800'
             }`}
           >
             <Icon size={14} className="shrink-0 max-[350px]:hidden" />

@@ -21,9 +21,7 @@
   --font-mono: var(--font-sans);
   --font-mono--font-feature-settings: "tnum";
 
-  /* --- MORANDI PALETTE REDEFINITION --- */
-  /* Holds quiet, desaturated, grayish medical colors */
-
+  /* 莫蘭迪色票：把 Tailwind 的色階換成低飽和的灰調 */
   /* 1. Slate Blue-Gray (originally Indigo) */
   --color-indigo-50: #f2f5f8;
   --color-indigo-100: #e4eaf1;
@@ -34,7 +32,6 @@
   --color-indigo-500: #5b7993;
   --color-indigo-600: #496277;
   --color-indigo-700: #3a4e5f;
-  --color-indigo-800: #2d3c4a;
   --color-indigo-850: #232e39;
   --color-indigo-900: #1b242c;
   --color-indigo-950: #10151a;
@@ -59,7 +56,6 @@
   --color-rose-100: #f4e3e3;
   --color-rose-150: #ecd2d2;
   --color-rose-200: #e0bdbd;
-  --color-rose-250: #d6acac;
   --color-rose-300: #cc989a;
   --color-rose-400: #b07e84;
   --color-rose-500: #97656d;
@@ -67,22 +63,18 @@
   --color-rose-600: #75444b;
   --color-rose-700: #5e363c;
   --color-rose-800: #492a2e;
-  --color-rose-855: #3e2226;
-  --color-rose-900: #3a1d21;
   --color-rose-950: #261113;
 
   /* 4. Sage & Olive Green (originally Emerald) */
   --color-emerald-50: #f3f5f3;
   --color-emerald-100: #dee5df;
   --color-emerald-150: #cbd5ce;
-  --color-emerald-250: #b2c4b7;
   --color-emerald-300: #9ebbaa;
   --color-emerald-400: #88a795;
   --color-emerald-500: #6e8d7c;
   --color-emerald-600: #587363;
   --color-emerald-700: #475d4f;
   --color-emerald-850: #36483d;
-  --color-emerald-900: #222f27;
   --color-emerald-950: #141c17;
 
   /* 5. Pebbled Clay Grays & Plasters (originally Slate) */
@@ -99,18 +91,13 @@
   --color-slate-800: #3f4044;
   --color-slate-850: #313236;
   --color-slate-900: #202125;
-  --color-slate-950: #151519;
 
   /* 6. Lavender Gray (originally Violet) — 會診標記專用，只定義有用到的色階 */
   --color-violet-100: #eeebf4;
-  --color-violet-200: #dad4e7;
   --color-violet-300: #bcb5cc;
   --color-violet-500: #8d84a3;
   --color-violet-600: #756c8b;
-  --color-violet-700: #5c546f;
-}
 
-@theme {
   --animate-pulse-once: pulse-once 0.5s ease-out;
   @keyframes pulse-once { 50% { opacity: 0.45; } }
 }
@@ -154,7 +141,6 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   color: #313236;
-  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* --- DARK MODE SELECTOR OVERRIDES --- */
@@ -169,7 +155,6 @@ body {
   --color-indigo-500: #9bb9d1;
   --color-indigo-600: #96b8d2;
   --color-indigo-700: #b2d1ee;
-  --color-indigo-800: #cce3fb;
   --color-indigo-850: #e0effe;
   --color-indigo-900: #f0f7ff;
   --color-indigo-950: #fafcff;
@@ -188,14 +173,12 @@ body {
   --color-amber-850: #f7e1be;
   --color-amber-900: #fdf0d6;
   --color-amber-950: #fffaf0;
-  --color-amber-955: #fffaf0;
 
   /* 3. Terracotta & Dusty Pink (originally Rose) */
   --color-rose-50: #332a28;
   --color-rose-100: #3e302e;
   --color-rose-150: #483634;
   --color-rose-200: #563d3c;
-  --color-rose-250: #634444;
   --color-rose-300: #744e4f;
   --color-rose-400: #c48d93;
   --color-rose-500: #d3a0a6;
@@ -203,26 +186,19 @@ body {
   --color-rose-600: #dfadb2;
   --color-rose-700: #eec4c8;
   --color-rose-800: #f8d8db;
-  --color-rose-855: #fce8ea;
-  --color-rose-900: #fff2f3;
   --color-rose-950: #fffbfb;
-  --color-rose-955: #fffbfb;
 
   /* 4. Sage & Olive Green (originally Emerald) */
   --color-emerald-50: #212923;
   --color-emerald-100: #2b382e;
   --color-emerald-150: #354538;
-  --color-emerald-250: #455847;
   --color-emerald-300: #546d59;
   --color-emerald-400: #8fb59c;
   --color-emerald-500: #a2c6ae;
   --color-emerald-600: #96bea1;
   --color-emerald-700: #b0d6ba;
-  --color-emerald-800: #ccebd4;
   --color-emerald-850: #ccebd4;
-  --color-emerald-900: #e3f7e9;
   --color-emerald-950: #f4fbf6;
-  --color-emerald-955: #f4fbf6;
 
   /* 5. Pebbled Clay Grays & Plasters (originally Slate) */
   --color-slate-50: #26262a;
@@ -238,18 +214,14 @@ body {
   --color-slate-800: #d8dadf;
   --color-slate-850: #e7e9ee;
   --color-slate-900: #f1f3f8;
-  --color-slate-950: #f8f9ff;
 
   /* 6. Lavender Gray (originally Violet) */
   --color-violet-100: #37343c;
-  --color-violet-200: #494452;
   --color-violet-300: #7a728b;
   --color-violet-500: #9a91ae;
   --color-violet-600: #b4acc6;
-  --color-violet-700: #cdc6dd;
 }
 
-/* Ensure the background flips perfectly for everything using standard bg-white */
 .dark body {
   color: #e7e9ee;
 }
@@ -263,70 +235,10 @@ body {
   color: #f8f9ff !important;
 }
 
-.dark .stroke-white {
-  stroke: #f8f9ff !important;
-}
-
-.dark .fill-white {
-  fill: #f8f9ff !important;
-}
-
-/* Ensure white text inside medium/high primary solid buttons becomes dark near-charcoal for crisp legibility */
-.dark button.bg-indigo-600, .dark div.bg-indigo-600,
-.dark button.bg-indigo-500, .dark div.bg-indigo-500,
-.dark button.bg-indigo-700, .dark div.bg-indigo-700 {
-  color: #11110d !important;
-}
-.dark button.bg-indigo-600 *, .dark div.bg-indigo-600 *,
-.dark button.bg-indigo-500 *, .dark div.bg-indigo-500 *,
-.dark button.bg-indigo-700 * {
-  color: #11110d !important;
-  stroke: #11110d !important;
-}
-
-.dark button.bg-amber-500, .dark div.bg-amber-500,
-.dark button.bg-amber-600, .dark div.bg-amber-600 {
-  color: #11110d !important;
-}
-.dark button.bg-amber-500 *, .dark div.bg-amber-500 *,
-.dark button.bg-amber-600 *, .dark div.bg-amber-600 * {
-  color: #11110d !important;
-  stroke: #11110d !important;
-}
-
-.dark button.bg-rose-500, .dark div.bg-rose-500,
-.dark button.bg-rose-550, .dark div.bg-rose-550,
-.dark button.bg-rose-600, .dark div.bg-rose-600 {
-  color: #11110d !important;
-}
-.dark button.bg-rose-500 *, .dark div.bg-rose-500 *,
-.dark button.bg-rose-550 *, .dark div.bg-rose-550 *,
-.dark button.bg-rose-600 *, .dark div.bg-rose-600 * {
-  color: #11110d !important;
-  stroke: #11110d !important;
-}
-
-.dark button.bg-emerald-600, .dark div.bg-emerald-600,
-.dark button.bg-emerald-500, .dark div.bg-emerald-500 {
-  color: #11110d !important;
-}
-.dark button.bg-emerald-600 *, .dark div.bg-emerald-600 *,
-.dark button.bg-emerald-500 *, .dark div.bg-emerald-500 * {
-  color: #11110d !important;
-  stroke: #11110d !important;
-}
-
-.dark button.bg-violet-500, .dark div.bg-violet-500 {
-  color: #11110d !important;
-}
-.dark button.bg-violet-500 *, .dark div.bg-violet-500 * {
-  color: #11110d !important;
-  stroke: #11110d !important;
-}
-
-/* Seamless transitions for color-changing components */
-.dark div, .dark button, .dark select, .dark input, .dark textarea {
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.1s ease;
+/* 深色模式的實心按鈕是粉彩底，字和圖示改成近黑色才清楚 */
+.dark :is(button, div):is(.bg-indigo-500, .bg-indigo-600, .bg-amber-500, .bg-rose-500, .bg-rose-600, .bg-emerald-500, .bg-emerald-600, .bg-violet-500) {
+  &, & * { color: #11110d !important; }
+  & * { stroke: #11110d !important; }
 }
 
 /* Form element enhancements in dark mode */
@@ -346,14 +258,6 @@ body {
   scrollbar-width: none;
 }
 
-:root {
-  --surface: #ffffff;
-  --lift-shadow: rgb(28 29 38 / 0.05);
-}
-.dark {
-  --surface: #1f2126;
-  --lift-shadow: rgb(0 0 0 / 0.16);
-}
 /* 資料夾式分頁：外形由 FolderShape 畫在最底層，分頁和面板自己都不上色、不描邊。
    .folder 不可以自成圖層（isolation、z-index），不然裡面的彈窗會被 top bar 蓋住 */
 @utility folder {
@@ -385,6 +289,8 @@ body {
 
 /* 透明玻璃：功能列、下拉選單、彈窗共用（與 Rixvia、Vitas 相同） */
 :root {
+  --surface: #ffffff;
+  --lift-shadow: rgb(28 29 38 / 0.05);
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.6);
   --glass-modal: rgb(255 255 255 / 0.52);
@@ -395,14 +301,14 @@ body {
   --scrim: rgb(28 28 24 / 0.2);
   --field: #fff;
   --page: #f9fafc;
-  --edge: #eff2fb;
   --main: #3f8067;
-  --wash-a: color-mix(in srgb, #8ea2f0 24%, transparent);
-  --wash-b: color-mix(in srgb, #8ea2f0 26%, transparent);
-  --wash-c: transparent;
+  --wash-a: color-mix(in srgb, #ffb27a 34%, transparent);
+  --wash-b: color-mix(in srgb, #8ea2f0 30%, transparent);
   --tone-hue: 248;
 }
 .dark {
+  --surface: #1f2126;
+  --lift-shadow: rgb(0 0 0 / 0.16);
   --glass-bar: rgb(255 255 255 / 0.07);
   --glass-pop: rgb(37 39 46 / 0.6);
   --glass-modal: rgb(37 39 46 / 0.5);
@@ -413,10 +319,8 @@ body {
   --scrim: rgb(0 0 0 / 0.45);
   --field: #17191e;
   --page: #111318;
-  --edge: #161a2a;
-  --wash-a: color-mix(in srgb, #5f78e8 20%, transparent);
-  --wash-b: color-mix(in srgb, #5f78e8 27%, transparent);
-  --wash-c: transparent;
+  --wash-a: color-mix(in srgb, #f0a070 20%, transparent);
+  --wash-b: color-mix(in srgb, #5f78e8 28%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
   :root, .dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }
@@ -450,7 +354,6 @@ body {
   }
 }
 @utility scrim { background-color: var(--scrim); }
-/* 名稱和右邊功能之間的細線，兩端淡出 */
 /* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
 @utility bar-btn {
   height: 32px;
@@ -465,6 +368,9 @@ body {
 }
 .dark option { background-color: var(--surface); }
 .dark input { color-scheme: dark; }
+
+.brand-mark { background-image: url("/brand-mark-light.svg"); }
+.dark .brand-mark { background-image: url("/brand-mark-dark.svg"); }
 
 /* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
 html { overscroll-behavior: none; touch-action: pan-x pan-y; }
