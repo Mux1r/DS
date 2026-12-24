@@ -10,6 +10,7 @@ import { generateHandoverText } from '../utils';
 import Tour, { TourStep } from './Tour';
 import Feedback from './Feedback';
 import BrandMark from './BrandMark';
+import Segment from './Segment';
 import HomeIconGuide from './HomeIconGuide';
 import HelpModal from './HelpModal';
 import InstallPrompt, { InstallGuideModal, isAppStandalone } from './InstallPrompt';
@@ -34,6 +35,7 @@ import {
   Star,
   Building2,
   Smartphone,
+  Share2,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -75,7 +77,7 @@ const TOUR_STEPS: TourStep[] = [
   { target: 'tabs', title: '三個功能', body: '數字是還沒完成的項目數。' },
   { target: 'patient-dots', click: '#tab-btn-new-patients', title: '新病人的三個點', body: '紅＝醫囑、黃＝探視、綠＝病歷，做完點一下變灰。按旁邊的 ⋮ 可以直接寫備註。' },
   { target: 'add', title: '新增', body: '在目前的分頁新增一筆。點卡片可以編輯。' },
-  { target: 'settings', title: '設定', body: '值班管理、收藏病人、院內連線、安裝 App、使用教學與更新紀錄都在這裡。' },
+  { target: 'settings', title: '設定', body: '值班管理、收藏病人、院內連線、主題、圖示和更新紀錄都在這裡。' },
 ];
 
 export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onToggleDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, isHelpOpen, setIsHelpOpen }: HeaderProps) {
@@ -104,6 +106,22 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === 'accepted') setDeferredPrompt(null);
+  };
+  // 手機開系統分享選單，電腦直接複製；只給首頁網址，不帶參數
+  const [copiedLink, setCopiedLink] = useState(false);
+  const shareApp = async () => {
+    const url = new URL('./', window.location.href).href;
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: 'Pheluna 值班', url }).catch(() => {}); // 使用者自己取消
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      window.prompt('請手動複製網址', url);
+    }
   };
   // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新安裝
   const [isIconGuideOpen, setIsIconGuideOpen] = useState(false);
@@ -247,65 +265,8 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 </button>
               </div>
 
-              {/* 其餘設定：一組分隔列表 */}
+              {/* Luna 自己的設定 */}
               <div className={`rounded-2xl divide-y divide-slate-200 dark:divide-white/10 ${GLASS}`}>
-                <div className={ROW}>
-                  <span className="text-sm font-bold text-slate-800">外觀</span>
-                  {/* 滑動式主題切換（同 HMSS） */}
-                  <div className="relative w-32 h-10 p-1 rounded-xl flex items-center gap-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                    <span
-                      aria-hidden
-                      className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg bg-[#fafaf9] dark:bg-[#3a3a34] border border-slate-200 dark:border-white/10 shadow-md transition-transform duration-[260ms] ease-[cubic-bezier(0.3,0.9,0.3,1)]"
-                      style={{ transform: isDarkMode ? 'translateX(calc(100% + 4px))' : 'none' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => isDarkMode && onToggleDarkMode()}
-                      aria-label="淺色"
-                      aria-pressed={!isDarkMode}
-                      className={`relative flex-1 h-full flex items-center justify-center cursor-pointer ${!isDarkMode ? 'text-amber-500' : 'text-slate-600'}`}
-                    >
-                      <Sun size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => !isDarkMode && onToggleDarkMode()}
-                      aria-label="深色"
-                      aria-pressed={isDarkMode}
-                      className={`relative flex-1 h-full flex items-center justify-center cursor-pointer ${isDarkMode ? 'text-indigo-500' : 'text-slate-600'}`}
-                    >
-                      <Moon size={16} />
-                    </button>
-                  </div>
-                </div>
-                <div className={ROW}>
-                  <span className="text-sm font-bold text-slate-800">圖示風格</span>
-                  <div className="relative w-44 h-10 p-1 rounded-xl flex items-center gap-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                    <span
-                      aria-hidden
-                      className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg bg-[#fafaf9] dark:bg-[#3a3a34] border border-slate-200 dark:border-white/10 shadow-md transition-transform duration-[260ms] ease-[cubic-bezier(0.3,0.9,0.3,1)]"
-                      style={{ transform: iconStyle === 'mascot' ? 'translateX(calc(100% + 4px))' : 'none' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => chooseIconStyle('pro')}
-                      aria-pressed={iconStyle === 'pro'}
-                      className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'pro' ? 'text-slate-800' : 'text-slate-600'}`}
-                    >
-                      <BrandMark mascot={false} className="w-[18px] h-[18px] shrink-0" />
-                      <span className="text-xs font-bold">原始</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => chooseIconStyle('mascot')}
-                      aria-pressed={iconStyle === 'mascot'}
-                      className={`relative flex-1 h-full flex items-center justify-center gap-1.5 cursor-pointer ${iconStyle === 'mascot' ? 'text-slate-800' : 'text-slate-600'}`}
-                    >
-                      <BrandMark mascot className="w-[18px] h-[18px] shrink-0" />
-                      <span className="text-xs font-bold">醫療姬</span>
-                    </button>
-                  </div>
-                </div>
                 <button type="button" onClick={() => setIsHisSettingsOpen(true)} aria-haspopup="dialog" className={`${ROW} cursor-pointer`}>
                   <span className="text-sm font-bold text-slate-800">院內連線</span>
                   <span className="ml-auto text-[11px] text-slate-600">{HIS_ROLE_LABEL[getHisRole()]}{isBedFillOn() ? ' · 自動帶入' : ''}</span>
@@ -315,13 +276,47 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   <span className="text-sm font-bold text-slate-800" aria-live="polite">{copiedHandover ? '已複製交班簡報' : '複製交班簡報'}</span>
                   {copiedHandover ? <Check size={16} className="text-emerald-600 stroke-[3] shrink-0" /> : <ClipboardCopy size={16} className="text-indigo-600 shrink-0" />}
                 </button>
-                {iconGuidePlatform && (
+              </div>
+
+              {/* 以下四個 app 都相同：主題與圖示、常用動作、更新紀錄與意見回報 */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className={`p-3 rounded-2xl space-y-2.5 ${GLASS}`}>
+                  <span className="block px-1 text-sm font-bold text-slate-800">主題</span>
+                  <Segment
+                    label="主題"
+                    value={isDarkMode ? 'dark' : 'light'}
+                    onChange={mode => (mode === 'dark') !== isDarkMode && onToggleDarkMode()}
+                    options={[
+                      { value: 'light', label: '淺色', content: <Sun size={16} />, activeClass: 'text-amber-500' },
+                      { value: 'dark', label: '深色', content: <Moon size={16} />, activeClass: 'text-indigo-500' },
+                    ]}
+                  />
+                </div>
+                <div className={`p-3 rounded-2xl space-y-2.5 ${GLASS}`}>
+                  <span className="block px-1 text-sm font-bold text-slate-800">圖示</span>
+                  <Segment
+                    label="圖示"
+                    value={iconStyle}
+                    onChange={chooseIconStyle}
+                    options={[
+                      { value: 'pro', label: '原始', content: <BrandMark mascot={false} className="w-5 h-5" /> },
+                      { value: 'mascot', label: '醫療姬', content: <BrandMark mascot className="w-5 h-5" /> },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className={`grid grid-cols-2 rounded-2xl [&>*]:border-slate-200 dark:[&>*]:border-white/10 [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t [&>*:last-child:nth-child(odd)]:col-span-2 ${GLASS}`}>
+                <button type="button" onClick={shareApp} className={`${ROW} cursor-pointer`}>
+                  <span className="text-sm font-bold text-slate-800" aria-live="polite">{copiedLink ? '已複製' : '分享網址'}</span>
+                  <Share2 size={16} className="text-indigo-600 shrink-0" />
+                </button>
+                {iconGuidePlatform ? (
                   <button type="button" onClick={() => setIsIconGuideOpen(true)} aria-haspopup="dialog" className={`${ROW} cursor-pointer`}>
-                    <span className="text-sm font-bold text-slate-800">{iconGuidePlatform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</span>
+                    <span className="text-sm font-bold text-slate-800">更換圖示</span>
                     <Smartphone size={16} className="text-indigo-600 shrink-0" />
                   </button>
-                )}
-                {!isStandalone && (
+                ) : (
                   <button type="button" onClick={() => { setIsSidebarOpen(false); handleInstallApp(); }} className={`${ROW} cursor-pointer`}>
                     <span className="text-sm font-bold text-slate-800">安裝 App</span>
                     <Smartphone size={16} className="text-indigo-600 shrink-0" />
@@ -333,30 +328,25 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                     <Sparkles size={16} className="text-indigo-600 shrink-0" />
                   </button>
                 )}
-                <button type="button" onClick={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }} aria-haspopup="dialog" className={`${ROW} cursor-pointer`}>
-                  <span className="text-sm font-bold text-slate-800">更新紀錄</span>
-                  <History size={16} className="text-indigo-600 shrink-0" />
-                </button>
                 <button type="button" onClick={() => window.location.reload()} className={`${ROW} cursor-pointer`}>
                   <span className="text-sm font-bold text-slate-800">重新整理</span>
                   <RotateCw size={16} className="text-indigo-600 shrink-0" />
                 </button>
               </div>
 
-              {/* 意見回報 */}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsFeedbackOpen(true)}
-                  className={`flex-1 flex items-center justify-center gap-1.5 h-10 rounded-full cursor-pointer ${GLASS} ${GLASS_HOVER}`}
-                >
-                  <MessageSquareWarning size={16} className="text-rose-600" />
-                  <span className="text-xs font-bold text-slate-700">意見回報</span>
+              <div className="flex justify-center gap-2 text-slate-600">
+                <button type="button" onClick={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }} aria-haspopup="dialog" className="h-10 px-3 flex items-center gap-1.5 hover:text-indigo-600 cursor-pointer">
+                  <History size={16} />
+                  <span className="text-xs font-medium">更新紀錄</span>
+                </button>
+                <button type="button" onClick={() => setIsFeedbackOpen(true)} aria-haspopup="dialog" className="h-10 px-3 flex items-center gap-1.5 hover:text-indigo-600 cursor-pointer">
+                  <MessageSquareWarning size={16} />
+                  <span className="text-xs font-medium">意見回報</span>
                 </button>
               </div>
 
               {/* 關於 */}
-              <div className="flex flex-col items-center pt-4">
+              <div className="flex flex-col items-center">
                 <BrandMark mascot={iconStyle === 'mascot'} className="w-12 h-12 text-indigo-600" />
                 <p className="text-sm font-bold mt-2.5 text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</p>
               </div>

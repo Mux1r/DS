@@ -2,6 +2,11 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: '3.26.0',
+    date: '2026-12-24',
+    items: ['設定重新排版：重要的放大並排，常用的放中間。', '設定裡新增「分享網址」。'],
+  },
+  {
     version: '3.25.12',
     date: '2026-12-24',
     items: [
