@@ -1605,7 +1605,7 @@ export default function App() {
                     msg: formatHisSummary(pt),
                   });
                 }}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[0.715rem] bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer max-w-full"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer max-w-full"
               >
                 <span className="font-mono font-bold shrink-0">{pt.bedNumber}</span>
                 <span className="font-semibold shrink-0">{pt.name}</span>
@@ -1617,7 +1617,7 @@ export default function App() {
           </div>
         )}
         {hisBedHint && (
-          <p className={`text-[0.715rem] font-medium ${hisBedHint.ok ? 'text-indigo-600' : 'text-rose-600'}`}>
+          <p className={`text-[11px] font-medium ${hisBedHint.ok ? 'text-indigo-600' : 'text-rose-600'}`}>
             {hisBedHint.msg}
           </p>
         )}
@@ -1976,9 +1976,9 @@ export default function App() {
       {/* Main Container */}
       <main className="flex-grow max-w-7xl w-full mx-auto p-2 md:p-3" id="dashboard-content-main">
         {/* Compact, tightly-spaced control ribbon replacing bulky header */}
-        <div className="flex flex-col gap-1.5 mb-1.5 text-xs" id="inline-sys-controls">
+        <div className="flex flex-col gap-2 mb-2 text-xs" id="inline-sys-controls">
           {/* Row 1: single top bar (mobile + desktop) */}
-          <div className="flex flex-row items-center gap-1 bg-white border border-slate-200/50 py-1 pl-3 pr-1 md:pl-4 md:pr-2 rounded-xl shadow-sm w-full select-none">
+          <div className="flex flex-row items-center gap-1 bg-white border border-slate-200/50 py-1.5 pl-3 pr-1 md:pl-4 md:pr-2 rounded-xl shadow-sm w-full select-none">
 
             {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
             <div className={`items-center gap-1.5 md:gap-3 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
@@ -2082,7 +2082,7 @@ export default function App() {
                       if (isEditingThis) {
                         return (
                           <div key={s.id} className="px-2.5 py-2 space-y-1.5 border-b border-slate-100 last:border-0">
-                            <p className="text-[0.715rem] text-slate-400 font-semibold">{s.startDate.slice(5).replace('-','/')} 開始 → 結束日</p>
+                            <p className="text-[11px] text-slate-400 font-semibold">{s.startDate.slice(5).replace('-','/')} 開始 → 結束日</p>
                             <input
                               type="date"
                               value={dropdownEditEnd}
@@ -2095,7 +2095,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => setEditingDropdownShiftId(null)}
-                                className="flex-1 py-1 text-[0.715rem] text-slate-400 hover:bg-slate-100 rounded-lg cursor-pointer"
+                                className="flex-1 py-1 text-[11px] text-slate-400 hover:bg-slate-100 rounded-lg cursor-pointer"
                               >取消</button>
                               <button
                                 type="button"
@@ -2105,7 +2105,7 @@ export default function App() {
                                     setEditingDropdownShiftId(null);
                                   }
                                 }}
-                                className="flex-1 py-1 text-[0.715rem] bg-indigo-600 text-white font-bold rounded-lg cursor-pointer hover:bg-indigo-700"
+                                className="flex-1 py-1 text-[11px] bg-indigo-600 text-white font-bold rounded-lg cursor-pointer hover:bg-indigo-700"
                               >儲存</button>
                             </div>
                           </div>
@@ -2152,7 +2152,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setShowAllShifts(o => !o)}
-                        className="w-full px-3 py-1.5 mt-0.5 border-t border-slate-100 text-[0.786rem] text-slate-400 hover:text-indigo-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                        className="w-full px-3 py-1.5 mt-0.5 border-t border-slate-100 text-xs text-slate-400 hover:text-indigo-600 hover:bg-slate-50 transition-colors cursor-pointer"
                       >
                         {showAllShifts ? '收合' : `顯示更多（${hiddenCount}）`}
                       </button>
@@ -2190,10 +2190,10 @@ export default function App() {
                 {/* Add shift popover form */}
                 {showAddShiftForm && (
                   <div className="absolute left-0 top-full mt-1.5 bg-white border border-slate-200/80 rounded-xl z-50 p-3 shadow-lg min-w-[200px]">
-                    <p className="text-[0.786rem] font-semibold text-slate-500 mb-2">新增值班區間</p>
+                    <p className="text-xs font-semibold text-slate-500 mb-2">新增值班區間</p>
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[0.786rem] text-slate-400 w-8 shrink-0">開始</span>
+                        <span className="text-xs text-slate-400 w-8 shrink-0">開始</span>
                         <input
                           type="date"
                           value={addShiftStart}
@@ -2202,7 +2202,7 @@ export default function App() {
                         />
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[0.786rem] text-slate-400 w-8 shrink-0">結束</span>
+                        <span className="text-xs text-slate-400 w-8 shrink-0">結束</span>
                         <input
                           type="date"
                           value={addShiftEnd}
@@ -2212,7 +2212,7 @@ export default function App() {
                         />
                       </div>
                       {availableShifts.find(s => s.id === addShiftStart) && (
-                        <p className="text-[0.715rem] text-amber-600">此開始日期已存在</p>
+                        <p className="text-[11px] text-amber-600">此開始日期已存在</p>
                       )}
                       <button
                         type="button"
@@ -2296,7 +2296,7 @@ export default function App() {
                   className="w-28 text-sm pl-8 pr-6 py-1.5 border border-slate-200 focus:border-indigo-400 rounded-full bg-slate-50 focus:outline-hidden transition-all"
                 />
                 {searchQuery && (
-                  <button onClick={() => setSearchQuery('')} className="absolute right-2 text-[0.715rem] text-slate-400 hover:text-slate-600 top-1/2 -translate-y-1/2 cursor-pointer">✕</button>
+                  <button onClick={() => setSearchQuery('')} className="absolute right-2 text-[11px] text-slate-400 hover:text-slate-600 top-1/2 -translate-y-1/2 cursor-pointer">✕</button>
                 )}
               </div>
 
@@ -2364,7 +2364,7 @@ export default function App() {
               </span>
             </button>
             <label className="flex items-center gap-1 shrink-0 h-9 rounded-full border border-slate-200 bg-slate-50 px-3 focus-within:border-emerald-400 transition-colors">
-              <span className="text-[0.786rem] text-slate-400 shrink-0">上線</span>
+              <span className="text-xs text-slate-400 shrink-0">上線</span>
               <input
                 type="tel"
                 inputMode="tel"
@@ -2492,7 +2492,7 @@ export default function App() {
                   return (
                     <div className="grid grid-cols-2 gap-2">
                       <div className="flex flex-col gap-1">
-                        <span className="text-[0.715rem] text-slate-400 font-medium">備註</span>
+                        <span className="text-[11px] text-slate-400 font-medium">備註</span>
                         {patientForBed ? (
                           <textarea
                             value={patientForBed.note}
@@ -2506,7 +2506,7 @@ export default function App() {
                         )}
                       </div>
                       <div className="flex flex-col gap-1">
-                        <span className="text-[0.715rem] text-slate-400 font-medium">醫囑</span>
+                        <span className="text-[11px] text-slate-400 font-medium">醫囑</span>
                         <div className="flex flex-col gap-1">
                           {bedOrders.map(o => (
                             <div key={o.id} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border ${o.isCompleted ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
@@ -2577,7 +2577,7 @@ export default function App() {
           <div
             ref={panelNewRef}
             id="panel-new-patients"
-            className={`relative flex flex-col gap-1.5 bg-white rounded-xl p-2 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex flex-col gap-2 bg-white rounded-xl p-2.5 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
               mobileTab !== 'new' ? 'hidden' : 'flex'
             }`}
           >
@@ -2623,7 +2623,7 @@ export default function App() {
                   ? <EyeOff size={12} strokeWidth={2.5} />
                   : <Eye size={12} strokeWidth={2.5} />
                 }
-                <span className="text-[0.786rem] font-semibold tabular-nums leading-none">
+                <span className="text-xs font-semibold tabular-nums leading-none">
                   {newPatients.filter(p => p.orderDone && p.visited && p.chartDone).length}
                 </span>
               </button>
@@ -2647,7 +2647,7 @@ export default function App() {
               onClick={() => {
                 setShowAddPatient(!showAddPatient);
               }}
-              className="absolute top-1.5 right-2 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-bold bg-[#60788c] dark:bg-[#526677] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
+              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-[#60788c] dark:bg-[#526677] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
               title="新增新病人"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -2732,7 +2732,7 @@ export default function App() {
                       {/* Merged: note (left, always editable) + orders (right, with add) */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="flex flex-col gap-1">
-                          <span className="text-[0.715rem] text-slate-400 font-medium">備註</span>
+                          <span className="text-[11px] text-slate-400 font-medium">備註</span>
                           <textarea
                             ref={pNoteRef}
                             rows={4}
@@ -2746,7 +2746,7 @@ export default function App() {
                           />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <span className="text-[0.715rem] text-slate-400 font-medium">醫囑</span>
+                          <span className="text-[11px] text-slate-400 font-medium">醫囑</span>
                           <div className="flex flex-col gap-1">
                             {pBed.trim() && generalOrders.filter(o => o.bed.trim().toUpperCase() === pBed.trim().toUpperCase()).map(o => (
                               <div key={o.id} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border ${o.isCompleted ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
@@ -2791,14 +2791,14 @@ export default function App() {
             )}
 
             {/* Patients Checklist Content */}
-            <div className="flex flex-col gap-1.5 flex-grow" id="column-new-patients-list">
+            <div className="flex flex-col gap-2 flex-grow" id="column-new-patients-list">
               {filteredNew.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
                     <Users size={18} className="text-slate-300" />
                   </div>
                   <p className="text-xs font-medium">尚無今日收治之新病人</p>
-                  <p className="text-[0.715rem] text-slate-400 mt-0.5 max-w-[200px] leading-relaxed">
+                  <p className="text-[11px] text-slate-400 mt-0.5 max-w-[200px] leading-relaxed">
                     請點選右上角 [+ 新病人] 來進行追蹤。
                   </p>
                 </div>
@@ -3000,7 +3000,7 @@ export default function App() {
                         {expandedControlPatientId === p.id && (
                           <div onClick={e => e.stopPropagation()} className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
                             <div className="flex flex-col gap-1">
-                              <span className="text-[0.715rem] text-slate-400 font-medium">備註</span>
+                              <span className="text-[11px] text-slate-400 font-medium">備註</span>
                               <textarea
                                 value={p.note || ''}
                                 onChange={e => updatePatient(p.id, { note: e.target.value })}
@@ -3010,7 +3010,7 @@ export default function App() {
                               />
                             </div>
                             <div className="flex flex-col gap-1">
-                              <span className="text-[0.715rem] text-slate-400 font-medium">醫囑</span>
+                              <span className="text-[11px] text-slate-400 font-medium">醫囑</span>
                               <div className="flex flex-col gap-1">
                                 {generalOrders.filter(o => o.bed.toUpperCase() === p.bed.toUpperCase()).map(o => (
                                   <div key={o.id} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border ${o.isCompleted ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
@@ -3093,7 +3093,7 @@ export default function App() {
                         {/* Complete Status micro dot */}
                         <div className="flex items-center gap-1.5">
                           {allDone && (
-                            <span className="text-[0.715rem] text-emerald-600 bg-emerald-50 border border-emerald-100 rounded px-1 flex items-center font-bold">
+                            <span className="text-[11px] text-emerald-600 bg-emerald-50 border border-emerald-100 rounded px-1 flex items-center font-bold">
                               完
                             </span>
                           )}
@@ -3219,7 +3219,7 @@ export default function App() {
           <div
             ref={panelOrdersRef}
             id="panel-general-orders"
-            className={`relative flex flex-col gap-1.5 bg-white rounded-xl p-2 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex flex-col gap-2 bg-white rounded-xl p-2.5 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
               mobileTab !== 'orders' ? 'hidden' : 'flex'
             }`}
           >
@@ -3233,7 +3233,7 @@ export default function App() {
               <div className="w-px h-3.5 bg-slate-200 shrink-0" />
               <button type="button" onClick={() => setHideCompletedOrders(h => !h)} className={`flex items-center gap-1 h-6 px-1 rounded transition-all shrink-0 ${hideCompletedOrders ? 'text-amber-500 bg-amber-50 dark:bg-amber-150' : 'text-slate-400 hover:text-slate-600'}`} title={hideCompletedOrders ? '顯示所有醫囑' : '隱藏已完成醫囑'}>
                 {hideCompletedOrders ? <EyeOff size={12} strokeWidth={2.5} /> : <Eye size={12} strokeWidth={2.5} />}
-                <span className="text-[0.786rem] font-semibold tabular-nums leading-none">{generalOrders.filter(o => o.isCompleted).length}</span>
+                <span className="text-xs font-semibold tabular-nums leading-none">{generalOrders.filter(o => o.isCompleted).length}</span>
               </button>
               <div className="w-px h-3.5 bg-slate-200 shrink-0" />
               <button type="button" onClick={() => setIsOrderEditMode(m => !m)} className={`flex items-center justify-center w-6 h-6 rounded transition-all shrink-0 ${isOrderEditMode ? 'text-amber-600 bg-amber-50 dark:bg-amber-150' : 'text-slate-400 hover:text-slate-600'}`} title={isOrderEditMode ? '結束編輯' : '編輯排序與刪除'}>
@@ -3249,7 +3249,7 @@ export default function App() {
               onClick={() => {
                 setShowAddOrder(!showAddOrder);
               }}
-              className="absolute top-1.5 right-2 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-bold bg-[#82735f] dark:bg-[#6a5b47] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
+              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-[#82735f] dark:bg-[#6a5b47] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
               title="新增醫囑"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -3353,7 +3353,7 @@ export default function App() {
                       {/* Merged: oNote (left) + orders at bed (right, with add) */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="flex flex-col gap-1">
-                          <span className="text-[0.715rem] text-slate-400 font-medium">備註</span>
+                          <span className="text-[11px] text-slate-400 font-medium">備註</span>
                           <textarea
                             rows={3}
                             value={oNote}
@@ -3363,7 +3363,7 @@ export default function App() {
                           />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <span className="text-[0.715rem] text-slate-400 font-medium">醫囑</span>
+                          <span className="text-[11px] text-slate-400 font-medium">醫囑</span>
                           <div className="flex flex-col gap-1">
                             {oBed.trim() && generalOrders.filter(o => o.bed.trim().toUpperCase() === oBed.trim().toUpperCase()).map(o => (
                               <div key={o.id} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border ${o.isCompleted ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
@@ -3412,14 +3412,14 @@ export default function App() {
 
 
             {/* Orders Checklist list */}
-            <div className="flex flex-col gap-1.5" id="column-general-orders-list">
+            <div className="flex flex-col gap-2" id="column-general-orders-list">
               {filteredOrders.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
                     <ListTodo size={18} className="text-slate-300" />
                   </div>
                   <p className="text-xs font-medium">尚無此分類下之醫囑</p>
-                  <p className="text-[0.715rem] text-slate-400 mt-0.5 max-w-[200px] leading-relaxed">
+                  <p className="text-[11px] text-slate-400 mt-0.5 max-w-[200px] leading-relaxed">
                     請使用右上方 [+ 加開醫囑] 按鈕。
                   </p>
                 </div>
@@ -3641,7 +3641,7 @@ export default function App() {
           <div
             ref={panelHandoversRef}
             id="panel-handovers"
-            className={`relative flex flex-col gap-1.5 bg-white rounded-xl p-2 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex flex-col gap-2 bg-white rounded-xl p-2.5 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
               mobileTab !== 'handovers' ? 'hidden' : 'flex'
             }`}
           >
@@ -3655,7 +3655,7 @@ export default function App() {
               <div className="w-px h-3.5 bg-slate-200 shrink-0" />
               <button type="button" onClick={() => setHideHandledHandovers(h => !h)} className={`flex items-center gap-1 h-6 px-1 rounded transition-all shrink-0 ${hideHandledHandovers ? 'text-rose-500 bg-rose-50 dark:bg-rose-150' : 'text-slate-400 hover:text-slate-600'}`} title={hideHandledHandovers ? '顯示所有交班' : '隱藏已交班'}>
                 {hideHandledHandovers ? <EyeOff size={12} strokeWidth={2.5} /> : <Eye size={12} strokeWidth={2.5} />}
-                <span className="text-[0.786rem] font-semibold tabular-nums leading-none">{handoverPatients.filter(h => h.isHandedOver).length}</span>
+                <span className="text-xs font-semibold tabular-nums leading-none">{handoverPatients.filter(h => h.isHandedOver).length}</span>
               </button>
               <div className="w-px h-3.5 bg-slate-200 shrink-0" />
               <button type="button" onClick={() => setIsHandoverEditMode(m => !m)} className={`flex items-center justify-center w-6 h-6 rounded transition-all shrink-0 ${isHandoverEditMode ? 'text-rose-600 bg-rose-50 dark:bg-rose-150' : 'text-slate-400 hover:text-slate-600'}`} title={isHandoverEditMode ? '結束編輯' : '編輯排序與刪除'}>
@@ -3670,7 +3670,7 @@ export default function App() {
               onClick={() => {
                 setShowAddHandover(!showAddHandover);
               }}
-              className="absolute top-1.5 right-2 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-bold bg-[#99696e] dark:bg-[#724a4c] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
+              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-[#99696e] dark:bg-[#724a4c] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
               title="新增交班"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -3738,7 +3738,7 @@ export default function App() {
                       {/* Merged: hNote (left) + orders at bed (right, with add) */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="flex flex-col gap-1">
-                          <span className="text-[0.715rem] text-slate-400 font-medium">備註</span>
+                          <span className="text-[11px] text-slate-400 font-medium">備註</span>
                           <textarea
                             ref={hNoteRef}
                             rows={3}
@@ -3752,7 +3752,7 @@ export default function App() {
                           />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <span className="text-[0.715rem] text-slate-400 font-medium">醫囑</span>
+                          <span className="text-[11px] text-slate-400 font-medium">醫囑</span>
                           <div className="flex flex-col gap-1">
                             {hBed.trim() && generalOrders.filter(o => o.bed.trim().toUpperCase() === hBed.trim().toUpperCase()).map(o => (
                               <div key={o.id} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border ${o.isCompleted ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
@@ -3841,14 +3841,14 @@ export default function App() {
 
 
             {/* List Handovers cards */}
-            <div className="flex flex-col gap-1.5" id="column-handovers-list">
+            <div className="flex flex-col gap-2" id="column-handovers-list">
               {filteredHandovers.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
                     <Clipboard size={18} className="text-slate-300" />
                   </div>
                   <p className="text-xs font-medium">尚無交班之病人</p>
-                  <p className="text-[0.715rem] text-slate-400 mt-0.5 max-w-[200px] leading-relaxed">
+                  <p className="text-[11px] text-slate-400 mt-0.5 max-w-[200px] leading-relaxed">
                     請點選 [+ 加入關注] 鈕。
                   </p>
                 </div>
@@ -3882,7 +3882,7 @@ export default function App() {
                           setHDiagnosis(h.diagnosis || '');
                           setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                         }}
-                        className={`border rounded-xl px-2.5 py-1 flex items-start gap-2 transition-all ${isHandoverEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        className={`border rounded-xl px-2.5 py-1.5 flex items-start gap-2 transition-all ${isHandoverEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                           dragOverHandoverId === h.id ? 'border-rose-400 bg-rose-50/50 dark:bg-rose-50' :
                           h.isHandedOver ? 'border-slate-100 bg-slate-100/40 dark:bg-slate-50 grayscale opacity-55 hover:opacity-100 hover:grayscale-0 shadow-3xs' :
                           h.isConsult ? 'border-violet-300 bg-violet-100/40 dark:bg-violet-100 shadow-3xs' :

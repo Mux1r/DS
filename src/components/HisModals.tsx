@@ -563,24 +563,24 @@ export function HisOrImportModal({
                         <span className="font-mono font-bold text-indigo-700">{r.chart}</span>
                         <span className="font-bold">{r.nam}</span>
                         {r.emp_nam && <span className="opacity-70">VS {r.emp_nam}</span>}
-                        {r.opr_dat && <span className="font-mono text-[0.715rem] opacity-60">{r.opr_dat}</span>}
-                        {r.opr_room && <span className="text-[0.715rem] opacity-60">{r.opr_room}房</span>}
+                        {r.opr_dat && <span className="font-mono text-[11px] opacity-60">{r.opr_dat}</span>}
+                        {r.opr_room && <span className="text-[11px] opacity-60">{r.opr_room}房</span>}
                         {r.tc1 === '9' && (
-                          <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[0.68rem] font-bold">取消</span>
+                          <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold">取消</span>
                         )}
                         {dup && (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[0.68rem] font-bold">已匯入過</span>
+                          <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[11px] font-bold">已匯入過</span>
                         )}
                       </div>
                       {r.sub && <p className="opacity-80"><span className="font-semibold">診斷：</span>{r.sub}</p>}
                       {r.obj && <p className="opacity-80"><span className="font-semibold">術式：</span>{r.obj}</p>}
                       {suggested.length > 0 && (
                         <div className="flex items-center gap-1 flex-wrap pt-0.5">
-                          <span className="text-[0.68rem] opacity-50">預選標籤：</span>
+                          <span className="text-[11px] opacity-50">預選標籤：</span>
                           {suggested.map(t => (
                             <span
                               key={t}
-                              className="px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[0.68rem] font-semibold"
+                              className="px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-semibold"
                             >
                               {t}
                             </span>
@@ -949,15 +949,15 @@ export function HisInpatientImportModal({
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono font-bold text-indigo-700">{p.bedNumber}</span>
                         <span className="font-bold">{p.name}</span>
-                        <span className="font-mono text-[0.715rem] opacity-60">{p.chartNumber}</span>
-                        {p.doctorName && <span className="text-[0.715rem] opacity-70">VS {p.doctorName}</span>}
-                        <span className="ml-auto font-mono text-[0.715rem] opacity-50">{p.admissionDate}</span>
+                        <span className="font-mono text-[11px] opacity-60">{p.chartNumber}</span>
+                        {p.doctorName && <span className="text-[11px] opacity-70">VS {p.doctorName}</span>}
+                        <span className="ml-auto font-mono text-[11px] opacity-50">{p.admissionDate}</span>
                         {bedChanged && match ? (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[0.68rem] font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">
                             換床 {match.bed} → {p.bedNumber}
                           </span>
                         ) : match ? (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[0.68rem] font-bold">本班已有</span>
+                          <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[11px] font-bold">本班已有</span>
                         ) : null}
                       </div>
                       {p.fallbackDiagnosis && <p className="opacity-80">{p.fallbackDiagnosis}</p>}
@@ -1207,7 +1207,7 @@ export function HisPatientReportModal({
                       <div key={ex.id} className="p-3 rounded-xl border border-black/10 dark:border-white/10 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-bold text-indigo-700">{ex.name}</span>
-                          <span className="font-mono text-[0.715rem] opacity-60">{ex.orderedDate}</span>
+                          <span className="font-mono text-[11px] opacity-60">{ex.orderedDate}</span>
                         </div>
                         {ex.finding ? (
                           <p className="whitespace-pre-wrap leading-relaxed opacity-85 font-mono text-[11px]">
@@ -1230,7 +1230,7 @@ export function HisPatientReportModal({
                         const dir = l.abnormalDir || l.flag;
                         return (
                           <div key={l.id} className="flex items-center gap-2 px-3 py-1.5">
-                            <span className="font-mono text-[0.715rem] opacity-50 w-20 shrink-0">{l.orderedDate}</span>
+                            <span className="font-mono text-[11px] opacity-50 w-20 shrink-0">{l.orderedDate}</span>
                             <span className="font-semibold flex-1 truncate">{l.name}</span>
                             <span
                               className={`font-mono font-bold ${
@@ -1247,7 +1247,7 @@ export function HisPatientReportModal({
                               {dir ? ` (${dir})` : ''}
                             </span>
                             {l.referenceRange && (
-                              <span className="font-mono text-[0.68rem] opacity-50 hidden sm:inline">
+                              <span className="font-mono text-[11px] opacity-50 hidden sm:inline">
                                 [{l.referenceRange}]
                               </span>
                             )}
@@ -1271,7 +1271,7 @@ export function HisPatientReportModal({
                               <p className="font-bold truncate">{m.name}</p>
                               {meta && <p className="opacity-65">{meta}</p>}
                             </div>
-                            <span className="font-mono text-[0.715rem] opacity-50 shrink-0">{m.startDate}</span>
+                            <span className="font-mono text-[11px] opacity-50 shrink-0">{m.startDate}</span>
                           </div>
                         );
                       })}

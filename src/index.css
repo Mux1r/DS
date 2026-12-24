@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 /* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區；一律置於 font-family 第一順位） */
 @font-face {
@@ -147,8 +147,20 @@ html, body {
   overflow-x: hidden;
 }
 
+/* 值班畫面整頁都是重點字，粗細降一級、手機用 13px 才不會太重；設定和視窗維持和 Rixvia 相同 */
+#dashboard-content-main {
+  --font-weight-medium: 400;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+}
+@media (width < 1024px) {
+  #dashboard-content-main { --text-sm: 13px; }
+}
+
 body {
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
   background-color: #f5f5f2; /* Soft plaster gray-cream background */
   color: #33332d; /* Warm pebble near-charcoal */
   transition: background-color 0.25s ease, color 0.25s ease;
