@@ -395,11 +395,11 @@ body {
   --scrim: rgb(28 28 24 / 0.2);
   --field: #fff;
   --page: #f9fafc;
-  --edge: #faf0ed;
+  --edge: #eff2fb;
   --main: #3f8067;
-  --wash-a: color-mix(in srgb, #ffae85 27%, transparent);
-  --wash-b: color-mix(in srgb, #8ea2f0 25%, transparent);
-  --wash-c: color-mix(in srgb, #7fd0b0 24%, transparent);
+  --wash-a: color-mix(in srgb, #8ea2f0 24%, transparent);
+  --wash-b: color-mix(in srgb, #8ea2f0 26%, transparent);
+  --wash-c: transparent;
   --tone-hue: 248;
 }
 .dark {
@@ -413,10 +413,10 @@ body {
   --scrim: rgb(0 0 0 / 0.45);
   --field: #17191e;
   --page: #111318;
-  --edge: #181c2b;
-  --wash-a: color-mix(in srgb, #f58a6a 17%, transparent);
+  --edge: #161a2a;
+  --wash-a: color-mix(in srgb, #5f78e8 20%, transparent);
   --wash-b: color-mix(in srgb, #5f78e8 27%, transparent);
-  --wash-c: color-mix(in srgb, #4fa088 19%, transparent);
+  --wash-c: transparent;
 }
 @media (prefers-reduced-transparency: reduce) {
   :root, .dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }
