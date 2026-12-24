@@ -2241,13 +2241,13 @@ export default function App() {
                   id="quick-phone-add-trigger-desktop"
                   data-tour="phone"
                   onClick={() => { setShowQuickPhoneAdd(!showQuickPhoneAdd); clearQp(); }}
-                  className={`group relative flex items-center justify-center gap-2.5 rounded-full overflow-hidden py-1.5 px-5 text-white transition-all duration-200 cursor-pointer hover:brightness-110 ${
+                  className={`group relative flex items-center justify-center gap-2.5 rounded-full overflow-hidden border py-1.5 px-5 transition-all duration-200 cursor-pointer hover:brightness-95 ${
                 showQuickPhoneAdd
-                  ? 'bg-[#99696e]'
-                  : 'bg-[#5f7f6d]'
+                  ? 'bg-rose-50 border-rose-150 text-rose-700'
+                  : 'bg-white border-emerald-150 text-emerald-700'
               }`}
             >
-              <PhoneCall size={14} className="relative shrink-0 text-white transition-transform duration-200 group-hover:-rotate-12" />
+              <PhoneCall size={14} className="relative shrink-0 transition-transform duration-200 group-hover:-rotate-12" />
               <span className="relative text-sm font-medium tracking-[0.2em]">
                 {showQuickPhoneAdd ? '關閉速記' : '電話速記'}
               </span>
@@ -2356,13 +2356,13 @@ export default function App() {
               id="quick-phone-add-trigger-mobile"
               data-tour="phone"
               onClick={() => { setShowQuickPhoneAdd(!showQuickPhoneAdd); clearQp(); }}
-              className={`group relative flex items-center justify-center gap-2.5 rounded-full overflow-hidden h-9 px-4 text-white transition-all duration-200 cursor-pointer hover:brightness-110 flex-1 min-w-0 ${
+              className={`group relative flex items-center justify-center gap-2.5 rounded-full overflow-hidden border h-9 px-4 transition-all duration-200 cursor-pointer hover:brightness-95 flex-1 min-w-0 ${
                 showQuickPhoneAdd
-                  ? 'bg-[#99696e]'
-                  : 'bg-[#5f7f6d]'
+                  ? 'bg-rose-50 border-rose-150 text-rose-700'
+                  : 'bg-white border-emerald-150 text-emerald-700'
               }`}
             >
-              <PhoneCall size={14} className="relative shrink-0 text-white transition-transform duration-200 group-hover:-rotate-12" />
+              <PhoneCall size={14} className="relative shrink-0 transition-transform duration-200 group-hover:-rotate-12" />
               <span className="relative text-sm font-medium tracking-[0.2em]">
                 {showQuickPhoneAdd ? '關閉速記' : '電話速記'}
               </span>
@@ -2651,7 +2651,7 @@ export default function App() {
               onClick={() => {
                 setShowAddPatient(!showAddPatient);
               }}
-              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-[#60788c] dark:bg-[#526677] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
+              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-indigo-150 text-indigo-700 transition-all cursor-pointer hover:brightness-95 active:scale-95"
               title="新增新病人"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -2847,7 +2847,7 @@ export default function App() {
                           setPNote(p.note || '');
                           setShowAddPatient(true);
                         }}
-                        className={`border rounded-xl px-2.5 py-1 transition-colors duration-150 ${isPatientEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        className={`border rounded-xl px-2.5 py-1.5 transition-colors duration-150 ${isPatientEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                           dragOverPatientId === p.id ? 'border-indigo-400 bg-indigo-50/50 dark:bg-indigo-50' :
                           allDone
                             ? 'border-slate-200 bg-slate-100 grayscale opacity-55 hover:opacity-100 hover:grayscale-0'
@@ -2896,7 +2896,7 @@ export default function App() {
                                 setPNote(p.note || '');
                                 setShowAddPatient(true);
                               }}
-                              className="text-sm text-slate-600 truncate font-medium leading-tight hover:text-slate-800 transition-colors"
+                              className="text-sm text-slate-700 truncate font-medium leading-tight hover:text-slate-900 transition-colors"
                             >
                               {p.diagnosis}
                             </span>
@@ -3253,7 +3253,7 @@ export default function App() {
               onClick={() => {
                 setShowAddOrder(!showAddOrder);
               }}
-              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-[#82735f] dark:bg-[#6a5b47] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
+              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-amber-150 text-amber-700 transition-all cursor-pointer hover:brightness-95 active:scale-95"
               title="新增醫囑"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -3455,7 +3455,7 @@ export default function App() {
                           setONote(o.note || '');
                           setOPriority(o.priority || 'normal'); setShowAddOrder(true);
                         }}
-                        className={`border rounded-xl px-2.5 py-1 flex items-center gap-2 transition-all ${isOrderEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        className={`border rounded-xl px-2.5 py-2 flex items-center gap-2 transition-all ${isOrderEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                           dragOverOrderId === o.id ? 'border-amber-400 bg-amber-50/50 dark:bg-amber-50' :
                           o.isCompleted
                             ? 'border-slate-100 bg-slate-100/30 dark:bg-slate-50 opacity-60'
@@ -3674,7 +3674,7 @@ export default function App() {
               onClick={() => {
                 setShowAddHandover(!showAddHandover);
               }}
-              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-[#99696e] dark:bg-[#724a4c] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
+              className="absolute top-2 right-2.5 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold bg-rose-150 text-rose-700 transition-all cursor-pointer hover:brightness-95 active:scale-95"
               title="新增交班"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -3886,7 +3886,7 @@ export default function App() {
                           setHDiagnosis(h.diagnosis || '');
                           setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                         }}
-                        className={`border rounded-xl px-2.5 py-1.5 flex items-start gap-2 transition-all ${isHandoverEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        className={`border rounded-xl px-2.5 py-2 flex items-start gap-2 transition-all ${isHandoverEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                           dragOverHandoverId === h.id ? 'border-rose-400 bg-rose-50/50 dark:bg-rose-50' :
                           h.isHandedOver ? 'border-slate-100 bg-slate-100/40 dark:bg-slate-50 grayscale opacity-55 hover:opacity-100 hover:grayscale-0 shadow-3xs' :
                           h.isConsult ? 'border-violet-300 bg-violet-100/40 dark:bg-violet-100 shadow-3xs' :
