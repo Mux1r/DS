@@ -452,19 +452,21 @@ export function HisOrImportModal({
                 </button>
               ))}
             </div>
-            <input
-              type="date"
-              value={d1}
-              onChange={e => setD1(e.target.value)}
-              className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
-            />
-            <span className="opacity-50">~</span>
-            <input
-              type="date"
-              value={d2}
-              onChange={e => setD2(e.target.value)}
-              className="px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
-            />
+            <div className="flex min-w-0 items-center gap-1.5">
+              <input
+                type="date"
+                value={d1}
+                onChange={e => setD1(e.target.value)}
+                className="min-w-0 px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
+              />
+              <span className="opacity-50">~</span>
+              <input
+                type="date"
+                value={d2}
+                onChange={e => setD2(e.target.value)}
+                className="min-w-0 px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 bg-white font-mono text-xs"
+              />
+            </div>
             {divisions.length > 0 ? (
               <select
                 value={division}

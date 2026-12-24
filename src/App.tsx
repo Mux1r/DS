@@ -523,7 +523,10 @@ export default function App() {
     if (!PREVIEW) return;
     const today = getTodayDateString();
     const now = new Date().toISOString();
-    setAvailableShifts([{ id: today, startDate: today, endDate: today }]);
+    // 值班通常跨兩天，top bar 要放得下兩個日期
+    const t = new Date(); t.setDate(t.getDate() + 1);
+    const tomorrow = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    setAvailableShifts([{ id: today, startDate: today, endDate: tomorrow }]);
     setSelectedShiftId(today);
     setNewPatients([
       { id: 'pv-p1', bed: '1205-1', name: '', diagnosis: 'CAP', note: '血培養已送', orderDone: true, visited: true, chartDone: false, createdAt: now },
@@ -1971,21 +1974,21 @@ export default function App() {
       )}
 
       {/* Main Container */}
-      <main className="flex-grow max-w-7xl w-full mx-auto px-2 py-2.5 md:px-3 md:py-3.5" id="dashboard-content-main">
+      <main className="flex-grow max-w-7xl w-full mx-auto p-2 md:p-3" id="dashboard-content-main">
         {/* Compact, tightly-spaced control ribbon replacing bulky header */}
-        <div className="flex flex-col gap-2.5 mb-3 px-0.5 text-xs" id="inline-sys-controls">
+        <div className="flex flex-col gap-1.5 mb-1.5 text-xs" id="inline-sys-controls">
           {/* Row 1: single top bar (mobile + desktop) */}
-          <div className="flex flex-row items-center gap-2 bg-white border border-slate-200/50 py-2 px-3 md:px-4 rounded-xl shadow-sm w-full select-none">
+          <div className="flex flex-row items-center gap-1 bg-white border border-slate-200/50 py-1 pl-3 pr-1 md:pl-4 md:pr-2 rounded-xl shadow-sm w-full select-none">
 
             {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
-            <div className={`items-center gap-3 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
+            <div className={`items-center gap-1.5 md:gap-3 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
               {/* Mode menu: duty board ⇄ chart notes (admin only) */}
               {hisEnabled ? (
                 <div className="relative shrink-0">
                   <button
                     type="button"
                     onClick={() => setIsModeMenuOpen(o => !o)}
-                    className="flex items-center gap-1.5 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="flex items-center gap-0.5 px-1 py-1 -mx-1 text-sm font-bold tracking-tight text-slate-800 font-sans rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
                     title="切換模式"
                   >
                     <span>{appMode === 'charts' ? '病歷紀錄' : 'Pheluna'}</span>
@@ -2021,16 +2024,16 @@ export default function App() {
               )}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}
               {appMode === 'duty' && <>
-              <div className="h-4 w-px bg-slate-200 shrink-0"></div>
+              <div className="h-4 w-px ml-1 bg-slate-200 shrink-0 max-[350px]:hidden"></div>
 
               {/* Shift selector + add button (shared ref for click-outside) */}
-              <div ref={dateDropdownRef} className="relative flex items-center gap-1">
+              <div ref={dateDropdownRef} className="relative flex items-center">
                 {/* Dropdown toggle */}
                 <button
                   type="button"
                   onClick={() => { setIsDateDropdownOpen(o => !o); setShowAddShiftForm(false); }}
                   data-tour="shift"
-                  className={`flex items-center gap-1 text-sm font-semibold px-2 py-1 rounded-lg transition-all cursor-pointer ${
+                  className={`flex items-center gap-1 text-sm font-semibold tabular-nums whitespace-nowrap px-1.5 py-1 rounded-lg transition-all cursor-pointer ${
                     isDateDropdownOpen ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                   title="選擇值班區間"
@@ -2045,12 +2048,12 @@ export default function App() {
                       : `${shift.startDate.slice(5).replace('-', '/')}–${shift.endDate.slice(5).replace('-', '/')}`;
                     return (
                       <>
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />}
+                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0 max-[350px]:hidden" />}
                         <span>{label}</span>
                       </>
                     );
                   })()}
-                  <ChevronDown size={11} className={`text-slate-400 transition-transform duration-200 ${isDateDropdownOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={11} className={`max-[350px]:hidden text-slate-400 transition-transform duration-200 ${isDateDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {/* Shift list dropdown */}
@@ -2256,7 +2259,7 @@ export default function App() {
                     placeholder="號碼"
                     disabled={!selectedShiftId}
                     title="上線號碼"
-                    className="w-40 text-base font-medium tracking-wide bg-transparent focus:outline-hidden text-slate-800"
+                    className="w-40 text-sm font-medium tracking-wide bg-transparent focus:outline-hidden text-slate-800"
                   />
                 </label>
               </div>
@@ -2279,7 +2282,7 @@ export default function App() {
             )}
 
             {/* RIGHT */}
-            <div className="flex items-center gap-1 shrink-0 ml-auto md:ml-0">
+            <div className="flex items-center md:gap-1 shrink-0 ml-auto md:ml-0">
               {/* Desktop search */}
               <div className="hidden md:relative md:flex md:items-center md:mr-1">
                 <Search size={13} className="absolute left-2.5 text-slate-400 pointer-events-none" />
@@ -2349,7 +2352,7 @@ export default function App() {
               id="quick-phone-add-trigger-mobile"
               data-tour="phone"
               onClick={() => { setShowQuickPhoneAdd(!showQuickPhoneAdd); clearQp(); }}
-              className={`group relative flex items-center justify-center gap-2.5 rounded-full overflow-hidden py-2 px-4 text-white transition-all duration-200 cursor-pointer hover:brightness-110 flex-1 min-w-0 ${
+              className={`group relative flex items-center justify-center gap-2.5 rounded-full overflow-hidden h-9 px-4 text-white transition-all duration-200 cursor-pointer hover:brightness-110 flex-1 min-w-0 ${
                 showQuickPhoneAdd
                   ? 'bg-[#99696e]'
                   : 'bg-[#5f7f6d]'
@@ -2360,7 +2363,7 @@ export default function App() {
                 {showQuickPhoneAdd ? '關閉速記' : '電話速記'}
               </span>
             </button>
-            <label className="flex items-center gap-1 shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-2 focus-within:border-emerald-400 transition-colors">
+            <label className="flex items-center gap-1 shrink-0 h-9 rounded-full border border-slate-200 bg-slate-50 px-3 focus-within:border-emerald-400 transition-colors">
               <span className="text-[0.786rem] text-slate-400 shrink-0">上線</span>
               <input
                 type="tel"
@@ -2371,7 +2374,7 @@ export default function App() {
                 placeholder="號碼"
                 disabled={!selectedShiftId}
                 title="上線號碼"
-                className="w-24 text-base font-medium tracking-wide bg-transparent focus:outline-hidden text-slate-800"
+                className="w-24 text-sm font-medium tracking-wide bg-transparent focus:outline-hidden text-slate-800"
               />
             </label>
           </div>
@@ -2386,16 +2389,16 @@ export default function App() {
               <div className="flex items-center justify-between px-4 py-2 border-b border-emerald-100/50 shrink-0">
                 <div className="flex items-center gap-1.5">
                   <button type="button" onClick={dispatchToPatient} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
-                    <Plus size={11} className="stroke-[3]" /><span className="text-sm">新病人</span>
+                    <Plus size={11} className="stroke-[3]" /><span>新病人</span>
                   </button>
                   <button type="button" onClick={dispatchToOrder} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
-                    <Plus size={11} className="stroke-[3]" /><span className="text-sm">醫囑</span>
+                    <Plus size={11} className="stroke-[3]" /><span>醫囑</span>
                   </button>
                   <button type="button" onClick={() => dispatchToHandover()} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
-                    <Plus size={11} className="stroke-[3]" /><span className="text-sm">交班</span>
+                    <Plus size={11} className="stroke-[3]" /><span>交班</span>
                   </button>
                   <button type="button" onClick={() => dispatchToHandover(true)} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-violet-500 hover:bg-violet-600 text-white text-xs font-bold rounded-lg transition-all active:scale-95 cursor-pointer">
-                    <Plus size={11} className="stroke-[3]" /><span className="text-sm">會診</span>
+                    <Plus size={11} className="stroke-[3]" /><span>會診</span>
                   </button>
                 </div>
                 <div className="flex items-center gap-1">
@@ -2411,7 +2414,7 @@ export default function App() {
               </div>
 
               {/* Form Content Area */}
-              <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
+              <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                 {/* Row 1: compact Bed, Diagnosis, and Detail popup button */}
                 <div className="flex items-center gap-1.5 w-full">
                   <div className="w-[4.75rem] shrink-0 flex items-center bg-emerald-50/50 px-1.5 py-1.5 rounded-xl border border-emerald-150">
@@ -2574,12 +2577,12 @@ export default function App() {
           <div
             ref={panelNewRef}
             id="panel-new-patients"
-            className={`relative flex flex-col gap-2.5 bg-white rounded-xl p-3 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex flex-col gap-1.5 bg-white rounded-xl p-2 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
               mobileTab !== 'new' ? 'hidden' : 'flex'
             }`}
           >
             {/* Top compact button row — pr-24 keeps items clear of the 新增 button */}
-            <div className="flex items-center gap-2 pr-24" id="panel-new-patients-top-action">
+            <div className="flex items-center gap-2 h-7 pl-1 pr-24" id="panel-new-patients-top-action">
               {/* Group 1: sort */}
               <div className="flex items-center gap-0.5">
                 <button
@@ -2644,7 +2647,7 @@ export default function App() {
               onClick={() => {
                 setShowAddPatient(!showAddPatient);
               }}
-              className="absolute top-2 right-3 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-bold bg-[#60788c] dark:bg-[#526677] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
+              className="absolute top-1.5 right-2 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-bold bg-[#60788c] dark:bg-[#526677] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
               title="新增新病人"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -2680,7 +2683,7 @@ export default function App() {
                       </button>
                       <button type="button" onClick={closePatientModal} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer text-lg font-bold" title="關閉">✕</button>
                     </div>
-                    <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
+                    <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                       {/* Main elements fields: compact Bed, Diagnosis, and Detail popup button (no inline VS/MRN) */}
                       <div className="flex items-center gap-1.5 w-full">
                         <div className="w-[4.75rem] shrink-0 flex items-center bg-indigo-50/50 px-1.5 py-1.5 rounded-xl border border-indigo-150">
@@ -2788,7 +2791,7 @@ export default function App() {
             )}
 
             {/* Patients Checklist Content */}
-            <div className="flex flex-col gap-3 min-h-[300px] flex-grow" id="column-new-patients-list">
+            <div className="flex flex-col gap-1.5 flex-grow" id="column-new-patients-list">
               {filteredNew.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
@@ -2840,7 +2843,7 @@ export default function App() {
                           setPNote(p.note || '');
                           setShowAddPatient(true);
                         }}
-                        className={`border rounded-xl px-3 py-1.5 transition-colors duration-150 ${isPatientEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        className={`border rounded-xl px-2.5 py-1 transition-colors duration-150 ${isPatientEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                           dragOverPatientId === p.id ? 'border-indigo-400 bg-indigo-50/50 dark:bg-indigo-50' :
                           allDone
                             ? 'border-slate-200 bg-slate-100 grayscale opacity-55 hover:opacity-100 hover:grayscale-0'
@@ -2848,7 +2851,7 @@ export default function App() {
                         }`}
                       >
                         {/* Compact bed, name, diagnosis, triggers, and action buttons in one line */}
-                        <div className="flex items-center justify-between gap-2.5 w-full">
+                        <div className="flex items-center justify-between gap-1.5 w-full">
                           {/* Left: Bed, name, and diagnosis — grip inside so justify-between always has 2 items */}
                           <div className="flex items-center gap-1.5 min-w-0 flex-1">
                             {isPatientEditMode && (
@@ -2976,7 +2979,7 @@ export default function App() {
                                 <button
                                   key="patient-dot-toggle"
                                   onClick={(e) => { e.stopPropagation(); setInlineOrderText(''); setExpandedControlPatientId(expandedControlPatientId === p.id ? null : p.id); }}
-                                  className="group relative ml-1.5 -mr-3 pr-3 flex items-center justify-center rounded-r-xl transition-colors duration-150 shrink-0 self-stretch"
+                                  className="group relative ml-0.5 -mr-2.5 pr-1 flex items-center justify-center rounded-r-xl transition-colors duration-150 shrink-0 self-stretch"
                                   title={expandedControlPatientId === p.id ? '收起' : '展開 Toggle'}
                                 >
                                   <span className="relative w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 group-hover:text-slate-600 group-hover:bg-slate-100 transition-colors duration-150">
@@ -3216,12 +3219,12 @@ export default function App() {
           <div
             ref={panelOrdersRef}
             id="panel-general-orders"
-            className={`relative flex flex-col gap-2.5 bg-white rounded-xl p-3 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex flex-col gap-1.5 bg-white rounded-xl p-2 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
               mobileTab !== 'orders' ? 'hidden' : 'flex'
             }`}
           >
             {/* Top compact button row */}
-            <div className="flex items-center gap-2 pr-24" id="panel-general-orders-top-action">
+            <div className="flex items-center gap-2 h-7 pl-1 pr-24" id="panel-general-orders-top-action">
               <div className="flex items-center gap-0.5">
                 <button type="button" onClick={() => setSortOrders('bed')} className={`flex items-center justify-center w-6 h-6 rounded transition-all shrink-0 ${sortOrders === 'bed' ? 'text-amber-500 bg-amber-50 dark:bg-amber-150' : 'text-slate-400 hover:text-slate-600'}`} title="依床號排序"><Hash size={12} strokeWidth={2.5} /></button>
                 <button type="button" onClick={() => setSortOrders('user')} className={`flex items-center justify-center w-6 h-6 rounded transition-all shrink-0 ${sortOrders === 'user' ? 'text-amber-500 bg-amber-50 dark:bg-amber-150' : 'text-slate-400 hover:text-slate-600'}`} title="依自訂順序排序"><UserIcon size={12} strokeWidth={2.5} /></button>
@@ -3246,7 +3249,7 @@ export default function App() {
               onClick={() => {
                 setShowAddOrder(!showAddOrder);
               }}
-              className="absolute top-2 right-3 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-bold bg-[#82735f] dark:bg-[#6a5b47] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
+              className="absolute top-1.5 right-2 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-bold bg-[#82735f] dark:bg-[#6a5b47] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
               title="新增醫囑"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -3282,7 +3285,7 @@ export default function App() {
                       </button>
                       <button type="button" onClick={closeOrderModal} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer text-lg font-bold" title="關閉">✕</button>
                     </div>
-                    <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
+                    <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                       {/* compact Bed, Diagnosis, and Detail popup button */}
                       <div className="flex items-center gap-1.5 w-full">
                         <div className="w-[4.75rem] shrink-0 flex items-center bg-amber-50/55 px-1.5 py-1.5 rounded-xl border border-amber-150">
@@ -3409,7 +3412,7 @@ export default function App() {
 
 
             {/* Orders Checklist list */}
-            <div className="flex flex-col gap-3 min-h-[300px]" id="column-general-orders-list">
+            <div className="flex flex-col gap-1.5" id="column-general-orders-list">
               {filteredOrders.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
@@ -3448,7 +3451,7 @@ export default function App() {
                           setONote(o.note || '');
                           setOPriority(o.priority || 'normal'); setShowAddOrder(true);
                         }}
-                        className={`border rounded-xl px-2.5 py-1.5 flex items-center gap-2 transition-all ${isOrderEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        className={`border rounded-xl px-2.5 py-1 flex items-center gap-2 transition-all ${isOrderEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                           dragOverOrderId === o.id ? 'border-amber-400 bg-amber-50/50 dark:bg-amber-50' :
                           o.isCompleted
                             ? 'border-slate-100 bg-slate-100/30 dark:bg-slate-50 opacity-60'
@@ -3638,12 +3641,12 @@ export default function App() {
           <div
             ref={panelHandoversRef}
             id="panel-handovers"
-            className={`relative flex flex-col gap-2.5 bg-white rounded-xl p-3 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
+            className={`relative flex flex-col gap-1.5 bg-white rounded-xl p-2 border border-slate-150/80 shadow-xs transition-colors duration-200 ${
               mobileTab !== 'handovers' ? 'hidden' : 'flex'
             }`}
           >
             {/* Top compact button row */}
-            <div className="flex items-center gap-2 pr-24" id="panel-handovers-top-action">
+            <div className="flex items-center gap-2 h-7 pl-1 pr-24" id="panel-handovers-top-action">
               <div className="flex items-center gap-0.5">
                 <button type="button" onClick={() => setSortHandovers('bed')} className={`flex items-center justify-center w-6 h-6 rounded transition-all shrink-0 ${sortHandovers === 'bed' ? 'text-rose-500 bg-rose-50 dark:bg-rose-150' : 'text-slate-400 hover:text-slate-600'}`} title="依床號排序"><Hash size={12} strokeWidth={2.5} /></button>
                 <button type="button" onClick={() => setSortHandovers('user')} className={`flex items-center justify-center w-6 h-6 rounded transition-all shrink-0 ${sortHandovers === 'user' ? 'text-rose-500 bg-rose-50 dark:bg-rose-150' : 'text-slate-400 hover:text-slate-600'}`} title="依自訂順序排序"><UserIcon size={12} strokeWidth={2.5} /></button>
@@ -3667,7 +3670,7 @@ export default function App() {
               onClick={() => {
                 setShowAddHandover(!showAddHandover);
               }}
-              className="absolute top-2 right-3 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-bold bg-[#99696e] dark:bg-[#724a4c] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
+              className="absolute top-1.5 right-2 z-20 h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-bold bg-[#99696e] dark:bg-[#724a4c] text-white transition-all cursor-pointer hover:brightness-110 active:scale-95"
               title="新增交班"
             >
               <Plus size={14} className="stroke-[3]" /><span>新增</span>
@@ -3687,7 +3690,7 @@ export default function App() {
                       </button>
                       <button type="button" onClick={closeHandoverModal} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer text-lg font-bold" title="關閉">✕</button>
                     </div>
-                    <div className="p-6 md:p-8 flex flex-col gap-5 overflow-y-auto flex-grow">
+                    <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                       {/* compact Bed, Diagnosis, and Detail popup button */}
                       <div className="flex items-center gap-1.5 w-full">
                         <div className="w-[4.75rem] shrink-0 flex items-center bg-rose-50/50 px-1.5 py-1.5 rounded-xl border border-rose-150">
@@ -3838,7 +3841,7 @@ export default function App() {
 
 
             {/* List Handovers cards */}
-            <div className="flex flex-col gap-3.5 min-h-[300px]" id="column-handovers-list">
+            <div className="flex flex-col gap-1.5" id="column-handovers-list">
               {filteredHandovers.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
@@ -3879,7 +3882,7 @@ export default function App() {
                           setHDiagnosis(h.diagnosis || '');
                           setHNote([h.attentionPoints, h.note].filter(Boolean).join('\n')); setHStatus(h.status); setHConsult(!!h.isConsult); setShowAddHandover(true);
                         }}
-                        className={`border rounded-xl px-2.5 py-1.5 flex items-start gap-2.5 transition-all ${isHandoverEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                        className={`border rounded-xl px-2.5 py-1 flex items-start gap-2 transition-all ${isHandoverEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                           dragOverHandoverId === h.id ? 'border-rose-400 bg-rose-50/50 dark:bg-rose-50' :
                           h.isHandedOver ? 'border-slate-100 bg-slate-100/40 dark:bg-slate-50 grayscale opacity-55 hover:opacity-100 hover:grayscale-0 shadow-3xs' :
                           h.isConsult ? 'border-violet-300 bg-violet-100/40 dark:bg-violet-100 shadow-3xs' :
