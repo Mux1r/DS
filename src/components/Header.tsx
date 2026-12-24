@@ -212,7 +212,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
 
           <div className="flex-1 overflow-y-auto custom-scrollbar">
             {/* 字級寫在 span 上：index.css 對 button 設了 font-size: inherit */}
-            <div className="max-w-md mx-auto px-4 py-4 space-y-4 text-slate-800">
+            <div className="max-w-md mx-auto px-4 py-5 space-y-6 text-slate-800">
               {/* 帳號：直接一列，不包卡片 */}
               {user && (
                 <div className="flex items-center gap-3 px-1">
@@ -236,55 +236,53 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 </div>
               )}
 
-              {/* Luna 自己的功能 */}
-              <div className="grid grid-cols-2 gap-2">
-                <ControlTile icon={<CalendarDays size={18} />} color="#3b82f6" label="值班管理" sub={selectedShift ? shiftLabel(selectedShift) : '還沒有值班'} aria-haspopup="dialog" onClick={() => setIsShiftSectionOpen(true)} />
-                <ControlTile icon={<Star size={18} className={favorites.length ? 'fill-current' : ''} />} color="#f59e0b" label="收藏病人" sub={`${favorites.length} 位`} aria-haspopup="dialog" onClick={() => setIsFavoritesOpen(true)} />
-                <ControlTile icon={<Building2 size={18} />} color="#0ea5a4" label="院內連線" sub={HIS_ROLE_LABEL[getHisRole()] + (isBedFillOn() ? ' · 自動帶入' : '')} aria-haspopup="dialog" onClick={() => setIsHisSettingsOpen(true)} />
-                <ControlTile id="copy-handover-text-btn" icon={copiedHandover ? <Check size={18} /> : <ClipboardCopy size={18} />} color="#10b981" label="交班簡報" sub={copiedHandover ? '已複製' : '點一下複製'} onClick={handleCopyHandover} />
+              {/* Luna 自己的功能：值班一大塊，旁邊收藏與院內連線，交班簡報是動作所以獨立一條 */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <ControlTile kind="big" className="row-span-2" icon={<CalendarDays size={18} />} color="#3b82f6" label={selectedShift ? shiftLabel(selectedShift) : '還沒有值班'} sub="值班管理" aria-haspopup="dialog" onClick={() => setIsShiftSectionOpen(true)} />
+                <ControlTile kind="pill" icon={<Star size={18} className={favorites.length ? 'fill-current' : ''} />} color="#f59e0b" label="收藏病人" sub={`${favorites.length} 位`} aria-haspopup="dialog" onClick={() => setIsFavoritesOpen(true)} />
+                <ControlTile kind="pill" icon={<Building2 size={18} />} color="#0ea5a4" label="院內連線" sub={HIS_ROLE_LABEL[getHisRole()] + (isBedFillOn() ? ' · 自動帶入' : '')} aria-haspopup="dialog" onClick={() => setIsHisSettingsOpen(true)} />
+                <ControlTile kind="slim" className="col-span-2" id="copy-handover-text-btn" icon={copiedHandover ? <Check size={15} /> : <ClipboardCopy size={15} />} color="#10b981" label={copiedHandover ? '已複製交班簡報' : '複製交班簡報'} onClick={handleCopyHandover} />
               </div>
 
-              {/* 以下四個 app 都相同 */}
-              <div className="grid grid-cols-2 gap-2">
-                <div className="tile justify-between">
-                  <span className="pl-2 text-xs font-medium">主題</span>
-                  <Segment
-                    label="主題"
-                    value={isDarkMode ? 'dark' : 'light'}
-                    onChange={mode => (mode === 'dark') !== isDarkMode && onToggleDarkMode()}
-                    options={[
-                      { value: 'light', label: '淺色', content: <Sun size={16} />, activeClass: 'text-amber-500' },
-                      { value: 'dark', label: '深色', content: <Moon size={16} />, activeClass: 'text-indigo-500' },
-                    ]}
-                  />
-                </div>
-                <div className="tile justify-between">
-                  <span className="pl-2 text-xs font-medium">圖示</span>
-                  <Segment
-                    label="圖示"
-                    value={iconStyle}
-                    onChange={chooseIconStyle}
-                    options={[
-                      { value: 'pro', label: '原始', content: <BrandMark mascot={false} className="w-[18px] h-[18px]" />, activeClass: 'text-indigo-600' },
-                      { value: 'mascot', label: '醫療姬', content: <BrandMark mascot className="w-[18px] h-[18px]" />, activeClass: 'text-pink-500' },
-                    ]}
-                  />
-                </div>
+              {/* 以下四個 app 都相同：外觀、動作、紀錄與回報 */}
+              <div className="tile h-12 px-4 rounded-full justify-between">
+                <span className="text-xs font-medium">主題</span>
+                <Segment
+                  label="主題"
+                  value={isDarkMode ? 'dark' : 'light'}
+                  onChange={mode => (mode === 'dark') !== isDarkMode && onToggleDarkMode()}
+                  options={[
+                    { value: 'light', label: '淺色', content: <Sun size={16} />, activeClass: 'text-amber-500' },
+                    { value: 'dark', label: '深色', content: <Moon size={16} />, activeClass: 'text-indigo-500' },
+                  ]}
+                />
+                <span className="w-px h-5 bg-current opacity-15" />
+                <span className="text-xs font-medium">圖示</span>
+                <Segment
+                  label="圖示"
+                  value={iconStyle}
+                  onChange={chooseIconStyle}
+                  options={[
+                    { value: 'pro', label: '原始', content: <BrandMark mascot={false} className="w-[18px] h-[18px]" />, activeClass: 'text-indigo-600' },
+                    { value: 'mascot', label: '醫療姬', content: <BrandMark mascot className="w-[18px] h-[18px]" />, activeClass: 'text-pink-500' },
+                  ]}
+                />
               </div>
 
-              <div className="grid grid-cols-2 min-[340px]:grid-cols-3 gap-2">
-                <ControlTile icon={<Share2 size={16} />} color="#3b82f6" label={copiedLink ? '已複製' : '分享網址'} onClick={shareApp} />
+              <div className="grid grid-flow-col auto-cols-fr">
+                <ControlTile kind="round" icon={<Share2 size={20} />} color="#3b82f6" label={copiedLink ? '已複製' : '分享網址'} onClick={shareApp} />
                 {iconGuidePlatform ? (
-                  <ControlTile icon={<Smartphone size={16} />} color="#22a55b" label="更換圖示" aria-haspopup="dialog" onClick={() => setIsIconGuideOpen(true)} />
+                  <ControlTile kind="round" icon={<Smartphone size={20} />} color="#22a55b" label="更換圖示" aria-haspopup="dialog" onClick={() => setIsIconGuideOpen(true)} />
                 ) : (
-                  <ControlTile icon={<Smartphone size={16} />} color="#22a55b" label="安裝 App" onClick={() => { setIsSidebarOpen(false); handleInstallApp(); }} />
+                  <ControlTile kind="round" icon={<Smartphone size={20} />} color="#22a55b" label="安裝 App" onClick={() => { setIsSidebarOpen(false); handleInstallApp(); }} />
                 )}
-                <ControlTile icon={<RotateCw size={16} />} color="#06a3b7" label="重新整理" onClick={() => window.location.reload()} />
-                {appMode === 'duty' && (
-                  <ControlTile icon={<Sparkles size={16} />} color="#f59e0b" label="使用教學" onClick={() => { setIsSidebarOpen(false); setIsTourOpen(true); }} />
-                )}
-                <ControlTile icon={<History size={16} />} color="#8b5cf6" label="更新紀錄" aria-haspopup="dialog" onClick={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }} />
-                <ControlTile icon={<MessageSquareWarning size={16} />} color="#f43f5e" label="意見回報" aria-haspopup="dialog" onClick={() => setIsFeedbackOpen(true)} />
+                <ControlTile kind="round" icon={<RotateCw size={20} />} color="#06a3b7" label="重新整理" onClick={() => window.location.reload()} />
+                {appMode === 'duty' && <ControlTile kind="round" icon={<Sparkles size={20} />} color="#f59e0b" label="使用教學" onClick={() => { setIsSidebarOpen(false); setIsTourOpen(true); }} />}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <ControlTile kind="slim" icon={<History size={15} />} color="#8b5cf6" label="更新紀錄" aria-haspopup="dialog" onClick={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }} />
+                <ControlTile kind="slim" icon={<MessageSquareWarning size={15} />} color="#f43f5e" label="意見回報" aria-haspopup="dialog" onClick={() => setIsFeedbackOpen(true)} />
               </div>
 
               {/* 關於 */}
