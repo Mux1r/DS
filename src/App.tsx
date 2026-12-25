@@ -417,7 +417,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   // 開場畫面在 index.html；登入狀態確認後就收掉
   useEffect(() => {
-    if (!authLoading || PREVIEW) (window as any).__hideSplash?.();
+    if (!authLoading || PREVIEW) anim.openApp();
   }, [authLoading]);
   // Content-based sync guards: compare JSON instead of timing flags to avoid
   // snapshots clobbering local edits (checkbox flicker / lost updates)
