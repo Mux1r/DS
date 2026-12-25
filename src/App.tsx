@@ -2753,7 +2753,7 @@ export default function App() {
                       className={`border rounded-xl px-2.5 py-1.5 ${isPatientEditMode ? 'cursor-grab active:cursor-grabbing' : 'tap'} ${
                         dragOverPatientId === p.id ? 'border-indigo-400 bg-indigo-50/50 dark:bg-indigo-50' :
                         allDone
-                          ? 'border-slate-200 bg-slate-100 grayscale opacity-55 hover:opacity-100 hover:grayscale-0'
+                          ? 'card-done grayscale hover:*:opacity-100 hover:grayscale-0'
                           : 'border-slate-150/80 bg-[var(--sheet)] hover:border-slate-200 hover:shadow-3xs'
                       }`}
                     >
@@ -3152,7 +3152,7 @@ export default function App() {
                       className={`border rounded-xl px-2.5 py-2 flex items-center gap-2 ${isOrderEditMode ? 'cursor-grab active:cursor-grabbing' : 'tap'} ${
                         dragOverOrderId === o.id ? 'border-amber-400 bg-amber-50/50 dark:bg-amber-50' :
                         o.isCompleted
-                          ? 'border-slate-100 bg-slate-100/30 dark:bg-slate-50 opacity-60'
+                          ? 'card-done'
                           : 'border-slate-150/80 bg-[var(--sheet)] hover:border-slate-200 shadow-3xs'
                       }`}
                     >
@@ -3478,7 +3478,7 @@ export default function App() {
                       }}
                       className={`border rounded-xl px-2.5 py-2 flex items-start gap-2 ${isHandoverEditMode ? 'cursor-grab active:cursor-grabbing' : 'tap'} ${
                         dragOverHandoverId === h.id ? 'border-rose-400 bg-rose-50/50 dark:bg-rose-50' :
-                        h.isHandedOver ? 'border-slate-100 bg-slate-100/40 dark:bg-slate-50 grayscale opacity-55 hover:opacity-100 hover:grayscale-0 shadow-3xs' :
+                        h.isHandedOver ? 'card-done grayscale hover:*:opacity-100 hover:grayscale-0' :
                         h.isConsult ? 'border-violet-300 bg-violet-100/40 dark:bg-violet-100 shadow-3xs' :
                         critical
                           ? 'border-rose-200 bg-rose-50/25 dark:bg-rose-50 shadow-3xs'

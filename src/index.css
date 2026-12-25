@@ -241,6 +241,15 @@ body {
   scrollbar-width: none;
 }
 
+/* 做完的卡片：只淡內容，底色不透明，滑過別張卡片時字才不會疊在一起 */
+@utility card-done {
+  border-color: var(--color-slate-100);
+  background: color-mix(in srgb, var(--color-slate-100) 40%, var(--field));
+  & > * {
+    opacity: 0.55;
+  }
+}
+
 /* 資料夾式分頁：外形由 FolderShape 畫在最底層，分頁和面板自己都不上色、不描邊。
    .folder 不可以自成圖層（isolation、z-index），不然裡面的彈窗會被 top bar 蓋住 */
 @utility folder {
