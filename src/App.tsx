@@ -417,7 +417,7 @@ export default function App() {
   const panelsRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const shiftRef = useRef<HTMLDivElement>(null);
-  anim.useTurn(panelsRef, ['new', 'orders', 'handovers'].indexOf(mobileTab));
+  anim.useTurn(panelsRef, ['new', 'orders', 'handovers'].indexOf(mobileTab), '[data-turn]'); // 篩選列和「新增」每個標籤都一樣，不動
   anim.useTurn(bodyRef, appMode === 'charts' ? 1 : 0);
   anim.useTurn(shiftRef, appMode === 'charts' ? 1 : 0);
 
@@ -1904,7 +1904,7 @@ export default function App() {
       {/* Main Container */}
       <main className="flex-1 min-h-0 flex flex-col max-w-7xl w-full mx-auto px-2 pt-2 md:p-3" id="dashboard-content-main">
         {/* Compact, tightly-spaced control ribbon replacing bulky header */}
-        <div className="relative z-10 flex flex-col gap-2 mb-2 shrink-0 text-xs" id="inline-sys-controls">
+        <div className="relative z-30 flex flex-col gap-2 mb-2 shrink-0 text-xs" id="inline-sys-controls">
           {/* Row 1: single top bar (mobile + desktop) */}
           <div className="flex flex-row items-center gap-1 h-12 glass-bar z-30 px-2 rounded-full w-full select-none">
 
@@ -2115,7 +2115,7 @@ export default function App() {
                 {/* Add shift popover form */}
                 <AnimatePresence>
                   {showAddShiftForm && (
-                    <motion.div {...anim.menu} className="absolute left-0 top-full mt-3 p-3 min-w-[200px] glass rounded-[22px] z-50">
+                    <motion.div {...anim.menu} className="absolute left-0 top-full mt-3 p-3 min-w-[200px] glass [--tone:var(--surface)] rounded-[22px] z-50">
                       <p className="text-xs font-semibold text-slate-500 mb-2">新增值班區間</p>
                       <div className="flex flex-col gap-2">
                         <div className="flex items-center gap-1.5">
@@ -2689,7 +2689,7 @@ export default function App() {
             </AnimatePresence>
 
             {/* Patients Checklist Content */}
-            <SlideList className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]" id="column-new-patients-list">
+            <SlideList data-turn className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]" id="column-new-patients-list">
               {filteredNew.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
@@ -3100,7 +3100,7 @@ export default function App() {
 
 
             {/* Orders Checklist list */}
-            <SlideList className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]" id="column-general-orders-list">
+            <SlideList data-turn className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]" id="column-general-orders-list">
               {filteredOrders.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
@@ -3423,7 +3423,7 @@ export default function App() {
 
 
             {/* List Handovers cards */}
-            <SlideList className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]" id="column-handovers-list">
+            <SlideList data-turn className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]" id="column-handovers-list">
               {filteredHandovers.length === 0 ? (
                 <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
                   <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
