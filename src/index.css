@@ -291,7 +291,7 @@ body {
   --bar-btn-line: rgb(28 29 38 / 0.24);
   --glass-in: rgb(28 29 38 / 0.035);
   --glass-shadow: 0 6px 20px -10px rgb(28 29 38 / 0.18);
-  --scrim: rgb(28 28 24 / 0.2);
+  --scrim: color-mix(in srgb, var(--page) 45%, transparent); /* 彈窗後面往底色淡掉，不變暗；彈窗是玻璃，後面暗它也會跟著灰 */
   --field: #fcfdff;
   --page: #e9edf3;
   --main: #3f8067;
@@ -309,7 +309,6 @@ body {
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
-  --scrim: rgb(0 0 0 / 0.45);
   --field: #17191e;
   --page: #111318;
   --wash-a: color-mix(in srgb, #f0a070 20%, transparent);

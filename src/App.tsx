@@ -1691,6 +1691,7 @@ export default function App() {
               <div className="fixed inset-0 z-30" onClick={closeDetailPopover} />
               <motion.div {...anim.menu}
                 onClick={(e) => e.stopPropagation()}
+                data-detail
                 className="absolute right-0 top-full mt-0.5 z-40 w-[min(22rem,calc(100vw-3.6rem))] glass [--tone:var(--surface)] rounded-[14px] p-2.5 text-xs"
               >
                 {/* 姓名、病歷號、VS 固定三欄；編輯時在原位變成輸入框 */}
@@ -2095,16 +2096,16 @@ export default function App() {
                       type="button"
                       onClick={() => { setShowAddShiftForm(o => !o); setIsDateDropdownOpen(false); }}
                       title="新增值班區間"
-                      className="ml-2 flex items-center justify-center w-7 h-7 max-[350px]:ml-1 max-[350px]:w-6 max-[350px]:h-6 rounded-full border border-[var(--bar-btn-line)] text-slate-600 hover:bg-slate-100 shrink-0"
+                      className="ml-1.5 relative after:absolute after:-inset-1.5 flex items-center justify-center w-[22px] h-[22px] rounded-full border border-[var(--bar-btn-line)] text-slate-600 hover:bg-slate-100 shrink-0"
                     >
-                      <Plus size={14} strokeWidth={2.25} />
+                      <Plus size={12} strokeWidth={2.25} />
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => { setShowAddShiftForm(o => !o); setIsDateDropdownOpen(false); }}
                       title="新增今日值班"
-                      className="ml-2 relative flex items-center justify-center w-6 h-6 rounded-full bg-amber-400 hover:bg-amber-500 text-white shadow-sm cursor-pointer shrink-0"
+                      className="ml-1.5 relative after:absolute after:-inset-1.5 flex items-center justify-center w-[22px] h-[22px] rounded-full bg-amber-400 hover:bg-amber-500 text-white shadow-sm cursor-pointer shrink-0"
                     >
                       <span className="absolute inset-0 rounded-full bg-amber-400 animate-ping motion-reduce:animate-none opacity-60" />
                       <Plus size={12} className="stroke-[3] relative z-10" />
@@ -2263,7 +2264,7 @@ export default function App() {
               className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
             >
               <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-              <motion.div {...anim.modal} className="relative w-full max-w-4xl glass-modal rounded-2xl flex flex-col min-h-[min(32rem,72dvh)] max-h-[92vh]">
+              <motion.div {...anim.modal} className="relative w-full max-w-4xl glass-modal rounded-2xl flex flex-col has-[[data-detail]]:min-h-[min(32rem,72dvh)] max-h-[92vh]">
                 {/* Header: dispatch buttons left, continue+close right */}
                 <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                   <div className="flex items-center gap-1.5">
@@ -2338,7 +2339,7 @@ export default function App() {
                   {bedFillOn && renderHisBedAssist(qpBed, qpName, setQpName, 'qp')}
   
                   {/* Row 2: Detail Content Input (交代之細節/項目) */}
-                  <div className="flex flex-col gap-1.5 w-full flex-1">
+                  <div className="flex flex-col gap-1.5 w-full">
                     <textarea
                       ref={qpContentRef}
                       required
@@ -2358,7 +2359,7 @@ export default function App() {
                         }
                       })}
                       placeholder="內容"
-                      className="w-full flex-1 text-sm text-slate-800 p-4 border rounded-xl focus:outline-hidden focus:ring-4 focus:ring-emerald-100 placeholder-slate-400 font-bold resize-none"
+                      className="w-full text-sm text-slate-800 p-4 border rounded-xl focus:outline-hidden focus:ring-4 focus:ring-emerald-100 placeholder-slate-400 font-bold resize-none"
                       title="交代細節/項目 (必填)"
                     />
                   </div>
@@ -2561,7 +2562,7 @@ export default function App() {
                   className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
                 >
                   <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col min-h-[min(32rem,72dvh)] max-h-[92vh]">
+                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col has-[[data-detail]]:min-h-[min(32rem,72dvh)] max-h-[92vh]">
                     <form onSubmit={handleAddPatientSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <FavoriteButton onClick={() => openFavPrompt(pBed, pDiagnosis, pNote, pMrn)} justSaved={favJustSaved} />
@@ -2632,7 +2633,7 @@ export default function App() {
                         {bedFillOn && renderHisBedAssist(pBed, '', () => {}, 'patient')}
   
                         {/* Merged: note (left, always editable) + orders (right, with add) */}
-                        <div className="grid grid-cols-2 gap-2 flex-1">
+                        <div className="grid grid-cols-2 gap-2">
                           <div className="flex flex-col gap-1">
                             <span className="text-[11px] text-slate-400 font-medium">備註</span>
                             <textarea
@@ -2644,7 +2645,7 @@ export default function App() {
                                 handleAddPatientSubmit({ preventDefault: () => {} } as React.FormEvent);
                               })}
                               placeholder="備註..."
-                              className="w-full flex-1 text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
+                              className="w-full text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
                             />
                           </div>
                           <div className="flex flex-col gap-1">
@@ -2953,7 +2954,7 @@ export default function App() {
                   className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
                 >
                   <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col min-h-[min(32rem,72dvh)] max-h-[92vh]">
+                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col has-[[data-detail]]:min-h-[min(32rem,72dvh)] max-h-[92vh]">
                     <form onSubmit={handleAddOrderSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <FavoriteButton onClick={() => openFavPrompt(oBed, oDiagnosis, [oTask, oNote].filter(Boolean).join('\n'))} justSaved={favJustSaved} />
@@ -3043,7 +3044,7 @@ export default function App() {
                         </div>
   
                         {/* Merged: oNote (left) + orders at bed (right, with add) */}
-                        <div className="grid grid-cols-2 gap-2 flex-1">
+                        <div className="grid grid-cols-2 gap-2">
                           <div className="flex flex-col gap-1">
                             <span className="text-[11px] text-slate-400 font-medium">備註</span>
                             <textarea
@@ -3051,7 +3052,7 @@ export default function App() {
                               value={oNote}
                               onChange={e => setONote(e.target.value)}
                               placeholder="備註..."
-                              className="w-full flex-1 text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
+                              className="w-full text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
                             />
                           </div>
                           <div className="flex flex-col gap-1">
@@ -3267,7 +3268,7 @@ export default function App() {
                   className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
                 >
                   <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col min-h-[min(32rem,72dvh)] max-h-[92vh]">
+                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col has-[[data-detail]]:min-h-[min(32rem,72dvh)] max-h-[92vh]">
                     <form onSubmit={handleAddHandoverSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <div className="mr-auto"><FavoriteButton onClick={() => openFavPrompt(hBed, hDiagnosis, hNote)} justSaved={favJustSaved} /></div>
@@ -3322,7 +3323,7 @@ export default function App() {
                         {bedFillOn && renderHisBedAssist(hBed, hName, setHName, 'handover')}
   
                         {/* Merged: hNote (left) + orders at bed (right, with add) */}
-                        <div className="grid grid-cols-2 gap-2 flex-1">
+                        <div className="grid grid-cols-2 gap-2">
                           <div className="flex flex-col gap-1">
                             <span className="text-[11px] text-slate-400 font-medium">備註</span>
                             <textarea
@@ -3334,7 +3335,7 @@ export default function App() {
                                 handleAddHandoverSubmit({ preventDefault: () => {} } as React.FormEvent);
                               })}
                               placeholder="備註..."
-                              className="w-full flex-1 text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
+                              className="w-full text-xs text-slate-600 p-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200 font-medium resize-none"
                             />
                           </div>
                           <div className="flex flex-col gap-1">
