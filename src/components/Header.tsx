@@ -54,6 +54,7 @@ interface HeaderProps {
   onFavoritesChange: (next: FavoritePatient[]) => boolean;
   appMode: 'duty' | 'charts';
   onHisSettingsChange: () => void;
+  onHisPin: () => void;
   isHelpOpen: boolean;
   setIsHelpOpen: (open: boolean) => void;
 }
@@ -68,7 +69,7 @@ const TOUR_STEPS: TourStep[] = [
   { target: 'settings', title: '設定', body: '值班管理、收藏病人、院內連線、主題、圖示和更新紀錄都在這裡。' },
 ];
 
-export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onChangeDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, isHelpOpen, setIsHelpOpen }: HeaderProps) {
+export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onChangeDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, onHisPin, isHelpOpen, setIsHelpOpen }: HeaderProps) {
   const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'icon-192.png?v=4'}`;
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
@@ -280,6 +281,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
             isDarkMode={isDarkMode}
             onClose={() => setIsHisSettingsOpen(false)}
             onSaved={onHisSettingsChange}
+            onPin={() => { setIsHisSettingsOpen(false); onHisPin(); }}
           />
         )}
       </AnimatePresence>

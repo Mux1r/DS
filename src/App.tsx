@@ -9,7 +9,8 @@ import { formatBedInput, parseBed, compareBed } from './utils';
 import { db, auth } from './firebase';
 import { doc, collection, getDocsFromServer, setDoc, serverTimestamp, onSnapshot, runTransaction } from 'firebase/firestore';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
-import LoginScreen from './components/LoginScreen';
+import HisGate, { type GateStep } from './components/HisGate';
+import { WardPrompt, isWardPromptOn } from './components/HisModals';
 import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favorites';
 
 // Import UI components
@@ -39,6 +40,8 @@ import {
   loadHisConfig,
   matchHisInpatientByBed,
   setCachedHisInpatients,
+  forgetHisPin,
+  needsHisPin,
   verifyHisAccess,
 } from './services/hisService';
 
@@ -286,6 +289,11 @@ export default function App() {
           lastHisFailAtRef.current = Date.now();
           hisErrorRef.current = err?.message || '無法連線院內系統';
           hisPinBlockedRef.current = err instanceof HisPinError;
+          // 一開啟就被拒絕＝記住的 PIN 已經換掉：忘掉它，重新問
+          if (err instanceof HisPinError && !err.locked && !lastHisCacheAtRef.current) {
+            forgetHisPin();
+            if (needsHisPin()) setHisStep('pin');
+          }
         }
         return [];
       } finally {
@@ -401,6 +409,9 @@ export default function App() {
     error: false,
   });
 
+  // 還沒輸入過 PIN 就先問；HisGate 蓋在主畫面上，登入也是它
+  const [hisStep, setHisStep] = useState<GateStep | null>(() => (needsHisPin() ? 'pin' : null));
+  const [isWardPromptOpen, setIsWardPromptOpen] = useState(false);
   // Firebase auth state
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -746,6 +757,7 @@ export default function App() {
     setSelectedShiftId(id);
     localStorage.setItem('duty_selected_shift_id', id);
     setShowAddShiftForm(false);
+    if (isWardPromptOn()) setIsWardPromptOpen(true);
   };
 
   const handleEditShift = (id: string, startDate: string, endDate: string) => {
@@ -1845,18 +1857,28 @@ export default function App() {
     );
   }
 
-  if (!user && !PREVIEW) {
-    return <LoginScreen />;
-  }
+  const step = user || PREVIEW ? hisStep : 'login';
+  const gate = (
+    <AnimatePresence>
+      {step && <HisGate key="gate" step={step} mascot={iconStyle === 'mascot'} onStep={setHisStep} onDone={() => { setHisStep(null); reloadHisAccess(); }} />}
+    </AnimatePresence>
+  );
+  if (step === 'login') return <>{gate}</>;
 
   const handleSignOut = () => {
     clearHisAccess();
+    setHisStep('pin');
     reloadHisAccess(false);
     return signOut(auth);
   };
 
   return (
-    <div className="appear flex flex-col h-dvh selection:bg-indigo-100 pt-[env(safe-area-inset-top)]" id="main-layout-root">
+    <>
+    {gate}
+    <AnimatePresence>
+      {isWardPromptOpen && <WardPrompt isDarkMode={isDarkMode} onClose={() => setIsWardPromptOpen(false)} onChange={() => { setIsWardPromptOpen(false); setHisStep('scope'); }} />}
+    </AnimatePresence>
+    <div className="appear flex flex-col h-dvh selection:bg-indigo-100 pt-[env(safe-area-inset-top)]" id="main-layout-root" inert={!!step}>
       {/* Universal Sync banner or static top-bar */}
       <Header
         state={currentDutyState}
@@ -1883,6 +1905,7 @@ export default function App() {
         onFavoritesChange={updateFavorites}
         appMode={appMode}
         onHisSettingsChange={() => reloadHisAccess()}
+        onHisPin={() => setHisStep('pin')}
         isHelpOpen={isHelpOpen}
         setIsHelpOpen={setIsHelpOpen}
       />
@@ -3584,5 +3607,6 @@ export default function App() {
         </div>
       </main>
     </div>
+    </>
   );
 }

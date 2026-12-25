@@ -40,7 +40,6 @@ import {
   loadHisConfig,
   saveHisConfig,
   suggestCaselogTags,
-  verifyHisAccess,
 } from '../services/hisService';
 import { ChartRecord } from '../types';
 import { WARDS } from '../utils';
@@ -135,20 +134,75 @@ function Chip({ on, onClick, className = '', children }: { key?: string; on: boo
   );
 }
 
+/** 要帶入的科別和病房，可多選 */
+export function ScopePicker({ cfg, onChange }: { cfg: HisConfig; onChange: (patch: Partial<HisConfig>) => void }) {
+  return (
+    <div className="w-full space-y-4 text-xs">
+      {([['depts', '科別', Object.keys(DEPT_CODES)], ['wards', '病房', WARDS]] as const).map(([key, label, options]) => (
+        <fieldset key={key} className="space-y-2">
+          <legend className="font-bold">{label}</legend>
+          {/* 病房排成格子，10A 另起一行，同一樓的 A、B 才會相鄰 */}
+          <div className={key === 'wards' ? 'grid grid-cols-6 gap-1.5' : 'flex flex-wrap gap-1.5'}>
+            {options.map(x => (
+              <Chip
+                key={x}
+                className={key === 'wards' ? `!px-0 ${x === '10A' ? 'col-start-1' : ''}` : ''}
+                on={cfg[key].includes(x)}
+                onClick={() => onChange({ [key]: cfg[key].includes(x) ? cfg[key].filter(v => v !== x) : [...cfg[key], x] })}
+              >
+                {x}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <p className="text-[11px] opacity-60">兩種都選時要同時符合。只選病房會比較慢。</p>
+    </div>
+  );
+}
+
+/** 新增值班後問要不要換樓層 */
+const WARD_PROMPT_OFF_KEY = 'duty_ward_prompt_off';
+export const isWardPromptOn = () => !!getHisRole() && !localStorage.getItem(WARD_PROMPT_OFF_KEY);
+export function WardPrompt({ isDarkMode, onChange, onClose }: { isDarkMode: boolean; onChange: () => void; onClose: () => void }) {
+  const [cfg] = useState(loadHisConfig);
+  const [off, setOff] = useState(false);
+  const close = (next: () => void) => {
+    if (off) localStorage.setItem(WARD_PROMPT_OFF_KEY, '1');
+    next();
+  };
+  const scope = cfg.bedFill ? [...cfg.depts, ...cfg.wards].join('、') : '';
+  return (
+    <HisModalShell isDarkMode={isDarkMode} title="這次值班要更換樓層嗎？" onClose={() => close(onClose)} maxWidth="max-w-xs">
+      <div className="space-y-4 text-sm">
+        <p>目前帶入：<b className="font-semibold">{scope || '尚未選擇'}</b></p>
+        <p className="text-xs opacity-70">之後也可以到「設定 → 院內連線」更換。</p>
+        <label className="flex items-center gap-2 text-xs cursor-pointer">
+          <input type="checkbox" checked={off} onChange={e => setOff(e.target.checked)} className="w-4 h-4 accent-[var(--main)]" />
+          不再通知
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => close(onClose)} className="h-10 rounded-full border border-[var(--glass-line)] cursor-pointer">不用</button>
+          <button type="button" onClick={() => close(onChange)} className="btn-main h-10 rounded-full">更換樓層</button>
+        </div>
+      </div>
+    </HisModalShell>
+  );
+}
+
 export function HisSettingsModal({
   isDarkMode,
   onClose,
   onSaved,
+  onPin,
 }: {
   isDarkMode: boolean;
   onClose: () => void;
   onSaved?: (cfg: HisConfig) => void;
+  onPin?: () => void;
 }) {
   const [cfg, setCfg] = useState<HisConfig>(() => loadHisConfig());
-  const [pin, setPin] = useState(cfg.pin);
-  const [role, setRole] = useState<HisRole>(() => getHisRole());
-  const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState('');
+  const role = getHisRole();
 
   // 每個選項改了就存；關閉時（不管怎麼關）才通知外面重新抓一次名單
   const changedRef = useRef(false);
@@ -162,62 +216,20 @@ export function HisSettingsModal({
     changedRef.current = true;
   };
 
-  const connect = async () => {
-    setConnecting(true);
-    setError('');
-    try {
-      setRole(await verifyHisAccess(cfg.baseUrl, pin));
-      save({ pin: pin.trim() });
-    } catch (e: any) {
-      setError(e?.message || '連線失敗');
-    } finally {
-      setConnecting(false);
-    }
-  };
-
-  const toggle = (key: 'depts' | 'wards', v: string) =>
-    save({ [key]: cfg[key].includes(v) ? cfg[key].filter(x => x !== v) : [...cfg[key], v] });
-
   return (
     <HisModalShell isDarkMode={isDarkMode} title="院內連線" onClose={onClose} maxWidth="max-w-md">
       <div className="space-y-4 text-xs">
-        <form className="space-y-1.5" onSubmit={e => { e.preventDefault(); connect(); }}>
-          <div className="flex items-center justify-between">
-            <label htmlFor="his-pin" className="font-bold">PIN 碼</label>
-            <span className={`flex items-center gap-1 font-bold ${role ? 'text-emerald-700' : 'opacity-60'}`}>
-              {role && <Check size={12} className="stroke-[3]" />}
-              {role ? `已連線：${HIS_ROLE_LABEL[role]}` : HIS_ROLE_LABEL['']}
-            </span>
-          </div>
-          <div className="flex gap-2">
-            <input
-              id="his-pin"
-              type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              value={pin}
-              placeholder="有開 Tailscale 可以不填"
-              onChange={e => setPin(e.target.value)}
-              /* 只用系統字型：Safari 以 U+F79A 畫密碼圓點，會被醫院造字字型的空白字蓋掉 */
-              style={{ fontFamily: 'system-ui, sans-serif' }}
-              className={fieldClass}
-            />
-            <button
-              type="submit"
-              disabled={connecting}
-              className="shrink-0 px-4 rounded-full bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
-            >
-              <span className="text-xs font-bold">{connecting ? '連線中…' : '連線'}</span>
+        <div className="flex items-center justify-between gap-3">
+          <span className={`flex items-center gap-1 text-sm font-bold ${role ? 'text-emerald-700' : 'opacity-60'}`}>
+            {role && <Check size={14} className="stroke-[3]" />}
+            {role ? `已連線：${HIS_ROLE_LABEL[role]}` : HIS_ROLE_LABEL['']}
+          </span>
+          {onPin && (
+            <button type="button" onClick={onPin} className="shrink-0 h-9 px-4 rounded-full border border-[var(--glass-line)] text-xs font-bold cursor-pointer">
+              {role ? '更換 PIN' : '輸入 PIN'}
             </button>
-          </div>
-        </form>
-
-        {error && (
-          <div role="alert" className="shake px-3 py-2 rounded-xl font-medium flex items-start gap-2 bg-rose-50 text-rose-700 border border-rose-200">
-            <AlertCircle size={14} className="shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
+          )}
+        </div>
 
         {(role || isHisFeatureEnabled()) && (
           <>
@@ -235,16 +247,7 @@ export function HisSettingsModal({
             {cfg.bedFill && (
               <div className="space-y-4">
                 {!cfg.depts.length && !cfg.wards.length && <p className="text-rose-600 font-bold">請至少選一個科別或病房</p>}
-                {([['depts', '科別', Object.keys(DEPT_CODES)], ['wards', '病房', WARDS]] as const).map(([key, label, options]) => (
-                  <fieldset key={key} className="space-y-2">
-                    <legend className="font-bold">{label}</legend>
-                    {/* 病房排成格子，10A 另起一行，同一樓的 A、B 才會相鄰 */}
-                    <div className={key === 'wards' ? 'grid grid-cols-6 gap-1.5' : 'flex flex-wrap gap-1.5'}>
-                      {options.map(x => <Chip key={x} className={key === 'wards' ? `!px-0 ${x === '10A' ? 'col-start-1' : ''}` : ''} on={cfg[key].includes(x)} onClick={() => toggle(key, x)}>{x}</Chip>)}
-                    </div>
-                  </fieldset>
-                ))}
-                <p className="text-[11px] opacity-60">兩種都選時要同時符合。只選病房會比較慢。</p>
+                <ScopePicker cfg={cfg} onChange={save} />
               </div>
             )}
           </>

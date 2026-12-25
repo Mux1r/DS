@@ -7,13 +7,23 @@ import { WARDS, wardOf } from '../utils';
 
 const HIS_ENABLED_KEY = 'ds_his_enabled';
 const HIS_ROLE_KEY = 'ds_his_role';
+const HIS_PIN_KEY = 'ds_his_pin';
+const HIS_SKIP_KEY = 'ds_his_skip'; // 按過「略過」，不再主動問 PIN
+
+/** PIN 和身分：勾了「記住」存 localStorage，沒勾只留到關掉這個分頁 */
+const readAccess = (key: string) => sessionStorage.getItem(key) ?? localStorage.getItem(key) ?? '';
+export const forgetHisPin = () => [HIS_PIN_KEY, HIS_ROLE_KEY].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
+export const isHisPinKept = () => !!localStorage.getItem(HIS_PIN_KEY);
+export const skipHisPin = () => localStorage.setItem(HIS_SKIP_KEY, '1');
+/** 這台裝置還不知道身分，也沒按過略過：開啟時要先問 PIN */
+export const needsHisPin = () => !getHisRole() && !localStorage.getItem(HIS_SKIP_KEY);
 
 /** Bridge 依 PIN 回傳的身分（開 Tailscale 直連時不用 PIN，一律是 admin）。空字串＝還沒連過。 */
 export type HisRole = 'admin' | 'ent' | 'general' | '';
 
 export function getHisRole(): HisRole {
   try {
-    return (localStorage.getItem(HIS_ROLE_KEY) || '') as HisRole;
+    return readAccess(HIS_ROLE_KEY) as HisRole;
   } catch {
     return '';
   }
@@ -200,15 +210,13 @@ let cachedActiveNode: { url: string; at: number } | null = null;
 const ACTIVE_NODE_TTL_MS = 3 * 60 * 1000;
 
 // 節點有回應但不接受目前的 PIN（401）或已暫時鎖定（429）
-export class HisPinError extends Error {}
+export class HisPinError extends Error {
+  locked = false; // 錯太多次，暫時鎖住
+}
 
 function pinErrorFor(status: number, pin: string, serverMsg?: string): HisPinError {
-  if (status === 429) return new HisPinError(serverMsg || 'PIN 碼錯誤次數過多，請稍後再試');
-  return new HisPinError(
-    pin.trim()
-      ? 'PIN 碼不正確，請到設定的「院內連線」重新填寫'
-      : '沒有開 Tailscale 時要填 PIN 碼，請到設定的「院內連線」填寫'
-  );
+  if (status === 429) return Object.assign(new HisPinError(serverMsg || 'PIN 碼錯誤次數過多，請稍後再試'), { locked: true });
+  return new HisPinError(pin.trim() ? 'PIN 碼不正確' : '沒有開 Tailscale 時要填 PIN 碼，請到設定的「院內連線」填寫');
 }
 
 function firstResolved<T>(promises: Promise<T>[]): Promise<T> {
@@ -289,6 +297,12 @@ export function loadHisConfig(): HisConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
+    // 舊版把 PIN 和設定存在一起：搬出來，照舊記住
+    if (typeof parsed.pin === 'string') {
+      if (parsed.pin.trim()) localStorage.setItem(HIS_PIN_KEY, parsed.pin.trim());
+      delete parsed.pin;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    }
     let baseUrl = typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim()
       ? parsed.baseUrl.trim().replace(/\/+$/, '')
       : DEFAULT_HIS_CONFIG.baseUrl;
@@ -312,7 +326,7 @@ export function loadHisConfig(): HisConfig {
       depts: known(parsed.depts, Object.keys(DEPT_CODES)) ?? (legacyOn ? Object.keys(DEPT_CODES).filter(k => DEPT_CODES[k].includes(division)) : []),
       wards: known(parsed.wards, WARDS) ?? [],
       doctorCode: typeof parsed.doctorCode === 'string' ? parsed.doctorCode.trim() : '',
-      pin: typeof parsed.pin === 'string' ? parsed.pin.trim() : '',
+      pin: readAccess(HIS_PIN_KEY),
     };
   } catch {
     return { ...DEFAULT_HIS_CONFIG };
@@ -327,7 +341,7 @@ export function saveHisConfig(cfg: HisConfig): void {
       baseUrl: cfg.baseUrl.trim().replace(/\/+$/, '') || HIS_CLUSTER_URL,
       division: cfg.division.trim() || DEFAULT_HIS_CONFIG.division,
       doctorCode: cfg.doctorCode.trim(),
-      pin: cfg.pin.trim(),
+      pin: undefined, // 另外存，見 readAccess
     }));
   } catch {
     // ignore storage errors
@@ -336,8 +350,9 @@ export function saveHisConfig(cfg: HisConfig): void {
 
 /** 登出時清掉 PIN、身分和病人名單，不留給共用電腦的下一個人；選過的科、病房留著 */
 export function clearHisAccess(): void {
-  saveHisConfig({ ...loadHisConfig(), pin: '' });
-  localStorage.removeItem(HIS_ROLE_KEY);
+  loadHisConfig(); // 舊版的 PIN 先搬出來才清得到
+  forgetHisPin();
+  localStorage.removeItem(HIS_SKIP_KEY);
   localStorage.removeItem(TOMORROW_OR_CACHE_KEY);
   memoryTomorrowOrCache = null;
   clearCachedHisInpatients();
@@ -405,13 +420,16 @@ async function hisFetch<T>(
   }
 }
 
-/** 用這組 PIN 連一次，記下 Bridge 認得的身分 */
-export async function verifyHisAccess(baseUrl: string, pin = ''): Promise<HisRole> {
+/** 用這組 PIN 連一次，成功才記下 PIN 和 Bridge 認得的身分。keep = false 只留到關掉分頁 */
+export async function verifyHisAccess(baseUrl: string, pin = '', keep = true): Promise<HisRole> {
   cachedActiveNode = null; // 換 PIN 後，之前選好的節點不一定還能用
   const auth = await hisFetch<{ role?: string }>(baseUrl, '/api/auth', pin, 8000);
   const role = (['admin', 'ent', 'general'] as const).find(r => r === auth.role);
   if (!role) throw new Error('院內伺服器沒有回傳身分，請確認版本是最新的');
-  localStorage.setItem(HIS_ROLE_KEY, role);
+  forgetHisPin();
+  const store = keep ? localStorage : sessionStorage;
+  store.setItem(HIS_ROLE_KEY, role);
+  if (pin.trim()) store.setItem(HIS_PIN_KEY, pin.trim());
   return role;
 }
 
