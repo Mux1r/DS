@@ -94,7 +94,7 @@ const TASK_DOTS = [
 function OrderRow({ order, onToggle }: { order: GeneralOrder; onToggle: () => void; key?: string }) {
   const done = order.isCompleted;
   return (
-    <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border transition duration-200 ${done ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
+    <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border transition ${done ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
       <span className={`flex-1 leading-snug ${done ? 'text-slate-400' : 'text-amber-900'}`}><span className={`strike ${done ? 'done' : ''}`}>{order.orderTask}</span></span>
       <button type="button" role="checkbox" aria-checked={done} aria-label="完成" onClick={onToggle} className={`flex items-center justify-center rounded border shrink-0 w-[14px] h-[14px] ${done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}`}>
         <Check size={8} className="check stroke-[3]" />
@@ -2772,7 +2772,7 @@ export default function App() {
                       }`}
                     >
                       {/* Compact bed, name, diagnosis, triggers, and action buttons in one line */}
-                      <div className="transition-opacity duration-200 flex items-center justify-between gap-1.5 w-full">
+                      <div className="transition-opacity flex items-center justify-between gap-1.5 w-full">
                         {/* Left: Bed, name, and diagnosis — grip inside so justify-between always has 2 items */}
                         <div className="flex items-center gap-1.5 min-w-0 flex-1">
                           {isPatientEditMode && (
@@ -2855,8 +2855,8 @@ export default function App() {
                                     onClick={(e) => { e.stopPropagation(); setNewPatients((prev) => prev.map((item) => item.id === p.id ? { ...item, [key]: !item[key] } : item)); }}
                                     className={`widen relative overflow-hidden flex items-center justify-center h-5 rounded-full border shrink-0 not-first:ml-1.5 ${open ? 'w-[38px]' : 'w-5'} ${open && !done ? pill : 'border-transparent'}`}
                                   >
-                                    <span className={`absolute w-2.5 h-2.5 rounded-full transition duration-200 ${done ? 'bg-slate-200' : dot} ${open ? 'opacity-0 scale-50' : ''}`} />
-                                    <span className={`absolute text-xs font-semibold whitespace-nowrap transition duration-200 ${done ? 'text-slate-300' : text} ${open ? '' : 'opacity-0 scale-75'}`}>{label}</span>
+                                    <span className={`absolute w-2.5 h-2.5 rounded-full transition ${done ? 'bg-slate-200' : dot} ${open ? 'opacity-0 scale-50' : ''}`} />
+                                    <span className={`absolute text-xs font-semibold whitespace-nowrap transition ${done ? 'text-slate-300' : text} ${open ? '' : 'opacity-0 scale-75'}`}>{label}</span>
                                   </button>
                                 );
                               })}
@@ -3172,7 +3172,7 @@ export default function App() {
                       {/* Edit mode grip */}
                       {isOrderEditMode && <GripVertical size={14} className="text-slate-300 shrink-0 -ml-0.5" />}
                       {/* Content flow */}
-                      <div className="transition-opacity duration-200 flex-grow min-w-0 flex flex-col gap-0.5">
+                      <div className="transition-opacity flex-grow min-w-0 flex flex-col gap-0.5">
                         <div className="flex items-center justify-between gap-1">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
@@ -3217,7 +3217,7 @@ export default function App() {
                       {/* Interactive compact checkbox — wrapper expands hit zone to prevent accidental edit trigger */}
                       <div
                         onClick={(e) => e.stopPropagation()}
-                        className="transition-opacity duration-200 flex-shrink-0 flex items-center justify-center p-2 -m-2"
+                        className="transition-opacity flex-shrink-0 flex items-center justify-center p-2 -m-2"
                       >
                         <button
                           type="button"
@@ -3499,7 +3499,7 @@ export default function App() {
                       {/* Edit mode grip */}
                       {isHandoverEditMode && <GripVertical size={14} className="text-slate-300 shrink-0 mt-0.5" />}
                       {/* Content flow */}
-                      <div className="transition-opacity duration-200 flex-grow min-w-0 flex flex-col gap-0.5">
+                      <div className="transition-opacity flex-grow min-w-0 flex flex-col gap-0.5">
                         <div className="flex items-center justify-between gap-1 flex-wrap">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
