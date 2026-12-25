@@ -2748,7 +2748,7 @@ export default function App() {
                       }`}
                     >
                       {/* Compact bed, name, diagnosis, triggers, and action buttons in one line */}
-                      <div className="flex items-center justify-between gap-1.5 w-full">
+                      <div className="transition-opacity duration-200 flex items-center justify-between gap-1.5 w-full">
                         {/* Left: Bed, name, and diagnosis — grip inside so justify-between always has 2 items */}
                         <div className="flex items-center gap-1.5 min-w-0 flex-1">
                           {isPatientEditMode && (
@@ -3150,7 +3150,7 @@ export default function App() {
                       {/* Interactive compact checkbox — wrapper expands hit zone to prevent accidental edit trigger */}
                       <div
                         onClick={(e) => e.stopPropagation()}
-                        className="flex-shrink-0 flex items-center justify-center p-2 -m-2"
+                        className="transition-opacity duration-200 flex-shrink-0 flex items-center justify-center p-2 -m-2"
                       >
                         <button
                           type="button"
@@ -3174,7 +3174,7 @@ export default function App() {
                       </div>
 
                       {/* Content flow */}
-                      <div className="flex-grow min-w-0 flex flex-col gap-0.5">
+                      <div className="transition-opacity duration-200 flex-grow min-w-0 flex flex-col gap-0.5">
                         <div className="flex items-center justify-between gap-1 flex-wrap">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
@@ -3476,7 +3476,7 @@ export default function App() {
                       {/* Edit mode grip */}
                       {isHandoverEditMode && <GripVertical size={14} className="text-slate-300 shrink-0 mt-0.5" />}
                       {/* Content flow */}
-                      <div className="flex-grow min-w-0 flex flex-col gap-0.5">
+                      <div className="transition-opacity duration-200 flex-grow min-w-0 flex flex-col gap-0.5">
                         <div className="flex items-center justify-between gap-1 flex-wrap">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
