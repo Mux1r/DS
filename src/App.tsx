@@ -92,10 +92,10 @@ function OrderRow({ order, onToggle }: { order: GeneralOrder; onToggle: () => vo
   const done = order.isCompleted;
   return (
     <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border transition duration-200 ${done ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-amber-50/50 border-amber-100'}`}>
+      <span className={`flex-1 leading-snug ${done ? 'text-slate-400' : 'text-amber-900'}`}><span className={`strike ${done ? 'done' : ''}`}>{order.orderTask}</span></span>
       <button type="button" role="checkbox" aria-checked={done} aria-label="完成" onClick={onToggle} className={`flex items-center justify-center rounded border shrink-0 w-[14px] h-[14px] ${done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}`}>
         <Check size={8} className="check stroke-[3]" />
       </button>
-      <span className={`flex-1 leading-snug ${done ? 'text-slate-400' : 'text-amber-900'}`}><span className={`strike ${done ? 'done' : ''}`}>{order.orderTask}</span></span>
     </div>
   );
 }
@@ -3147,35 +3147,9 @@ export default function App() {
                     >
                       {/* Edit mode grip */}
                       {isOrderEditMode && <GripVertical size={14} className="text-slate-300 shrink-0 -ml-0.5" />}
-                      {/* Interactive compact checkbox — wrapper expands hit zone to prevent accidental edit trigger */}
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="transition-opacity duration-200 flex-shrink-0 flex items-center justify-center p-2 -m-2"
-                      >
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={o.isCompleted}
-                          aria-label="完成"
-                          id={`order-checkbox-tgl-${o.id}`}
-                          onClick={() => {
-                            setGeneralOrders((prev) =>
-                              prev.map((item) => item.id === o.id ? { ...item, isCompleted: !item.isCompleted } : item)
-                            );
-                          }}
-                          className={`w-4 h-4 rounded flex items-center justify-center border cursor-pointer ${
-                            o.isCompleted
-                              ? 'bg-emerald-600 border-emerald-600 text-white shadow-3xs'
-                              : 'border-slate-305 hover:border-slate-400 bg-white shadow-3xs'
-                          }`}
-                        >
-                          <Check size={8} className="check stroke-[3]" />
-                        </button>
-                      </div>
-
                       {/* Content flow */}
                       <div className="transition-opacity duration-200 flex-grow min-w-0 flex flex-col gap-0.5">
-                        <div className="flex items-center justify-between gap-1 flex-wrap">
+                        <div className="flex items-center justify-between gap-1">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
                               onClick={(e) => {
@@ -3215,6 +3189,31 @@ export default function App() {
                             </button>
                           )}
                         </div>
+                      </div>
+                      {/* Interactive compact checkbox — wrapper expands hit zone to prevent accidental edit trigger */}
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="transition-opacity duration-200 flex-shrink-0 flex items-center justify-center p-2 -m-2"
+                      >
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={o.isCompleted}
+                          aria-label="完成"
+                          id={`order-checkbox-tgl-${o.id}`}
+                          onClick={() => {
+                            setGeneralOrders((prev) =>
+                              prev.map((item) => item.id === o.id ? { ...item, isCompleted: !item.isCompleted } : item)
+                            );
+                          }}
+                          className={`w-4 h-4 rounded flex items-center justify-center border cursor-pointer ${
+                            o.isCompleted
+                              ? 'bg-emerald-600 border-emerald-600 text-white shadow-3xs'
+                              : 'border-slate-305 hover:border-slate-400 bg-white shadow-3xs'
+                          }`}
+                        >
+                          <Check size={8} className="check stroke-[3]" />
+                        </button>
                       </div>
                     </div>
                   );

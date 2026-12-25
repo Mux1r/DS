@@ -279,7 +279,7 @@ body {
 
 /* 透明玻璃：功能列、下拉選單、彈窗共用（與 Rixvia、Vitas 相同） */
 :root {
-  --surface: #ffffff;
+  --surface: #fcfdff;
   --lift-shadow: rgb(28 29 38 / 0.05);
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.6);
@@ -289,8 +289,8 @@ body {
   --glass-in: rgb(28 29 38 / 0.035);
   --glass-shadow: 0 6px 20px -10px rgb(28 29 38 / 0.18);
   --scrim: rgb(28 28 24 / 0.2);
-  --field: #fff;
-  --page: #f9fafc;
+  --field: #fcfdff;
+  --page: #e9edf3;
   --main: #3f8067;
   --wash-a: color-mix(in srgb, #ffb27a 34%, transparent);
   --wash-b: color-mix(in srgb, #8ea2f0 30%, transparent);

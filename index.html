@@ -8,7 +8,7 @@
     if (/iPhone|iPod/.test(navigator.userAgent)) document.querySelector('meta[name=viewport]').content = 'initial-scale=1.08, minimum-scale=1.08, maximum-scale=1.08, user-scalable=no, viewport-fit=cover';
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
     </script>
-    <meta name="theme-color" content="#F9FAFC" />
+    <meta name="theme-color" content="#e9edf3" />
     <!-- 先決定深淺色再開始畫，深色才不會先閃一下白底；App.tsx 直接讀這裡的結果 -->
     <script>
       (function () {
@@ -16,7 +16,7 @@
         try { saved = localStorage.getItem("duty_dark_mode"); } catch (e) {}
         var dark = saved === "true";
         document.documentElement.classList.toggle("dark", dark);
-        document.querySelector("meta[name=theme-color]").content = dark ? "#111318" : "#F9FAFC";
+        document.querySelector("meta[name=theme-color]").content = dark ? "#111318" : "#e9edf3";
       })();
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -58,7 +58,7 @@
   <body>
     <!-- 開場畫面：純 HTML/CSS，JS 還沒下載完就看得到；App 準備好後呼叫 window.__hideSplash() -->
     <style>
-      #splash { --bg: #F9FAFC; --ink: #323337; --mut: #6E6F74; --acc: #6E8D7C; position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif; text-align: center; }
+      #splash { --bg: #e9edf3; --ink: #323337; --mut: #6E6F74; --acc: #6E8D7C; position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif; text-align: center; }
       .dark #splash { --bg: #111318; --ink: #E5E6EA; --mut: #A5A6AC; --acc: #9DBBA9; }
       #splash > * { animation: sp-in .3s; }
       @keyframes sp-in { from { opacity: 0; } }
