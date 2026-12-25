@@ -250,6 +250,9 @@ body {
   }
 }
 
+/* 電話速記：透光的淡綠，字用深綠才清楚 */
+.btn-call { --dim: 0.85; border: 0.5px solid rgb(63 128 103 / 0.45); background: rgb(72 172 132 / 0.36); color: #1b4d3b; }
+.dark .btn-call { color: #cdeadb; }
 /* 資料夾式分頁：外形由 FolderShape 畫在最底層，分頁和面板自己都不上色、不描邊。
    .folder 不可以自成圖層（isolation、z-index），不然裡面的彈窗會被 top bar 蓋住 */
 @utility folder {

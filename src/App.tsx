@@ -2115,7 +2115,7 @@ export default function App() {
                 {/* Add shift popover form */}
                 <AnimatePresence>
                   {showAddShiftForm && (
-                    <motion.div {...anim.menu} className="absolute left-0 top-full mt-3 p-3 min-w-[200px] glass [--tone:var(--surface)] rounded-[22px] z-50">
+                    <motion.div {...anim.menu} className="absolute left-0 top-full mt-3 p-3 min-w-[200px] glass rounded-[22px] z-50">
                       <p className="text-xs font-semibold text-slate-500 mb-2">新增值班區間</p>
                       <div className="flex flex-col gap-2">
                         <div className="flex items-center gap-1.5">
@@ -2165,7 +2165,7 @@ export default function App() {
                   id="quick-phone-add-trigger-desktop"
                   data-tour="phone"
                   onClick={() => { setShowQuickPhoneAdd(true); clearQp(); }}
-                  className="flex items-center justify-center gap-2.5 btn-main rounded-full py-1 px-5"
+                  className="flex items-center justify-center gap-2.5 btn-call rounded-full py-1 px-5"
                 >
                   <PhoneCall size={14} className="shrink-0" />
                   <span className="text-sm font-medium tracking-[0.2em]">電話速記</span>
@@ -2436,7 +2436,7 @@ export default function App() {
             id="quick-phone-add-trigger-mobile"
             data-tour="phone"
             onClick={() => { setShowQuickPhoneAdd(true); clearQp(); }}
-            className="flex items-center justify-center gap-2.5 btn-main rounded-full h-9 px-4 flex-1 min-w-0"
+            className="flex items-center justify-center gap-2.5 btn-call rounded-full h-9 px-4 flex-1 min-w-0"
           >
             <PhoneCall size={14} className="shrink-0" />
             <span className="text-sm font-medium tracking-[0.2em]">電話速記</span>
