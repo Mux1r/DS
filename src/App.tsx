@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { DutyState, NewPatient, GeneralOrder, HandoverPatient, SyncStatus, Shift, ChartRecord, FavoritePatient, LostShift } from './types';
 import { formatBedInput, parseBed, compareBed } from './utils';
 import { db, auth } from './firebase';
@@ -15,7 +15,6 @@ import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favori
 // Import UI components
 import Header from './components/Header';
 import type { IconStyle } from './homeIcon';
-import switchTheme from './switchTheme';
 import BrandMark from './components/BrandMark';
 import FolderShape from './components/FolderShape';
 import StatsBanner from './components/StatsBanner';
@@ -102,10 +101,8 @@ function OrderRow({ order, onToggle }: { order: GeneralOrder; onToggle: () => vo
 }
 
 export default function App() {
-  // Dark mode state with automatic persistent storage
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
-    return localStorage.getItem('duty_dark_mode') === 'true';
-  });
+  // index.html 開頭已經決定好了
+  const [isDarkMode, setIsDarkMode] = useState(() => document.documentElement.classList.contains('dark'));
 
   // Active board section selector (New Patients / Orders / Handovers)
   const [mobileTab, setMobileTab] = useState<'new' | 'orders' | 'handovers'>('new');
@@ -121,8 +118,9 @@ export default function App() {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // Side-effect to apply the dark theme class to the document node
-  useEffect(() => {
-    switchTheme(() => document.documentElement.classList.toggle('dark', isDarkMode));
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('dark', isDarkMode);
+    anim.tintBrowser();
     localStorage.setItem('duty_dark_mode', String(isDarkMode));
   }, [isDarkMode]);
 
@@ -415,10 +413,13 @@ export default function App() {
   const localJsonRef = useRef('');
   const lastSyncedJsonRef = useRef<string | null>(null); // null = this shift not yet loaded
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const panelNewRef = useRef<HTMLDivElement>(null);
-  const panelOrdersRef = useRef<HTMLDivElement>(null);
-  const panelHandoversRef = useRef<HTMLDivElement>(null);
-  anim.useTurn({ new: panelNewRef, orders: panelOrdersRef, handovers: panelHandoversRef }[mobileTab], ['new', 'orders', 'handovers'].indexOf(mobileTab));
+  // 換分頁只動面板的內容；Pheluna 和 Selene 互換時整塊換，top bar 只換值班日期
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const shiftRef = useRef<HTMLDivElement>(null);
+  anim.useTurn(panelsRef, ['new', 'orders', 'handovers'].indexOf(mobileTab));
+  anim.useTurn(bodyRef, appMode === 'charts' ? 1 : 0);
+  anim.useTurn(shiftRef, appMode === 'charts' ? 1 : 0);
 
   // --- Inline Patient Form Fields ---
   const [pBed, setPBed] = useState('');
@@ -510,19 +511,14 @@ export default function App() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isDateDropdownOpen, showAddShiftForm]);
 
+  // 點清單以外的地方就離開編輯
   useEffect(() => {
     if (!isPatientEditMode && !isOrderEditMode && !isHandoverEditMode) return;
     const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (isPatientEditMode && panelNewRef.current && !panelNewRef.current.contains(target)) {
-        setIsPatientEditMode(false);
-      }
-      if (isOrderEditMode && panelOrdersRef.current && !panelOrdersRef.current.contains(target)) {
-        setIsOrderEditMode(false);
-      }
-      if (isHandoverEditMode && panelHandoversRef.current && !panelHandoversRef.current.contains(target)) {
-        setIsHandoverEditMode(false);
-      }
+      if (panelsRef.current?.contains(e.target as Node)) return;
+      setIsPatientEditMode(false);
+      setIsOrderEditMode(false);
+      setIsHandoverEditMode(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -1859,7 +1855,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col h-dvh selection:bg-indigo-100 pt-[env(safe-area-inset-top)]" id="main-layout-root">
+    <div className="appear flex flex-col h-dvh selection:bg-indigo-100 pt-[env(safe-area-inset-top)]" id="main-layout-root">
       {/* Universal Sync banner or static top-bar */}
       <Header
         state={currentDutyState}
@@ -1926,7 +1922,7 @@ export default function App() {
                     aria-expanded={isModeMenuOpen}
                   >
                     <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-indigo-600 max-[340px]:hidden" />
-                    <span className="text-[14px] font-bold">{appMode === 'charts' ? 'Selene' : <>Phe<span className="text-indigo-600">luna</span></>}</span>
+                    <span key={appMode} className="tick text-[14px] font-bold">{appMode === 'charts' ? 'Selene' : <>Phe<span className="text-indigo-600">luna</span></>}</span>
                   </button>
                   <AnimatePresence>
                     {isModeMenuOpen && (
@@ -1962,8 +1958,8 @@ export default function App() {
                 </span>
               )}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}
-              {appMode === 'duty' && <>
-              {/* Shift selector + add button (shared ref for click-outside) */}
+              <div ref={shiftRef}>
+              {appMode === 'duty' && (
               <div ref={dateDropdownRef} className="relative flex items-center">
                 {/* Dropdown toggle */}
                 <button
@@ -2157,7 +2153,8 @@ export default function App() {
                   )}
                 </AnimatePresence>
               </div>
-              </>}
+              )}
+              </div>
             </div>
 
             {/* DESKTOP: phone button inline in Row 1 */}
@@ -2167,16 +2164,12 @@ export default function App() {
                   type="button"
                   id="quick-phone-add-trigger-desktop"
                   data-tour="phone"
-                  onClick={() => { setShowQuickPhoneAdd(!showQuickPhoneAdd); clearQp(); }}
-                  className={`group relative flex items-center justify-center gap-2.5 btn-main rounded-full py-1 px-5 cursor-pointer ${
-                showQuickPhoneAdd ? '[--main:#a5626a]' : ''
-              }`}
-            >
-              <PhoneCall size={14} className="relative shrink-0" />
-              <span className="relative text-sm font-medium tracking-[0.2em]">
-                {showQuickPhoneAdd ? '關閉速記' : '電話速記'}
-              </span>
-            </button>
+                  onClick={() => { setShowQuickPhoneAdd(true); clearQp(); }}
+                  className="flex items-center justify-center gap-2.5 btn-main rounded-full py-1 px-5"
+                >
+                  <PhoneCall size={14} className="shrink-0" />
+                  <span className="text-sm font-medium tracking-[0.2em]">電話速記</span>
+                </button>
                 <label className="flex items-center gap-1.5 rounded-full border field px-3 py-1.5 focus-within:border-emerald-400">
                   <span className="text-xs text-slate-500 shrink-0">上線</span>
                   <input
@@ -2262,37 +2255,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Row 2: MOBILE ONLY — 電話速記 full-width button */}
-          <div className={`md:hidden items-center gap-1.5 ${appMode === 'duty' ? 'flex' : 'hidden'}`}>
-            <button
-              type="button"
-              id="quick-phone-add-trigger-mobile"
-              data-tour="phone"
-              onClick={() => { setShowQuickPhoneAdd(!showQuickPhoneAdd); clearQp(); }}
-              className={`group relative flex items-center justify-center gap-2.5 btn-main rounded-full h-9 px-4 cursor-pointer flex-1 min-w-0 ${
-                showQuickPhoneAdd ? '[--main:#a5626a]' : ''
-              }`}
-            >
-              <PhoneCall size={14} className="relative shrink-0" />
-              <span className="relative text-sm font-medium tracking-[0.2em]">
-                {showQuickPhoneAdd ? '關閉速記' : '電話速記'}
-              </span>
-            </button>
-            <label className="flex items-center gap-1 shrink-0 h-9 rounded-full border field px-3 focus-within:border-emerald-400">
-              <span className="text-xs text-slate-500 shrink-0">上線</span>
-              <input
-                type="tel"
-                inputMode="tel"
-                autoComplete="off"
-                value={onlineNumber}
-                onChange={e => updateOnlineNumber(e.target.value)}
-                placeholder="號碼"
-                disabled={!selectedShiftId}
-                title="上線號碼"
-                className="w-24 text-sm font-medium tracking-wide bg-transparent focus:outline-hidden text-slate-800"
-              />
-            </label>
-          </div>
         </div>      {/* 📞護理師來電：萬用快速登記面板 (全螢幕加大版) */}
         <AnimatePresence>
           {showQuickPhoneAdd && (
@@ -2466,6 +2428,35 @@ export default function App() {
         </AnimatePresence>
 
 
+        <div ref={bodyRef} className="flex-1 min-h-0 flex flex-col">
+        {/* 手機：電話速記 */}
+        <div className={`md:hidden shrink-0 mb-2 items-center gap-1.5 ${appMode === 'duty' ? 'flex' : 'hidden'}`}>
+          <button
+            type="button"
+            id="quick-phone-add-trigger-mobile"
+            data-tour="phone"
+            onClick={() => { setShowQuickPhoneAdd(true); clearQp(); }}
+            className="flex items-center justify-center gap-2.5 btn-main rounded-full h-9 px-4 flex-1 min-w-0"
+          >
+            <PhoneCall size={14} className="shrink-0" />
+            <span className="text-sm font-medium tracking-[0.2em]">電話速記</span>
+          </button>
+          <label className="flex items-center gap-1 shrink-0 h-9 rounded-full border field px-3 focus-within:border-emerald-400">
+            <span className="text-xs text-slate-500 shrink-0">上線</span>
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              value={onlineNumber}
+              onChange={e => updateOnlineNumber(e.target.value)}
+              placeholder="號碼"
+              disabled={!selectedShiftId}
+              title="上線號碼"
+              className="w-24 text-sm font-medium tracking-wide bg-transparent focus:outline-hidden text-slate-800"
+            />
+          </label>
+        </div>
+
         {/* 病歷模式：跨值班的病歷號 / 標籤 / 紀錄 */}
         {appMode === 'charts' && (
           <ChartsTab records={chartRecords} onChange={setChartRecords} tags={chartTags} onTagsChange={setChartTags} search={searchQuery} isDarkMode={isDarkMode} />
@@ -2482,10 +2473,9 @@ export default function App() {
             activeTab={mobileTab}
             onTabChange={setMobileTab}
           />
-          
+          <div ref={panelsRef} className="flex-1 min-h-0 flex flex-col">
           {/* ================= COLUMN 1: 新病人 Checklist ================= */}
           <div
-            ref={panelNewRef}
             id="panel-new-patients"
             className={`relative flex-1 min-h-0 flex flex-col gap-2 rounded-tr-xl md:rounded-b-xl px-2.5 pt-2.5 ${
               mobileTab !== 'new' ? 'hidden' : 'flex'
@@ -2918,7 +2908,6 @@ export default function App() {
 
           {/* ================= COLUMN 2: 一般醫囑開立 ================= */}
           <div
-            ref={panelOrdersRef}
             id="panel-general-orders"
             className={`relative flex-1 min-h-0 flex flex-col gap-2 rounded-t-xl md:rounded-b-xl px-2.5 pt-2.5 ${
               mobileTab !== 'orders' ? 'hidden' : 'flex'
@@ -3236,7 +3225,6 @@ export default function App() {
 
           {/* ================= COLUMN 3: 交班病人特別關注 ================= */}
           <div
-            ref={panelHandoversRef}
             id="panel-handovers"
             className={`relative flex-1 min-h-0 flex flex-col gap-2 rounded-tl-xl md:rounded-b-xl px-2.5 pt-2.5 ${
               mobileTab !== 'handovers' ? 'hidden' : 'flex'
@@ -3590,7 +3578,9 @@ export default function App() {
               )}
             </SlideList>
           </div>
+          </div>
 
+        </div>
         </div>
       </main>
     </div>

@@ -126,6 +126,12 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [isShiftSectionOpen, setIsShiftSectionOpen] = useState(false);
   const [isHisSettingsOpen, setIsHisSettingsOpen] = useState(false);
   const hisEnabled = isHisFeatureEnabled();
+  // 教學講的是值班列表的畫面，病歷紀錄模式不提供
+  const startTour = appMode === 'duty' ? () => {
+    setIsHelpOpen(false);
+    setIsSidebarOpen(false);
+    setTimeout(() => setIsTourOpen(true), 300); // 等設定頁收完
+  } : undefined;
   const selectedShift = availableShifts.find(s => s.id === selectedShiftId);
 
   // Esc 關掉最上層：先回報視窗，再設定頁（教學自己處理 Esc）
@@ -133,6 +139,8 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isFeedbackOpen) setIsFeedbackOpen(false);
+      else if (isIconGuideOpen) setIsIconGuideOpen(false);
+      else if (isInstallGuideOpen) setIsInstallGuideOpen(false);
       else if (isHelpOpen) setIsHelpOpen(false);
       else if (isHisSettingsOpen) setIsHisSettingsOpen(false);
       else if (isFavoritesOpen) setIsFavoritesOpen(false);
@@ -141,7 +149,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isFeedbackOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
+  }, [isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
 
   const handleCopyHandover = () => {
     const text = generateHandoverText(state);
@@ -154,12 +162,12 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     <>
       <AnimatePresence>
         {isSidebarOpen && (
-          <motion.div {...anim.page}
+          <motion.div {...anim.sheet}
             id="sidebar-drawer-portal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="settings-title"
-            className="fixed inset-0 z-50 flex flex-col page-glass backdrop-blur-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+            className="page-wash fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
           >
             <div className="shrink-0 border-b border-slate-200 dark:border-white/10">
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
@@ -225,9 +233,9 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   copied={copiedLink}
                   onShare={shareApp}
                   installed={!!iconGuidePlatform}
-                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : (setIsSidebarOpen(false), handleInstallApp()))}
-                  onTour={appMode === 'duty' ? () => { setIsSidebarOpen(false); setIsTourOpen(true); } : undefined}
-                  onChangelog={() => { setIsSidebarOpen(false); setIsHelpOpen(true); }}
+                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : handleInstallApp())}
+                  onTour={startTour}
+                  onChangelog={() => setIsHelpOpen(true)}
                   onFeedback={() => setIsFeedbackOpen(true)}
                 />
   
@@ -296,13 +304,12 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
           <HelpModal
             isDarkMode={isDarkMode}
             onClose={() => setIsHelpOpen(false)}
-            // 教學講的是值班列表的畫面，病歷紀錄模式不提供
-            onStartTour={appMode === 'duty' ? () => { setIsHelpOpen(false); setIsTourOpen(true); } : undefined}
+            onStartTour={startTour}
           />
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {isTourOpen && <Tour steps={TOUR_STEPS} isDarkMode={isDarkMode} onClose={() => setIsTourOpen(false)} />}
+        {isTourOpen && <Tour steps={TOUR_STEPS} className="text-slate-800" onClose={() => setIsTourOpen(false)} />}
       </AnimatePresence>
       <InstallPrompt
         appName="Pheluna"
