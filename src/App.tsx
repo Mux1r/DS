@@ -2095,9 +2095,9 @@ export default function App() {
                       type="button"
                       onClick={() => { setShowAddShiftForm(o => !o); setIsDateDropdownOpen(false); }}
                       title="新增值班區間"
-                      className="ml-2 flex items-center justify-center w-6 h-6 rounded-full text-slate-300 hover:text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0"
+                      className="ml-2 flex items-center justify-center w-7 h-7 max-[350px]:ml-1 max-[350px]:w-6 max-[350px]:h-6 rounded-full border border-[var(--bar-btn-line)] text-slate-600 hover:bg-slate-100 shrink-0"
                     >
-                      <Plus size={12} strokeWidth={2.5} />
+                      <Plus size={14} strokeWidth={2.25} />
                     </button>
                   ) : (
                     <button
