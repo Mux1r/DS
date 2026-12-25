@@ -205,7 +205,7 @@ export function HisSettingsModal({
             <button
               type="submit"
               disabled={connecting}
-              className="shrink-0 px-4 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
+              className="shrink-0 px-4 rounded-full bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
             >
               <span className="text-xs font-bold">{connecting ? '連線中…' : '連線'}</span>
             </button>
@@ -444,7 +444,7 @@ export function HisOrImportModal({
                   key={label as string}
                   type="button"
                   onClick={() => setQuickRange(days as number)}
-                  className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100 cursor-pointer"
+                  className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100 cursor-pointer"
                 >
                   {label}
                 </button>
@@ -490,7 +490,7 @@ export function HisOrImportModal({
               type="button"
               onClick={() => loadSurgeries()}
               disabled={loading}
-              className="flex items-center gap-1 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1 px-3 py-1 rounded-full bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
               查詢
@@ -625,7 +625,7 @@ export function HisOrImportModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3 h-9 rounded-xl font-bold opacity-70 hover:opacity-100 cursor-pointer"
+                className="px-3 h-9 rounded-full font-bold opacity-70 hover:opacity-100 cursor-pointer"
               >
                 取消
               </button>
@@ -633,7 +633,7 @@ export function HisOrImportModal({
                 type="button"
                 onClick={handleConfirmImport}
                 disabled={visibleRows.filter(v => selected.has(v.key)).length === 0}
-                className="flex items-center gap-1 px-4 h-9 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
+                className="flex items-center gap-1 px-4 h-9 rounded-full bg-indigo-600 text-white font-bold hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
               >
                 <Check size={14} className="stroke-[3]" />
                 匯入選取 ({visibleRows.filter(v => selected.has(v.key)).length})
@@ -789,7 +789,7 @@ export function HisPatientReportModal({
                 <button
                   type="button"
                   onClick={handleCopyIdentity}
-                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                 >
                   {copiedIdentity ? <Check size={12} className="draw text-emerald-600 stroke-[3]" /> : <ClipboardCopy size={12} />}
                   {copiedIdentity ? '已複製' : '複製病歷/姓名'}
@@ -926,7 +926,7 @@ export function HisPatientReportModal({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="flex items-center gap-1 px-3 h-9 rounded-xl border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 cursor-pointer"
+                  className="flex items-center gap-1 px-3 h-9 rounded-full border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 cursor-pointer"
                 >
                   {copied ? <Check size={13} className="draw text-emerald-600 stroke-[3]" /> : <ClipboardCopy size={13} />}
                   {copied ? '已複製摘要' : '複製摘要'}
@@ -938,7 +938,7 @@ export function HisPatientReportModal({
                       onAppendNote(formatDetailSummary(detail, { mrn: resolvedMrn, name: resolvedName }));
                       onClose();
                     }}
-                    className="flex items-center gap-1 px-3.5 h-9 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer"
+                    className="flex items-center gap-1 px-3.5 h-9 rounded-full bg-indigo-600 text-white font-bold hover:bg-indigo-700 cursor-pointer"
                   >
                     <FilePlus2 size={13} />
                     附加到筆記

@@ -74,7 +74,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isStandalone] = useState(isAppStandalone);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
   const [isInstallGuideOpen, setIsInstallGuideOpen] = useState(false);
 
   useEffect(() => {
@@ -86,14 +86,14 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
-  const handleInstallApp = async () => {
+  const handleInstallApp = () => {
     if (!deferredPrompt) {
       setIsInstallGuideOpen(true);
       return;
     }
     deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') setDeferredPrompt(null);
+    // 安裝視窗一次只能開一次，取消後要等瀏覽器再給
+    setDeferredPrompt(null);
   };
   // 手機開系統分享選單，電腦直接複製；只給首頁網址，不帶參數
   const [copiedLink, setCopiedLink] = useState(false);

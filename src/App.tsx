@@ -553,10 +553,10 @@ export default function App() {
       { id: 'pv-h3', bed: '1416', name: '', diagnosis: 'DM foot', note: '會診整外', attentionPoints: '', status: 'stable', isHandedOver: false, isConsult: true, createdAt: now },
     ]);
     setChartRecords([
-      { id: 'pv-c1', mrn: '1234567', name: '', tags: ['鼓室圖', 'ABR', '純音聽力', 'EPA07 耳與聽力'], note: '雙側聽損評估', createdAt: now },
-      { id: 'pv-c2', mrn: '2345678', name: '', tags: ['鼻竇手術', '內視鏡'], note: 'CRS s/p FESS', createdAt: now, caselogDone: true },
+      { id: 'pv-c1', mrn: '1234567', name: '', tags: ['鼓室圖', 'ABR', '純音聽力', 'EPA07 耳與聽力'], note: '病歷號: 1234567 姓名: 測試甲*1. Bilateral SNHL\n*2. Tinnitus, right', createdAt: now },
+      { id: 'pv-c2', mrn: '2345678', name: '', tags: ['鼻竇手術', '內視鏡'], note: '姓名：測試乙\n* CRS s/p FESS', createdAt: now, caselogDone: true },
       { id: 'pv-c3', mrn: '3456789', name: '', tags: ['頸廓清', '腮腺', 'EPA06 頭頸腫塊'], note: '', createdAt: now },
-      { id: 'pv-c4', mrn: '4567890', name: '', tags: [], note: '還沒上標籤', createdAt: now },
+      { id: 'pv-c4', mrn: '4567890', name: '', tags: [], note: '姓名:\n*Neck mass, left', createdAt: now },
     ]);
     setSyncStatus({ lastSynced: null, isSyncing: false, statusText: '🧪 預覽模式：假資料，不會存檔', error: false });
   }, []);

@@ -51,7 +51,7 @@ export default function LoginScreen() {
 
         {import.meta.env.DEV && (
           <button
-            onClick={() => { window.location.search = '?preview'; }}
+            onClick={() => { window.location.search = '?preview&his=1'; }}
             className="w-full py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer"
           >
             <span className="text-xs font-bold text-slate-600">本機測試帳號（假資料）</span>
