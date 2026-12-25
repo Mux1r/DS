@@ -128,7 +128,7 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
               <input type="file" accept="image/*" className="sr-only" onChange={e => pickImage(e.target.files?.[0])} />
             </label>
           )}
-          {error && <p role="alert" className="text-rose-600 font-medium">{error}</p>}
+          {error && <p role="alert" className="shake text-rose-600 font-medium">{error}</p>}
           <p className="text-[10px] leading-relaxed opacity-60">
             會附上版本號、瀏覽器類型{user?.email ? `和 ${user.email}` : ''}。請不要寫病人的姓名或病歷號，截圖裡也不要有。
           </p>
@@ -141,7 +141,7 @@ export default function Feedback({ user, isDarkMode, onClose }: Props) {
             disabled={sending || sent}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-white disabled:opacity-80 cursor-pointer ${sent ? 'bg-[#5f7f6d]' : 'bg-[#60788c] hover:brightness-110'}`}
           >
-            {sent ? <Check size={14} /> : sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+            {sent ? <Check size={14} className="draw" /> : sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
             {sent ? '已送出，謝謝' : sending ? '送出中…' : '送出'}
           </button>
         </div>

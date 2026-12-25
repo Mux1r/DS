@@ -89,7 +89,7 @@ function DraftForm({ initial, submitLabel, onSubmit, onCancel }: {
         <span className="font-bold opacity-70">追蹤筆記</span>
         <textarea value={d.note} onChange={set('note')} rows={3} className={`${fieldClass} resize-none`} placeholder="想追蹤什麼，例如：出院後回診看病理" />
       </label>
-      {error && <p role="alert" className="text-rose-600 font-medium">{error}</p>}
+      {error && <p role="alert" className="shake text-rose-600 font-medium">{error}</p>}
       <div className="flex justify-end gap-2 font-bold">
         <button type="button" onClick={onCancel} className="px-3 h-8 rounded-xl opacity-70 hover:opacity-100 cursor-pointer">取消</button>
         <button type="button" onClick={submit} className="flex items-center gap-1 px-3.5 h-8 rounded-xl bg-[#60788c] text-white cursor-pointer hover:brightness-110">
@@ -244,7 +244,7 @@ export function FavoriteButton({ onClick, justSaved }: { onClick: () => void; ju
       onClick={onClick}
       title={justSaved ? '已收藏' : '收藏這位病人，之後追蹤'}
       aria-label={justSaved ? '已收藏' : '收藏病人'}
-      className="w-8 h-8 flex items-center justify-center shrink-0 text-[#e3a21a] dark:text-[#f2b83a] transition-transform hover:scale-110 active:scale-90 cursor-pointer"
+      className="w-8 h-8 flex items-center justify-center shrink-0 text-[#e3a21a] dark:text-[#f2b83a] cursor-pointer"
     >
       <Star size={17} strokeWidth={2.5} className={justSaved ? 'fill-current' : ''} />
     </button>

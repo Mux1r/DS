@@ -213,7 +213,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   <ControlTile kind="big" className="row-span-2" icon={<CalendarDays size={18} />} tone="indigo" label={selectedShift ? shiftLabel(selectedShift) : '還沒有值班'} sub="值班管理" aria-haspopup="dialog" onClick={() => setIsShiftSectionOpen(true)} />
                   <ControlTile kind="pill" icon={<Star size={18} className={favorites.length ? 'fill-current' : ''} />} tone="gold" label="收藏病人" sub={`${favorites.length} 位`} aria-haspopup="dialog" onClick={() => setIsFavoritesOpen(true)} />
                   <ControlTile kind="pill" icon={<Building2 size={18} />} tone="teal" label="院內連線" sub={HIS_ROLE_LABEL[getHisRole()] + (isBedFillOn() ? ' · 自動帶入' : '')} aria-haspopup="dialog" onClick={() => setIsHisSettingsOpen(true)} />
-                  <ControlTile kind="slim" className="col-span-2" id="copy-handover-text-btn" icon={copiedHandover ? <Check size={15} /> : <ClipboardCopy size={15} />} tone="lime" label={copiedHandover ? '已複製交班簡報' : '複製交班簡報'} onClick={handleCopyHandover} />
+                  <ControlTile kind="slim" className="col-span-2" id="copy-handover-text-btn" icon={copiedHandover ? <Check size={15} className="draw" /> : <ClipboardCopy size={15} />} tone="lime" label={copiedHandover ? '已複製交班簡報' : '複製交班簡報'} onClick={handleCopyHandover} />
                 </div>
   
                 {/* 四個 app 都相同 */}

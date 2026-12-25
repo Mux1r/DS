@@ -35,7 +35,7 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, his, isDar
       <span className="mt-1.5 flex items-center gap-2">
         <span className="flex-1 min-w-0 break-all select-all rounded-lg px-2.5 py-2 text-[11px] bg-black/5 dark:bg-white/10">{link}</span>
         <button type="button" onClick={copy} className="shrink-0 h-9 px-3 rounded-full flex items-center gap-1.5 text-white bg-[#5b7993] cursor-pointer">
-          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? <Check className="draw w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           <span className="text-xs font-bold" aria-live="polite">{copied ? '已複製' : '複製'}</span>
         </button>
       </span>

@@ -41,13 +41,13 @@ export default function StatsBanner({ state, activeTab, onTabChange }: StatsBann
             onClick={() => onTabChange(key)}
             aria-pressed={active}
             data-folder-tab={active || undefined}
-            className={`flex-1 flex items-center justify-center gap-1.5 text-sm font-semibold cursor-pointer select-none transition-colors ${
+            className={`flex-1 flex items-center justify-center gap-1.5 text-sm font-semibold cursor-pointer select-none ${
               active ? text : 'rounded-t-xl text-slate-600 hover:text-slate-800'
             }`}
           >
             <Icon size={14} className="shrink-0 max-[350px]:hidden" />
             {label}
-            <span className={`min-w-[18px] px-1 py-0.5 rounded-md text-[11px] text-center tabular-nums leading-none shrink-0 ${badge}`}>{count}</span>
+            <span key={count} className={`tick min-w-[18px] px-1 py-0.5 rounded-md text-[11px] text-center tabular-nums leading-none shrink-0 ${badge}`}>{count}</span>
           </button>
         );
       })}

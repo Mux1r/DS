@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 @import "./control-center.css" layer(components);
+@import "./motion.css" layer(components);
 /* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區；一律置於 font-family 第一順位） */
 @font-face {
   font-family: "HospitalEUDC";
@@ -100,24 +101,6 @@
 
   --animate-pulse-once: pulse-once 0.5s ease-out;
   @keyframes pulse-once { 50% { opacity: 0.45; } }
-}
-
-/* 按鈕、輸入框的顏色／大小變化一律帶短過渡；放在 base 層，個別寫了 duration 的照自己的 */
-@layer base {
-  button, a, input, textarea, select, label {
-    transition-property: color, background-color, border-color, box-shadow, opacity, transform, filter;
-    transition-duration: 150ms;
-    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-}
-
-/* 系統開了「減少動態效果」就全部關掉 */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
 }
 
 html, body {
@@ -356,12 +339,13 @@ body {
 @utility scrim { background-color: var(--scrim); }
 /* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
 @utility bar-btn {
+  --hover: 1;
   height: 32px;
   border: 1px solid var(--bar-btn-line);
   border-radius: 999px;
   box-shadow: 0 1px 2px rgb(28 29 38 / 0.06);
-  &:hover, &[aria-expanded="true"] { border-color: currentColor; }
-  &:active { opacity: 0.6; }
+  &[aria-expanded="true"] { border-color: currentColor; }
+  @media (hover: hover) and (pointer: fine) { &:hover { border-color: currentColor; } }
 }
 .dark :is(.glass, .glass-modal, .glass-bar) .bg-white {
   background-color: var(--glass-in) !important;

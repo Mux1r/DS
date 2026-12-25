@@ -213,7 +213,7 @@ export function HisSettingsModal({
         </form>
 
         {error && (
-          <div role="alert" className="px-3 py-2 rounded-xl font-medium flex items-start gap-2 bg-rose-50 text-rose-700 border border-rose-200">
+          <div role="alert" className="shake px-3 py-2 rounded-xl font-medium flex items-start gap-2 bg-rose-50 text-rose-700 border border-rose-200">
             <AlertCircle size={14} className="shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
@@ -229,9 +229,7 @@ export function HisSettingsModal({
               className="w-full flex items-center justify-between gap-3 pt-4 border-t border-black/10 dark:border-white/10 text-left cursor-pointer"
             >
               <span className="text-sm font-bold">輸入床號自動帶入病人資料</span>
-              <span aria-hidden className={`relative w-10 h-6 rounded-full shrink-0 transition-colors ${cfg.bedFill ? 'bg-emerald-600' : 'bg-black/20 dark:bg-white/20'}`}>
-                <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-[#fff] shadow transition-transform ${cfg.bedFill ? 'translate-x-4' : ''}`} />
-              </span>
+              <span className="switch" />
             </button>
 
             {cfg.bedFill && (
@@ -527,7 +525,7 @@ export function HisOrImportModal({
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
+            <div className="shake p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
               <AlertCircle size={15} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -546,7 +544,7 @@ export function HisOrImportModal({
                 return (
                   <label
                     key={key}
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer ${
                       checked
                         ? 'bg-indigo-50/70 border-indigo-300'
                         : 'border-black/10 dark:border-white/10 hover:bg-black/5'
@@ -765,7 +763,7 @@ export function HisPatientReportModal({
       >
         <div className="space-y-3 text-xs">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
+            <div className="shake p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
               <AlertCircle size={15} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -793,7 +791,7 @@ export function HisPatientReportModal({
                   onClick={handleCopyIdentity}
                   className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                 >
-                  {copiedIdentity ? <Check size={12} className="text-emerald-600 stroke-[3]" /> : <ClipboardCopy size={12} />}
+                  {copiedIdentity ? <Check size={12} className="draw text-emerald-600 stroke-[3]" /> : <ClipboardCopy size={12} />}
                   {copiedIdentity ? '已複製' : '複製病歷/姓名'}
                 </button>
               </div>
@@ -930,7 +928,7 @@ export function HisPatientReportModal({
                   onClick={handleCopy}
                   className="flex items-center gap-1 px-3 h-9 rounded-xl border border-black/15 dark:border-white/15 font-bold hover:bg-black/5 cursor-pointer"
                 >
-                  {copied ? <Check size={13} className="text-emerald-600 stroke-[3]" /> : <ClipboardCopy size={13} />}
+                  {copied ? <Check size={13} className="draw text-emerald-600 stroke-[3]" /> : <ClipboardCopy size={13} />}
                   {copied ? '已複製摘要' : '複製摘要'}
                 </button>
                 {onAppendNote && (

@@ -482,7 +482,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               <button
                 type="button"
                 onClick={() => setManageTags(v => !v)}
-                className={`ml-auto flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                className={`ml-auto flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-lg cursor-pointer ${
                   manageTags ? 'bg-slate-200 text-slate-700' : 'text-slate-400 hover:bg-slate-100'
                 }`}
               >
@@ -498,7 +498,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                     key={k}
                     type="button"
                     onClick={() => setFormTagKind(k)}
-                    className={`flex-1 flex items-center justify-center gap-1 px-2 py-1 text-xs font-bold rounded-md transition-colors cursor-pointer ${
+                    className={`flex-1 flex items-center justify-center gap-1 px-2 py-1 text-xs font-bold rounded-md cursor-pointer ${
                       formTagKind === k ? ACCENT[k].tab : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
@@ -547,7 +547,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                       type="button"
                       onClick={addTag}
                       title="新增標籤"
-                      className="flex items-center justify-center w-5 h-5 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-indigo-400 hover:text-indigo-500 transition-colors cursor-pointer"
+                      className="flex items-center justify-center w-5 h-5 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-indigo-400 hover:text-indigo-500 cursor-pointer"
                     >
                       <Plus size={11} className="stroke-[3]" />
                     </button>
@@ -584,7 +584,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           <button
             type="button"
             onClick={() => remove(editingId)}
-            className="flex items-center gap-1 px-2 py-1.5 text-xs text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1.5 text-xs text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
           >
             <Trash2 size={12} /> 刪除
           </button>
@@ -593,7 +593,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           <button
             type="button"
             onClick={() => { if (confirmDiscard()) setEditingId(null); }}
-            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 rounded-lg cursor-pointer"
           >
             <X size={12} /> 取消
           </button>
@@ -601,7 +601,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
             type="button"
             onClick={save}
             disabled={!idOf(form).mrn && !idOf(form).name}
-            className={`flex items-center gap-1 px-3 py-1.5 text-xs font-bold ${accent.btn} disabled:opacity-40 text-white rounded-lg transition-all cursor-pointer`}
+            className={`flex items-center gap-1 px-3 py-1.5 text-xs font-bold ${accent.btn} disabled:opacity-40 text-white rounded-lg cursor-pointer`}
           >
             <Check size={12} className="stroke-[3]" /> 儲存
           </button>
@@ -635,7 +635,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                 if (r.note && e.clientX - box.left > box.width / 2) setPreviewId(previewId === r.id ? null : r.id);
                 else openEdit(r);
               }}
-              className={`flex flex-wrap gap-2 p-2.5 border rounded-xl transition-colors cursor-pointer ${
+              className={`tap flex flex-wrap gap-2 p-2.5 border rounded-xl ${
                 picking?.has(r.id)
                   ? accent.card
                   : `bg-slate-50/60 dark:bg-slate-50 border-slate-150 ${accent.hover}`
@@ -643,11 +643,13 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
             >
               {picking && (
                 <span
-                  className={`mt-0.5 flex items-center justify-center w-4 h-4 shrink-0 rounded border ${
+                  role="checkbox"
+                  aria-checked={picking.has(r.id)}
+                  className={`mt-0.5 flex items-center justify-center w-4 h-4 shrink-0 rounded border transition-colors ${
                     picking.has(r.id) ? accent.check : 'bg-white border-slate-300'
                   }`}
                 >
-                  {picking.has(r.id) && <Check size={11} className="stroke-[3]" />}
+                  <Check size={11} className="check stroke-[3]" />
                 </span>
               )}
               <div className="flex flex-col gap-1.5 min-w-0 flex-1 basis-64">
@@ -697,7 +699,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                         type="button"
                         title={previewId === r.id ? '收合病歷內容' : '預覽病歷內容'}
                         onClick={e => { e.stopPropagation(); setPreviewId(previewId === r.id ? null : r.id); }}
-                        className="flex items-center text-slate-300 hover:text-slate-500 transition-colors cursor-pointer"
+                        className="flex items-center text-slate-300 hover:text-slate-500 cursor-pointer"
                       >
                         {previewId === r.id ? <EyeOff size={12} /> : <Eye size={12} />}
                       </button>
@@ -766,7 +768,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               role="tab"
               aria-selected={kind === k}
               onClick={() => switchKind(k)}
-              className={`px-2 py-1 whitespace-nowrap font-bold rounded-md transition-all cursor-pointer ${kind === k ? ACCENT[k].tab : 'text-slate-500 hover:text-slate-700'}`}
+              className={`px-2 py-1 whitespace-nowrap font-bold rounded-md cursor-pointer ${kind === k ? ACCENT[k].tab : 'text-slate-500 hover:text-slate-700'}`}
             >
               <span className="text-xs">{k === 'epa' ? 'EPA' : 'Case Log'}</span>
             </button>
@@ -777,9 +779,9 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           onClick={copyOpening}
           title={`複製開場白（要跟 Claude 說的那句話，${isEpaTab ? 'EPA' : 'Case Log'}）`}
           aria-label="複製開場白"
-          className="ml-auto flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer text-slate-500 hover:bg-slate-100"
+          className="ml-auto flex items-center justify-center w-8 h-8 rounded-lg cursor-pointer text-slate-500 hover:bg-slate-100"
         >
-          {copied ? <Check size={15} className="stroke-[3]" /> : <MessageSquare size={15} />}
+          {copied ? <Check size={15} className="draw stroke-[3]" /> : <MessageSquare size={15} />}
         </button>
         <button
           type="button"
@@ -787,7 +789,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           aria-expanded={showProgress}
           title="進度（點項目可篩選清單）"
           aria-label="進度"
-          className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer ${showProgress ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'}`}
+          className={`flex items-center justify-center w-8 h-8 rounded-lg cursor-pointer ${showProgress ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'}`}
         >
           <ChartBar size={15} />
         </button>
@@ -796,7 +798,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           onClick={() => (picking ? setPicking(null) : startPicking())}
           title={picking ? '取消匯出' : '匯出'}
           aria-label={picking ? '取消匯出' : '匯出'}
-          className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer ${picking ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'}`}
+          className={`flex items-center justify-center w-8 h-8 rounded-lg cursor-pointer ${picking ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'text-slate-500 hover:bg-slate-100'}`}
         >
           {picking ? <X size={15} className="stroke-[3]" /> : <Send size={15} />}
         </button>
@@ -807,7 +809,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               onClick={() => setShowHisOrImport(true)}
               title="從院內 OR 手術排程匯入"
               aria-label="從院內 OR 匯入"
-              className="flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
+              className="flex items-center justify-center w-8 h-8 rounded-lg cursor-pointer text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
             >
               <Building2 size={15} />
             </button>
@@ -816,7 +818,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
               onClick={openNew}
               title="新增"
               aria-label="新增"
-              className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all active:scale-95 cursor-pointer ${accent.btn} text-white`}
+              className={`flex items-center justify-center w-8 h-8 rounded-lg cursor-pointer ${accent.btn} text-white`}
             >
               <Plus size={16} className="stroke-[3]" />
             </button>
@@ -839,7 +841,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                   {...longPress(t)}
                   aria-pressed={on}
                   title={fullName(t)}
-                  className={`flex items-center gap-1.5 px-1.5 py-1 rounded-md text-left transition-colors cursor-pointer select-none [-webkit-touch-callout:none] ${
+                  className={`flex items-center gap-1.5 px-1.5 py-1 rounded-md text-left cursor-pointer select-none [-webkit-touch-callout:none] ${
                     on ? 'bg-white ring-1 ring-slate-300' : 'hover:bg-black/5'
                   } ${!on && n >= goal && !todo ? 'opacity-45' : ''}`}
                 >
@@ -878,7 +880,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
             type="button"
             onClick={exportTo}
             disabled={picking.size === 0}
-            className={`ml-auto px-2.5 py-1.5 text-xs font-bold ${accent.btn} disabled:opacity-40 text-white rounded-lg transition-all active:scale-95 cursor-pointer`}
+            className={`ml-auto px-2.5 py-1.5 text-xs font-bold ${accent.btn} disabled:opacity-40 text-white rounded-lg cursor-pointer`}
           >
             複製 {isEpaTab ? 'EPA' : 'Case Log'} 指令包
           </button>
@@ -902,7 +904,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                 role="tab"
                 aria-selected={listTab === k}
                 onClick={() => setListTab(k)}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${listTab === k ? accent.tab : 'text-slate-500 hover:text-slate-700'}`}
+                className={`px-3 py-1 text-xs font-bold rounded-md cursor-pointer ${listTab === k ? accent.tab : 'text-slate-500 hover:text-slate-700'}`}
               >
                 {label} <span className={k === 'todo' && list.length ? 'text-rose-600' : 'opacity-60'}>{list.length}</span>
               </button>
