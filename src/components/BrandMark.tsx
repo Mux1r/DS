@@ -1,4 +1,10 @@
-/** app 裡的小標誌：原始版是簡化的彩色圖，醫療姬版是角色原圖去背後的頭，圖檔在 index.css 的 .brand-mark 指定。整張主畫面圖示縮小後會像貼上去的，不用在這裡。 */
-export default function BrandMark({ mascot, className = '' }: { mascot: boolean; className?: string }) {
-  return <span aria-hidden="true" className={`brand-mark ${mascot ? 'mascot' : ''} ${className}`} />;
-}
+import { memo, useId } from 'react';
+import art from './brand-mark.svg?raw';
+
+/** app 裡的小標誌。原始款是 brand-mark.svg，裡面的 $ 換成每個標誌自己的編號，漸層才不會互相搶；
+ *  醫療姬款是角色去背圖，在 index.css 指定。動畫也在 index.css，由 motion.ts 的 playMark 播放。
+ *  memo：React 每次重畫都會重填 innerHTML，動到一半會被打斷 */
+export default memo(function BrandMark({ mascot, className = '' }: { mascot: boolean; className?: string }) {
+  const id = useId();
+  return <span aria-hidden="true" className={`brand-mark ${mascot ? 'mascot' : ''} ${className}`} dangerouslySetInnerHTML={{ __html: mascot ? '' : art.replaceAll('$', id) }} />;
+});

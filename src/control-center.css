@@ -30,9 +30,9 @@ body::before, .page-wash {
 }
 .page-wash { background-color: var(--page); box-shadow: 0 1.5rem var(--page), 0 0 3rem rgb(0 0 0 / 0.16); } /* 只在滑進滑出時看得到：第一層補住往下落時底下的空隙，第二層是側邊的陰影 */
 .page-fade { background: linear-gradient(var(--page) 20%, transparent); pointer-events: none; }
-/* 標誌：彩色 SVG，各 app 依序指定淺色、深色兩張。兩張一開始就載好，用大小切換，換主題時才不會空一下 */
-.brand-mark { display: block; background: center no-repeat; background-size: contain, 0; }
-:root:is(.dark, [data-theme="dark"]) .brand-mark { background-size: 0, contain; }
+/* 標誌：原始款是畫在頁面裡的 SVG，零件才能各自動；醫療姬款是圖片。顏色和動畫由各 app 指定 */
+.brand-mark { display: block; }
+.brand-mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: none; stroke-linecap: butt; }
 /* --sheet：主畫面清單、卡片和搜尋框的底，六成實，只微微透出背景。系統開啟「降低透明度」時用實色 */
 :root { --sheet: color-mix(in srgb, var(--surface) 62%, transparent); --seg-thumb: rgb(255 255 255 / 0.62); }
 :root:is(.dark, [data-theme="dark"]) { --seg-thumb: rgb(255 255 255 / 0.13); }

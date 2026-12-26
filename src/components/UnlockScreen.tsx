@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePresence } from 'motion/react';
 import BrandMark from './BrandMark';
-import { still } from '../motion';
+import { playMark, still } from '../motion';
 
 // 登入和密碼畫面，樣式在 unlock.css。Rixvia、Pheluna、Vitas 用同一份，Synaphis 是同樣的 HTML，改了要四邊一起改。
 // 外面包 <AnimatePresence>，離開時標誌會飛回頁首。
@@ -19,6 +19,7 @@ async function leave(page: HTMLElement) {
   if (still() || !home) return fade;
   const b = home.getBoundingClientRect(), fly = hero.cloneNode(true) as HTMLElement;
   fly.style.cssText = `position:fixed;z-index:201;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;transform-origin:0 0;pointer-events:none`;
+  fly.classList.remove('play');
   document.body.append(fly);
   hero.style.visibility = home.style.visibility = 'hidden';
   await fly.animate(
@@ -27,6 +28,7 @@ async function leave(page: HTMLElement) {
   ).finished;
   home.style.visibility = '';
   fly.remove();
+  playMark(home);
 }
 
 export default function UnlockScreen({ mascot, title, note, wide, children }: { mascot: boolean; title: ReactNode; note?: string; wide?: boolean; children: ReactNode; key?: string }) {

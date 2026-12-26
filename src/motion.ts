@@ -83,10 +83,20 @@ export async function swapTheme(update: () => void, from: HTMLElement) {
   await updateCallbackDone;
 }
 
+/** 標誌動一次，動畫寫在 .brand-mark.play。還在動就不重來，連按才不會頓 */
+export function playMark(el?: Element | null) {
+  if (!el || still() || el.classList.contains('play')) return;
+  el.classList.add('play');
+  Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished)).then(() => el.classList.remove('play'));
+}
+
 /** 換圖示：新標誌直接換上，輕輕放大到位。新舊不疊著淡，才不會看到兩個標誌 */
 export function swapIcon(update: () => void) {
   flushSync(update);
-  if (!still()) document.querySelectorAll('.brand-mark:not(.seg *)').forEach(el => el.animate({ scale: [0.8, 1] }, { duration: 260, easing: `cubic-bezier(${ease})` }));
+  if (!still()) document.querySelectorAll('.brand-mark:not(.seg *)').forEach(el => {
+    el.animate({ scale: [0.8, 1] }, { duration: 260, easing: `cubic-bezier(${ease})` });
+    playMark(el);
+  });
 }
 
 /** 手機網址列和狀態列跟著頁面底色 */
@@ -94,7 +104,7 @@ export function tintBrowser() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--page').trim());
 }
 
-/** 按下的反饋，main.tsx 啟動一次 */
+/** 按下的反饋和標誌的動畫，main.tsx 啟動一次 */
 export function pressFeedback() {
   // iPhone 的 Safari 要有 touchstart 監聽，:active 才會生效
   document.addEventListener('touchstart', () => {}, { passive: true });
@@ -103,4 +113,12 @@ export function pressFeedback() {
     const el = (e.target as Element).closest<HTMLElement>('button, a[href], summary, [role="button"], .tap');
     el?.style.setProperty('--press', String(Math.max(0.86, 1 - 5 / el.offsetWidth)));
   }, true);
+  // 開場收掉後標誌動一次；之後點標誌、名稱，或滑鼠移過去再動
+  addEventListener('splashend', () => playMark(document.querySelector('.pin-overlay.show .brand-mark') ?? document.querySelector('.glass-bar .brand-mark')));
+  const nudge = (e: PointerEvent) => {
+    const box = (e.target as Element).closest(':has(> .brand-mark)');
+    if (box && (e.type === 'pointerdown' || (e.pointerType === 'mouse' && !box.contains(e.relatedTarget as Node | null)))) playMark(box.querySelector('.brand-mark'));
+  };
+  document.addEventListener('pointerdown', nudge);
+  document.addEventListener('pointerover', nudge);
 }

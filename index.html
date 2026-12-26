@@ -92,7 +92,7 @@
         window.__hideSplash = function () {
           if (!el) return;
           var node = el; el = null; clearTimeout(slow);
-          setTimeout(function () { node.classList.add('out'); setTimeout(function () { node.remove(); }, 320); }, Math.max(0, 600 - performance.now()));
+          setTimeout(function () { node.classList.add('out'); setTimeout(function () { node.remove(); window.dispatchEvent(new Event('splashend')); }, 320); }, Math.max(0, 600 - performance.now()));
         };
         // 程式出錯時讓開，才看得到底下的錯誤訊息
         window.addEventListener('error', function (e) { if (e.error) window.__hideSplash(); });
