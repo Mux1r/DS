@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
+import BrandName from './BrandName';
 import UnlockScreen, { GoogleButton, PinForm } from './UnlockScreen';
 import { ScopePicker } from './HisModals';
 import { isBedFillOn, isHisPinKept, loadHisConfig, needsHisPin, saveHisConfig, skipHisPin, verifyHisAccess } from '../services/hisService';
@@ -24,7 +25,7 @@ export default function HisGate({ step, mascot, onStep, onDone }: { step: GateSt
     }
   };
 
-  const name = <>Phe<span className="text-indigo-600">luna</span><small>值班</small></>;
+  const name = <><BrandName /><small>值班</small></>;
   if (step === 'login') return (
     <UnlockScreen mascot={mascot} title={name}>
       <GoogleButton onClick={login} disabled={isLoading} />

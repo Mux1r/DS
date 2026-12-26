@@ -17,6 +17,7 @@ import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favori
 import Header from './components/Header';
 import type { IconStyle } from './homeIcon';
 import BrandMark from './components/BrandMark';
+import BrandName from './components/BrandName';
 import FolderShape from './components/FolderShape';
 import StatsBanner from './components/StatsBanner';
 import StatusPicker from './components/StatusPicker';
@@ -1933,7 +1934,7 @@ export default function App() {
                     aria-expanded={isModeMenuOpen}
                   >
                     <BrandMark mascot={iconStyle === 'mascot'} className="w-7 h-7 -m-0.5 shrink-0 max-[340px]:hidden" />
-                    <span key={appMode} className="tick text-[14px] font-bold">{appMode === 'charts' ? 'Selene' : <>Phe<span className="text-indigo-600">luna</span></>}</span>
+                    <span key={appMode} className="tick text-[14px] font-bold">{appMode === 'charts' ? 'Selene' : <BrandName />}</span>
                   </button>
                   <AnimatePresence>
                     {isModeMenuOpen && (
@@ -1965,7 +1966,7 @@ export default function App() {
               ) : (
                 <span className="flex items-center gap-1.5 h-9 px-1.5 text-slate-800 shrink-0">
                   <BrandMark mascot={iconStyle === 'mascot'} className="w-7 h-7 -m-0.5 shrink-0 max-[340px]:hidden" />
-                  <span className="text-[14px] font-bold">Phe<span className="text-indigo-600">luna</span></span>
+                  <span className="text-[14px] font-bold"><BrandName /></span>
                 </span>
               )}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}

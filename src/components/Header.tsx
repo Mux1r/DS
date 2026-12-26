@@ -10,6 +10,7 @@ import { generateHandoverText } from '../utils';
 import Tour, { TourStep } from './Tour';
 import Feedback from './Feedback';
 import BrandMark from './BrandMark';
+import BrandName from './BrandName';
 import SettingsCommon from './SettingsCommon';
 import ControlTile from './ControlTile';
 import HomeIconGuide from './HomeIconGuide';
@@ -243,7 +244,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 {/* 關於 */}
                 <div className="pt-1 text-center text-[11px] text-slate-600">
                   <p className="flex items-center justify-center gap-1.5">
-                    <span className="text-xs font-bold text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</span>
+                    <span className="text-xs font-bold text-slate-800"><BrandName /> 值班</span>
                     v{version}
                   </p>
                   <p className="mt-1">僅供個人值班紀錄使用</p>
