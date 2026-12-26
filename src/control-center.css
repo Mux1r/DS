@@ -30,9 +30,22 @@ body::before, .page-wash {
 }
 .page-wash { background-color: var(--page); box-shadow: 0 1.5rem var(--page), 0 0 3rem rgb(0 0 0 / 0.16); } /* 只在滑進滑出時看得到：第一層補住往下落時底下的空隙，第二層是側邊的陰影 */
 .page-fade { background: linear-gradient(var(--page) 20%, transparent); pointer-events: none; }
-/* 標誌：原始款是畫在頁面裡的 SVG，零件才能各自動；醫療姬款是圖片。顏色和動畫由各 app 指定 */
+/* 標誌：原始款是畫在頁面裡的 SVG，零件才能各自動；醫療姬款是圖片。
+   播放時從零長出來：mk-draw 沿線畫出、mk-pop 冒出、mk-wide 左右展開、mk-down 往下展開、mk-fade 淡入，先後寫在 SVG 的 --d（等多久）、--t（多久） */
 .brand-mark { display: block; }
-.brand-mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: none; stroke-linecap: butt; }
+.brand-mark svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: none; stroke-linecap: butt; }
+:root:has(#splash) .brand-mark:not(.mascot) { visibility: hidden; } /* 開場收掉才從零長出來 */
+.brand-mark.play :is(.mk-draw, .mk-pop, .mk-wide, .mk-down, .mk-fade) { animation: var(--t) var(--d) cubic-bezier(0.3, 0, 0.2, 1) backwards; }
+.brand-mark.play .mk-draw { stroke-dasharray: 1 2; animation-name: mark-draw; animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+.brand-mark.play .mk-pop { transform-box: fill-box; transform-origin: center; animation-name: mark-pop; }
+.brand-mark.play .mk-wide { transform-box: fill-box; transform-origin: center; animation-name: mark-wide; }
+.brand-mark.play .mk-down { transform-box: fill-box; transform-origin: top; animation-name: mark-down; }
+.brand-mark.play .mk-fade { animation-name: mark-fade; }
+@keyframes mark-draw { from { stroke-dashoffset: 1.02; } }
+@keyframes mark-pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes mark-wide { from { transform: scaleX(0); } }
+@keyframes mark-down { from { transform: scaleY(0); } }
+@keyframes mark-fade { from { opacity: 0; } }
 /* --sheet：主畫面清單、卡片和搜尋框的底，六成實，只微微透出背景。系統開啟「降低透明度」時用實色 */
 :root { --sheet: color-mix(in srgb, var(--surface) 62%, transparent); --seg-thumb: rgb(255 255 255 / 0.62); }
 :root:is(.dark, [data-theme="dark"]) { --seg-thumb: rgb(255 255 255 / 0.13); }

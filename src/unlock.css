@@ -31,9 +31,9 @@
 .pin-error:empty { visibility: hidden; }
 :root:not(.dark, [data-theme="dark"]) .pin-error { color: color-mix(in oklab, var(--tone-rose) 70%, #000); }
 .pin-skip { margin-top: 6px; padding: 8px 14px; border: 0; background: none; color: inherit; font-size: 13px; opacity: 0.7; }
-/* 進場：標誌繞一圈畫出來，名稱和輸入框跟著浮上來 */
+/* 進場：標誌長出來（醫療姬款繞一圈畫出來），名稱和輸入框跟著浮上來 */
 @property --sweep { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
-.pin-overlay.show .pin-hero .brand-mark { mask: conic-gradient(#000 var(--sweep), transparent 0); animation: pin-sweep 0.9s var(--ease) backwards; }
+.pin-overlay.show .pin-hero .mascot { mask: conic-gradient(#000 var(--sweep), transparent 0); animation: pin-sweep 0.9s var(--ease) backwards; }
 .pin-overlay.show :is(h2, .pin-form > p, .pin-body) { animation: pin-rise 0.45s 0.15s var(--ease) backwards; }
 .pin-overlay.show .pin-body { animation-delay: 0.22s; }
 @keyframes pin-sweep { from { --sweep: 0deg; } }

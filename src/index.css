@@ -382,16 +382,10 @@ body {
 
 .brand-mark { --moon1: #8ba4c2; --moon2: #6a84a3; --moon3: #88a0bd; --rose1: #e1b2ba; --rose2: #c9919b; --star1: #dec07a; --star2: #bc964d; --rim: #d6b778; --shine: .42; }
 .dark .brand-mark { --moon1: #faf7f0; --moon2: #e3ebf4; --moon3: #b2c5dc; --rose1: #e6bac2; --rose2: #ca919b; --star1: #f1d896; --star2: #cca55b; --rim: #e5ca88; --shine: .52; }
-/* 標誌的動畫：月亮轉一圈，再打勾。播完要剛好回到原樣，由 motion.ts 的 playMark 加上 .play */
-.brand-mark .tick-mark { stroke-dasharray: 1 1.2; }
-.brand-mark .moon { transform-origin: 30.8px 33.8px; }
-.brand-mark .star { transform-origin: 52.8px 12.8px; }
-.brand-mark.play .moon { animation: mark-turn 1.3s cubic-bezier(0.5, 0, 0.2, 1); }
-.brand-mark.play .tick-mark { animation: mark-tick 1.5s; }
-.brand-mark.play .star { animation: mark-star 0.5s 1.05s ease-in-out; }
-@keyframes mark-turn { to { transform: rotate(360deg); } }
-@keyframes mark-tick { 0% { stroke-dashoffset: 0; animation-timing-function: ease-in; } 20% { stroke-dashoffset: -1.1; animation-timing-function: step-end; } 60% { stroke-dashoffset: 1.1; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); } 90%, 100% { stroke-dashoffset: 0; } }
-@keyframes mark-star { 50% { transform: scale(1.35) rotate(20deg); } }
+/* 標誌的動畫：圓出現，月亮繞著它轉進來，再打勾 */
+.brand-mark .moon { transform-origin: 36.8px 28.8px; }
+.brand-mark.play .moon { animation: mark-orbit 1.15s 0.3s cubic-bezier(0.35, 0, 0.2, 1) backwards; }
+@keyframes mark-orbit { from { transform: rotate(-320deg); } }
 .brand-mark.mascot { background: url("/brand-mark-mascot.webp") center / contain no-repeat; }
 
 /* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */

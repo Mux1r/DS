@@ -28,12 +28,12 @@ async function leave(page: HTMLElement) {
   ).finished;
   home.style.visibility = '';
   fly.remove();
-  playMark(home);
 }
 
 export default function UnlockScreen({ mascot, title, note, wide, children }: { mascot: boolean; title: ReactNode; note?: string; wide?: boolean; children: ReactNode; key?: string }) {
   const page = useRef<HTMLDivElement>(null);
   const [present, remove] = usePresence();
+  useLayoutEffect(() => playMark(page.current!.querySelector('.brand-mark')), []);
   useLayoutEffect(() => { if (!present) leave(page.current!).finally(remove); }, [present]);
   return (
     <div
