@@ -384,7 +384,7 @@ body {
 .dark .brand-mark { --moon1: #faf7f0; --moon2: #e3ebf4; --moon3: #b2c5dc; --rose1: #e6bac2; --rose2: #ca919b; --star1: #f1d896; --star2: #cca55b; --rim: #e5ca88; --shine: .52; }
 /* 標誌的動畫：圓出現，月牙從右下一角繞著它長到上方一角，再打勾 */
 .brand-mark .wax { transform-origin: 30.8px 33.8px; }
-.brand-mark.play .wax { animation: mark-wax 1.15s 0.2s linear backwards; }
+.brand-mark.play .wax { animation: mark-wax 0.75s 0.2s linear backwards; }
 @keyframes mark-wax { /* 緩慢起步和收尾已經算在每一步裡 */
   0% { transform: translate(6px, -5px) rotate(-124.2deg) translate(-6px, 5px) scale(0.336); }
   8.3% { transform: translate(6px, -5px) rotate(-121.8deg) translate(-6px, 5px) scale(0.419); }
