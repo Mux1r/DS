@@ -380,7 +380,7 @@ body {
 .dark option { background-color: var(--surface); }
 .dark input { color-scheme: dark; }
 
-.brand-mark { --moon1: #bccfe4; --moon2: #7490b1; --moon3: #6a86a7; --rose1: #e1b2ba; --rose2: #c9919b; --star1: #dec07a; --star2: #bc964d; --rim: #d6b778; --blush: #c9a3cfc0; }
+.brand-mark { --moon1: #bccfe4; --moon2: #7490b1; --moon3: #6a86a7; --rose1: #e1b2ba; --rose2: #c9919b; --star1: #dec07a; --star2: #bc964d; --rim: #d6b778; --blush: #c9a3cf80; }
 .dark .brand-mark { --moon1: #faf7f0; --moon2: #e3ebf4; --moon3: #b2c5dc; --rose1: #e6bac2; --rose2: #ca919b; --star1: #f1d896; --star2: #cca55b; --rim: #e5ca88; --blush: #d9b3dcb0; }
 /* 標誌的動畫：圓出現，月牙繞著它邊轉邊長，慢起步、加速、再緩緩停下，再打勾 */
 .brand-mark .wax { transform-origin: 30.8px 33.8px; }
