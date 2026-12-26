@@ -243,7 +243,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 {/* 關於 */}
                 <div className="pt-1 text-center text-[11px] text-slate-600">
                   <p className="flex items-center justify-center gap-1.5">
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-7 h-7 -m-0.5" />
                     <span className="text-xs font-bold text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</span>
                     v{version}
                   </p>
