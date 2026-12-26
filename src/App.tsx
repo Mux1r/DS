@@ -448,11 +448,6 @@ export default function App() {
   const formatHisSummary = (pt: { name?: string; chartNumber?: string; doctorName?: string }) =>
     [pt.name?.trim(), pt.chartNumber?.trim(), pt.doctorName?.trim()].filter(Boolean).join(' · ');
 
-  const closeDetailPopover = () => {
-    setDetailModalTarget(null);
-    setDetailEditMode(false);
-  };
-
   const copyDetailText = (key: string, text: string) => {
     const val = text.trim();
     if (!val) return;
@@ -1615,11 +1610,13 @@ export default function App() {
             ))}
           </div>
         )}
-        {hisBedHint && (
-          <p className={`text-[11px] font-medium ${detailModalTarget ? 'invisible' : ''} ${hisBedHint.ok ? 'text-indigo-600' : 'text-rose-600'}`}>
-            {hisBedHint.msg}
-          </p>
-        )}
+        <AnimatePresence initial={false}>
+          {hisBedHint && !detailModalTarget && (
+            <motion.p {...anim.fold} className={`text-[11px] font-medium ${hisBedHint.ok ? 'text-indigo-600' : 'text-rose-600'}`}>
+              {hisBedHint.msg}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
     );
   };
@@ -1671,19 +1668,13 @@ export default function App() {
       ) : null;
 
     return (
-      <div className="relative shrink-0">
+      <>
         <button
           type="button"
-          onClick={() => {
-            if (isOpen) {
-              closeDetailPopover();
-            } else {
-              setDetailEditMode(false);
-              setDetailModalTarget(target);
-            }
-          }}
+          onClick={() => { setDetailEditMode(false); setDetailModalTarget(isOpen ? null : target); }}
+          aria-expanded={isOpen}
           title="病患詳細資料（點項目即可複製）"
-          className={`relative w-8 h-8 flex items-center justify-center rounded-xl border cursor-pointer ${
+          className={`relative shrink-0 w-8 h-8 flex items-center justify-center rounded-xl border cursor-pointer ${
             isOpen
               ? 'bg-slate-200/80 text-slate-800 border-slate-300'
               : `bg-slate-100 text-slate-500 border-slate-200 ${btnHover}`
@@ -1699,13 +1690,8 @@ export default function App() {
 
         <AnimatePresence>
           {isOpen && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={closeDetailPopover} />
-              <motion.div {...anim.menu}
-                onClick={(e) => e.stopPropagation()}
-                data-detail
-                className="absolute right-0 top-full mt-0.5 z-40 w-[min(22rem,calc(100vw-3.6rem))] glass [--tone:var(--surface)] rounded-[14px] p-2.5 text-xs"
-              >
+            <motion.div {...anim.fold} className="w-full">
+              <div className="mt-2 rounded-xl border border-[var(--glass-line)] p-2 text-xs">
                 {/* 姓名、病歷號、VS 固定三欄；編輯時在原位變成輸入框 */}
                 <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(0,5fr)_auto] items-center gap-1">
                   {([
@@ -1770,11 +1756,11 @@ export default function App() {
                     )}
                   </div>
                 )}
-              </motion.div>
-            </>
+              </div>
+            </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </>
     );
   };
 
@@ -2287,10 +2273,10 @@ export default function App() {
               className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
             >
               <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-              <motion.div {...anim.modal} className="relative w-full max-w-4xl glass-modal rounded-2xl flex flex-col has-[[data-detail]]:min-h-[min(32rem,72dvh)] max-h-[92vh]">
+              <motion.div {...anim.modal} className="relative w-full max-w-4xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
                 {/* Header: dispatch buttons left, continue+close right */}
                 <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 max-[340px]:gap-1 max-[340px]:*:px-1.5">
                     <button type="button" onClick={dispatchToPatient} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg cursor-pointer">
                       <Plus size={11} className="stroke-[3]" /><span>新病人</span>
                     </button>
@@ -2319,7 +2305,7 @@ export default function App() {
                 {/* Form Content Area */}
                 <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                   {/* Row 1: compact Bed, Diagnosis, and Detail popup button */}
-                  <div className="flex items-center gap-1.5 w-full">
+                  <div className="flex flex-wrap items-center gap-x-1.5 w-full">
                     <div className="w-[4.75rem] shrink-0 flex items-center field px-1.5 py-1.5 rounded-xl border">
                       <input
                         ref={qpBedRef}
@@ -2585,7 +2571,7 @@ export default function App() {
                   className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
                 >
                   <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col has-[[data-detail]]:min-h-[min(32rem,72dvh)] max-h-[92vh]">
+                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
                     <form onSubmit={handleAddPatientSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <FavoriteButton onClick={() => openFavPrompt(pBed, pDiagnosis, pNote, pMrn)} justSaved={favJustSaved} />
@@ -2611,7 +2597,7 @@ export default function App() {
                       </div>
                       <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                         {/* Main elements fields: compact Bed, Diagnosis, and Detail popup button (no inline VS/MRN) */}
-                        <div className="flex items-center gap-1.5 w-full">
+                        <div className="flex flex-wrap items-center gap-x-1.5 w-full">
                           <div className="w-[4.75rem] shrink-0 flex items-center field px-1.5 py-1.5 rounded-xl border">
                             <input
                               ref={pBedRef}
@@ -2977,7 +2963,7 @@ export default function App() {
                   className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
                 >
                   <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col has-[[data-detail]]:min-h-[min(32rem,72dvh)] max-h-[92vh]">
+                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
                     <form onSubmit={handleAddOrderSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <FavoriteButton onClick={() => openFavPrompt(oBed, oDiagnosis, [oTask, oNote].filter(Boolean).join('\n'))} justSaved={favJustSaved} />
@@ -3003,7 +2989,7 @@ export default function App() {
                       </div>
                       <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                         {/* compact Bed, Diagnosis, and Detail popup button */}
-                        <div className="flex items-center gap-1.5 w-full">
+                        <div className="flex flex-wrap items-center gap-x-1.5 w-full">
                           <div className="w-[4.75rem] shrink-0 flex items-center field px-1.5 py-1.5 rounded-xl border">
                             <input
                               ref={oBedRef}
@@ -3291,10 +3277,32 @@ export default function App() {
                   className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
                 >
                   <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col has-[[data-detail]]:min-h-[min(32rem,72dvh)] max-h-[92vh]">
+                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
                     <form onSubmit={handleAddHandoverSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
-                        <div className="mr-auto"><FavoriteButton onClick={() => openFavPrompt(hBed, hDiagnosis, hNote)} justSaved={favJustSaved} /></div>
+                        <FavoriteButton onClick={() => openFavPrompt(hBed, hDiagnosis, hNote)} justSaved={favJustSaved} />
+                        <div role="group" aria-label="臨床安全分級" className="flex-1 max-w-60 mx-auto flex items-center rounded-full bg-slate-100/60 text-xs whitespace-nowrap *:h-8 *:flex-1 *:rounded-full *:cursor-pointer">
+                          {([['stable', '穩定', 'bg-emerald-600'], ['unstable', '變動', 'bg-amber-500'], ['critical', '危急', 'bg-rose-600']] as const).map(([status, label, color]) => (
+                            <button
+                              key={status}
+                              type="button"
+                              aria-pressed={hStatus === status}
+                              onClick={() => setHStatus(status)}
+                              className={hStatus === status ? `${color} text-white font-bold` : 'text-slate-600 hover:text-slate-900'}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                          <span className="h-4! flex-none! w-px mx-0.5 bg-slate-300" />
+                          <button
+                            type="button"
+                            aria-pressed={hConsult}
+                            onClick={() => setHConsult(c => !c)}
+                            className={hConsult ? 'bg-violet-600 text-white font-bold' : 'text-slate-600 hover:text-slate-900'}
+                          >
+                            會診
+                          </button>
+                        </div>
                         <button type="submit" className="w-8 h-8 rounded-full flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white cursor-pointer" title="確認">
                           <Check size={15} className="stroke-[3]" />
                         </button>
@@ -3302,7 +3310,7 @@ export default function App() {
                       </div>
                       <div className="p-4 md:p-6 flex flex-col gap-3 overflow-y-auto flex-grow">
                         {/* compact Bed, Diagnosis, and Detail popup button */}
-                        <div className="flex items-center gap-1.5 w-full">
+                        <div className="flex flex-wrap items-center gap-x-1.5 w-full">
                           <div className="w-[4.75rem] shrink-0 flex items-center field px-1.5 py-1.5 rounded-xl border">
                             <input
                               ref={hBedRef}
@@ -3386,48 +3394,6 @@ export default function App() {
                                 </button>
                               </div>
                             </div>
-                          </div>
-                        </div>
-  
-                        {/* Status Pills Selector */}
-                        <div className="flex flex-col gap-2 w-full">
-                          <label className="text-xs font-black text-slate-700">臨床安全分級</label>
-                          <div className="flex items-center gap-1 md:gap-2 bg-slate-100/60 p-1 md:p-1.5 rounded-xl self-start w-full md:w-auto">
-                            {(['stable', 'unstable', 'critical'] as const).map((stat) => {
-                              const labels = { stable: '穩定', unstable: '變動', critical: '危急' };
-                              const activeColors = {
-                                stable: 'bg-emerald-600 text-white shadow-sm border-emerald-500 focus:ring-emerald-350 font-bold',
-                                unstable: 'bg-amber-500 text-white shadow-sm border-amber-400 focus:ring-amber-300 font-bold',
-                                critical: 'bg-rose-600 text-white shadow-sm border-rose-500 focus:ring-rose-450 font-bold'
-                              };
-                              return (
-                                <button
-                                  key={stat}
-                                  type="button"
-                                  onClick={() => setHStatus(stat)}
-                                  className={`flex-1 md:flex-initial flex items-center justify-center gap-1 md:gap-1.5 whitespace-nowrap text-xs py-2 px-2 md:px-4 rounded-lg cursor-pointer border ${
-                                    hStatus === stat
-                                      ? activeColors[stat]
-                                      : 'border-transparent bg-transparent text-slate-600 hover:text-slate-900 font-medium hover:bg-white/60 dark:hover:bg-slate-150'
-                                  }`}
-                                >
-                                  {labels[stat]}
-                                </button>
-                              );
-                            })}
-                            <div className="w-px h-5 bg-slate-300 shrink-0" />
-                            <button
-                              type="button"
-                              aria-pressed={hConsult}
-                              onClick={() => setHConsult(c => !c)}
-                              className={`flex-1 md:flex-initial whitespace-nowrap text-xs py-2 px-2 md:px-4 rounded-lg cursor-pointer border ${
-                                hConsult
-                                  ? 'bg-violet-600 text-white shadow-sm border-violet-500 font-bold'
-                                  : 'border-transparent bg-transparent text-slate-600 hover:text-slate-900 font-medium hover:bg-white/60'
-                              }`}
-                            >
-                              會診
-                            </button>
                           </div>
                         </div>
   
