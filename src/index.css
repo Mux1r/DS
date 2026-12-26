@@ -380,24 +380,31 @@ body {
 .dark option { background-color: var(--surface); }
 .dark input { color-scheme: dark; }
 
-.brand-mark { --moon1: #8ba4c2; --moon2: #6a84a3; --moon3: #88a0bd; --rose1: #e1b2ba; --rose2: #c9919b; --star1: #dec07a; --star2: #bc964d; --rim: #d6b778; --shine: .42; }
-.dark .brand-mark { --moon1: #faf7f0; --moon2: #e3ebf4; --moon3: #b2c5dc; --rose1: #e6bac2; --rose2: #ca919b; --star1: #f1d896; --star2: #cca55b; --rim: #e5ca88; --shine: .52; }
-/* 標誌的動畫：圓出現，月牙從右下一角繞著它長到上方一角，再打勾 */
+.brand-mark { --moon1: #8ba4c2; --moon2: #6a84a3; --moon3: #88a0bd; --rose1: #e1b2ba; --rose2: #c9919b; --star1: #dec07a; --star2: #bc964d; --rim: #d6b778; }
+.dark .brand-mark { --moon1: #faf7f0; --moon2: #e3ebf4; --moon3: #b2c5dc; --rose1: #e6bac2; --rose2: #ca919b; --star1: #f1d896; --star2: #cca55b; --rim: #e5ca88; }
+/* 標誌的動畫：圓出現，月牙繞著它邊轉邊長，慢起步、加速、再緩緩停下，再打勾 */
 .brand-mark .wax { transform-origin: 30.8px 33.8px; }
-.brand-mark.play .wax { animation: mark-wax 0.75s 0.2s linear backwards; }
-@keyframes mark-wax { /* 緩慢起步和收尾已經算在每一步裡 */
+.brand-mark .moon { transform-origin: 36.8px 28.8px; }
+.brand-mark.play .moon { animation: mark-orbit 1s 0.15s cubic-bezier(0.6, 0, 0.15, 1) backwards; }
+.brand-mark.play .wax { animation: mark-wax 1s 0.15s linear backwards; }
+@keyframes mark-orbit { from { transform: rotate(-150deg); } }
+@keyframes mark-wax { /* 起步、加速、減速已經算在每一步裡，和 .moon 同步 */
   0% { transform: translate(6px, -5px) rotate(-124.2deg) translate(-6px, 5px) scale(0.336); }
-  8.3% { transform: translate(6px, -5px) rotate(-121.8deg) translate(-6px, 5px) scale(0.419); }
-  16.7% { transform: translate(6px, -5px) rotate(-115.0deg) translate(-6px, 5px) scale(0.428); }
-  25% { transform: translate(6px, -5px) rotate(-104.8deg) translate(-6px, 5px) scale(0.455); }
-  33.3% { transform: translate(6px, -5px) rotate(-92.0deg) translate(-6px, 5px) scale(0.508); }
-  41.7% { transform: translate(6px, -5px) rotate(-77.5deg) translate(-6px, 5px) scale(0.584); }
-  50% { transform: translate(6px, -5px) rotate(-62.1deg) translate(-6px, 5px) scale(0.674); }
-  58.3% { transform: translate(6px, -5px) rotate(-46.7deg) translate(-6px, 5px) scale(0.765); }
-  66.7% { transform: translate(6px, -5px) rotate(-32.2deg) translate(-6px, 5px) scale(0.847); }
-  75% { transform: translate(6px, -5px) rotate(-19.4deg) translate(-6px, 5px) scale(0.913); }
-  83.3% { transform: translate(6px, -5px) rotate(-9.2deg) translate(-6px, 5px) scale(0.961); }
-  91.7% { transform: translate(6px, -5px) rotate(-2.4deg) translate(-6px, 5px) scale(0.990); }
+  6.2% { transform: translate(6px, -5px) rotate(-123.7deg) translate(-6px, 5px) scale(0.418); }
+  12.5% { transform: translate(6px, -5px) rotate(-121.9deg) translate(-6px, 5px) scale(0.419); }
+  18.8% { transform: translate(6px, -5px) rotate(-118.3deg) translate(-6px, 5px) scale(0.423); }
+  25% { transform: translate(6px, -5px) rotate(-111.7deg) translate(-6px, 5px) scale(0.435); }
+  31.2% { transform: translate(6px, -5px) rotate(-99.4deg) translate(-6px, 5px) scale(0.475); }
+  37.5% { transform: translate(6px, -5px) rotate(-76.6deg) translate(-6px, 5px) scale(0.589); }
+  43.8% { transform: translate(6px, -5px) rotate(-49.2deg) translate(-6px, 5px) scale(0.750); }
+  50% { transform: translate(6px, -5px) rotate(-31.4deg) translate(-6px, 5px) scale(0.852); }
+  56.2% { transform: translate(6px, -5px) rotate(-20.4deg) translate(-6px, 5px) scale(0.909); }
+  62.5% { transform: translate(6px, -5px) rotate(-13.1deg) translate(-6px, 5px) scale(0.943); }
+  68.8% { transform: translate(6px, -5px) rotate(-8.2deg) translate(-6px, 5px) scale(0.966); }
+  75% { transform: translate(6px, -5px) rotate(-4.8deg) translate(-6px, 5px) scale(0.980); }
+  81.2% { transform: translate(6px, -5px) rotate(-2.5deg) translate(-6px, 5px) scale(0.990); }
+  87.5% { transform: translate(6px, -5px) rotate(-1.0deg) translate(-6px, 5px) scale(0.996); }
+  93.8% { transform: translate(6px, -5px) rotate(-0.2deg) translate(-6px, 5px) scale(0.999); }
   100% { transform: translate(6px, -5px) rotate(0.0deg) translate(-6px, 5px) scale(1.000); }
 }
 .brand-mark.mascot { background: url("/brand-mark-mascot.webp") center / contain no-repeat; }
