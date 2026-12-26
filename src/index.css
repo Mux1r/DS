@@ -357,6 +357,23 @@ body {
   &[aria-expanded="true"] { border-color: currentColor; }
   @media (hover: hover) and (pointer: fine) { &:hover { border-color: currentColor; } }
 }
+/* 底色是另一個會動的元素時，壓在上面的字和圖示；深色模式底色淺，改成近黑色 */
+@utility on-fill { color: #fff; .dark & { color: #11110d; } }
+/* 會診：按下時底色從中間長出來 */
+@utility pop-fill {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-violet-600);
+    transition: scale 0.3s ease, opacity 0.2s;
+  }
+  &[aria-pressed="false"]::before { scale: 0.4; opacity: 0; }
+}
 .dark :is(.glass, .glass-modal, .glass-bar) .bg-white {
   background-color: var(--glass-in) !important;
 }

@@ -19,6 +19,7 @@ import type { IconStyle } from './homeIcon';
 import BrandMark from './components/BrandMark';
 import FolderShape from './components/FolderShape';
 import StatsBanner from './components/StatsBanner';
+import StatusPicker from './components/StatusPicker';
 import SlideList from './components/SlideList';
 import ChartsTab from './components/ChartsTab';
 import {
@@ -2286,9 +2287,11 @@ export default function App() {
                     <button type="button" onClick={() => dispatchToHandover()} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-lg cursor-pointer">
                       <Plus size={11} className="stroke-[3]" /><span>交班</span>
                     </button>
-                    <button type="button" onClick={() => dispatchToHandover(true)} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-violet-500 hover:bg-violet-600 text-white text-xs font-bold rounded-lg cursor-pointer">
-                      <Plus size={11} className="stroke-[3]" /><span>會診</span>
-                    </button>
+                    {hisEnabled && (
+                      <button type="button" onClick={() => dispatchToHandover(true)} aria-label="會診" title="會診" className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-violet-500 hover:bg-violet-600 text-white text-xs font-bold rounded-lg cursor-pointer">
+                        <Plus size={11} className="stroke-[3]" /><span>會</span>
+                      </button>
+                    )}
                   </div>
                   <div className="flex items-center gap-1">
                     <button
@@ -3281,29 +3284,22 @@ export default function App() {
                     <form onSubmit={handleAddHandoverSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <FavoriteButton onClick={() => openFavPrompt(hBed, hDiagnosis, hNote)} justSaved={favJustSaved} />
-                        <div role="group" aria-label="臨床安全分級" className="flex-1 max-w-60 mx-auto flex items-center rounded-full bg-slate-100/60 text-xs whitespace-nowrap *:h-8 *:flex-1 *:rounded-full *:cursor-pointer">
-                          {([['stable', '穩定', 'bg-emerald-600'], ['unstable', '變動', 'bg-amber-500'], ['critical', '危急', 'bg-rose-600']] as const).map(([status, label, color]) => (
+                        <div className="mx-auto flex items-center gap-1.5">
+                          <StatusPicker value={hStatus} onChange={setHStatus} />
+                          {hisEnabled && (
                             <button
-                              key={status}
                               type="button"
-                              aria-pressed={hStatus === status}
-                              onClick={() => setHStatus(status)}
-                              className={hStatus === status ? `${color} text-white font-bold` : 'text-slate-600 hover:text-slate-900'}
+                              aria-label="會診"
+                              aria-pressed={hConsult}
+                              title="會診"
+                              onClick={() => setHConsult(c => !c)}
+                              className={`pop-fill w-8 h-8 rounded-full bg-slate-100/60 text-xs font-bold ${hConsult ? 'on-fill' : 'text-violet-600'}`}
                             >
-                              {label}
+                              會
                             </button>
-                          ))}
-                          <span className="h-4! flex-none! w-px mx-0.5 bg-slate-300" />
-                          <button
-                            type="button"
-                            aria-pressed={hConsult}
-                            onClick={() => setHConsult(c => !c)}
-                            className={hConsult ? 'bg-violet-600 text-white font-bold' : 'text-slate-600 hover:text-slate-900'}
-                          >
-                            會診
-                          </button>
+                          )}
                         </div>
-                        <button type="submit" className="w-8 h-8 rounded-full flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white cursor-pointer" title="確認">
+                        <button type="submit" className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white cursor-pointer" title="確認">
                           <Check size={15} className="stroke-[3]" />
                         </button>
                         <button type="button" onClick={closeHandoverModal} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center cursor-pointer text-lg font-bold" title="關閉">✕</button>
