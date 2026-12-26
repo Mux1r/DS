@@ -2,7 +2,7 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
-    version: '3.26.31',
+    version: '3.26.32',
     date: '2026-12-26',
     items: ['醫療姬的小標誌換成角色的彩色頭像。'],
   },
