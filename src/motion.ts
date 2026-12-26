@@ -26,12 +26,16 @@ const enter = (start: string, duration: number, fades = true) => {
   };
 };
 
-export const modal = enter('translateY(16px)', 0.34); // 彈窗、AI 建議
+// 方向跟著按的地方走：從上面的按鈕打開就往下落，從內容或下面打開就往上升；「返回」的頁面從右邊進、往右邊出。關閉都是原路回去
+export const modal = enter('translateY(16px)', 0.34); // 彈窗：從內容、設定頁或下面的按鈕打開
+export const drop = enter('translateY(-16px)', 0.34); // 彈窗：從 top bar 打開，或貼著畫面上緣
 export const scrim = enter('', 0.34); // 彈窗後面的遮罩
 export const menu = enter('translateY(-6px)', 0.24); // 下拉選單
+export const menuUp = enter('translateY(6px)', 0.24); // 下面放不下，往上開的選單
 export const rise = enter('translateY(12px)', 0.28); // 從下方浮出：提示、清單項目
-export const sheet = enter('translateY(100%)', 0.45, false); // 蓋滿畫面的一頁：設定、詳情，從底部整頁滑上來
-export const drawer = enter('translateX(100%)', 0.4, false); // 從右邊滑進來的一欄
+export const sheet = enter('translateY(100%)', 0.45, false); // 從底部整頁滑上來：詳情
+export const shade = enter('translateY(-100%)', 0.45, false); // 設定：像手機的控制中心，從上面整頁拉下來
+export const drawer = enter('translateX(100%)', 0.4, false); // 從右邊滑進來：側欄、有「返回」的頁面
 
 /** 展開收合：高度從 0 長到內容的高度 */
 export const fold = {

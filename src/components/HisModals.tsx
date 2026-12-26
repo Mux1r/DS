@@ -61,6 +61,7 @@ function HisModalShell({
   onClose,
   headerRight,
   maxWidth = 'max-w-lg',
+  fromTop,
   children,
 }: {
   isDarkMode: boolean;
@@ -69,6 +70,7 @@ function HisModalShell({
   onClose: () => void;
   headerRight?: React.ReactNode;
   maxWidth?: string;
+  fromTop?: boolean; // 從 top bar 打開的，往下落
   children: React.ReactNode;
 }) {
   useEffect(() => {
@@ -87,7 +89,7 @@ function HisModalShell({
       aria-label={title}
     >
       <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
-      <motion.div {...anim.modal}
+      <motion.div {...(fromTop ? anim.drop : anim.modal)}
         className={`relative w-full ${maxWidth} max-h-[88vh] rounded-3xl glass-modal flex flex-col overflow-hidden ${panelClass(isDarkMode)}`}
       >
         <div className="px-5 py-4 border-b border-inherit flex items-center justify-between gap-2 shrink-0">
@@ -173,7 +175,7 @@ export function WardPrompt({ isDarkMode, onChange, onClose }: { isDarkMode: bool
   };
   const scope = cfg.bedFill ? [...cfg.depts, ...cfg.wards].join('、') : '';
   return (
-    <HisModalShell isDarkMode={isDarkMode} title="這次值班要更換樓層嗎？" onClose={() => close(onClose)} maxWidth="max-w-xs">
+    <HisModalShell isDarkMode={isDarkMode} title="這次值班要更換樓層嗎？" onClose={() => close(onClose)} maxWidth="max-w-xs" fromTop>
       <div className="space-y-4 text-sm">
         <p>目前帶入：<b className="font-semibold">{scope || '尚未選擇'}</b></p>
         <p className="text-xs opacity-70">之後也可以到「設定 → 院內連線」更換。</p>

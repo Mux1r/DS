@@ -163,7 +163,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     <>
       <AnimatePresence>
         {isSidebarOpen && (
-          <motion.div {...anim.sheet}
+          <motion.div {...anim.shade}
             id="sidebar-drawer-portal"
             role="dialog"
             aria-modal="true"

@@ -2274,7 +2274,7 @@ export default function App() {
               className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
             >
               <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-              <motion.div {...anim.modal} className="relative w-full max-w-4xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
+              <motion.div {...anim.drop} className="relative w-full max-w-4xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
                 {/* Header: dispatch buttons left, continue+close right */}
                 <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                   <div className="flex items-center gap-1.5 max-[340px]:gap-1 max-[340px]:*:px-1.5">
@@ -2574,7 +2574,7 @@ export default function App() {
                   className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
                 >
                   <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
+                  <motion.div {...anim.drop} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
                     <form onSubmit={handleAddPatientSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <FavoriteButton onClick={() => openFavPrompt(pBed, pDiagnosis, pNote, pMrn)} justSaved={favJustSaved} />
@@ -2966,7 +2966,7 @@ export default function App() {
                   className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
                 >
                   <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
+                  <motion.div {...anim.drop} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
                     <form onSubmit={handleAddOrderSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <FavoriteButton onClick={() => openFavPrompt(oBed, oDiagnosis, [oTask, oNote].filter(Boolean).join('\n'))} justSaved={favJustSaved} />
@@ -3280,7 +3280,7 @@ export default function App() {
                   className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6"
                 >
                   <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
-                  <motion.div {...anim.modal} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
+                  <motion.div {...anim.drop} className="relative w-full max-w-2xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
                     <form onSubmit={handleAddHandoverSubmit} autoComplete="off" className="flex flex-col flex-grow overflow-hidden">
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <FavoriteButton onClick={() => openFavPrompt(hBed, hDiagnosis, hNote)} justSaved={favJustSaved} />
