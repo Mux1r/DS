@@ -173,7 +173,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
             <div className="shrink-0 border-b border-slate-200 dark:border-white/10">
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <BrandMark mascot={iconStyle === 'mascot'} className="w-9 h-9 shrink-0 text-indigo-600" />
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-9 h-9 shrink-0" />
                   <div>
                     <h2 id="settings-title" className="text-base font-bold leading-tight text-slate-800">設定</h2>
                     <p className="text-[11px] text-slate-600">Pheluna</p>
@@ -243,7 +243,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                 {/* 關於 */}
                 <div className="pt-1 text-center text-[11px] text-slate-600">
                   <p className="flex items-center justify-center gap-1.5">
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 -my-0.5 text-indigo-600" />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 -my-0.5" />
                     <span className="text-xs font-bold text-slate-800">Phe<span className="text-indigo-600">luna</span> 值班</span>
                     v{version}
                   </p>
