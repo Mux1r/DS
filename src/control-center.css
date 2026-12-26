@@ -28,7 +28,7 @@ body::before, .page-wash {
     radial-gradient(14rem 16rem at 0 1rem, var(--wash-a), transparent),
     radial-gradient(24rem 18rem at 15rem 0, var(--wash-b), transparent);
 }
-.page-wash { background-color: var(--page); box-shadow: 0 0 3rem rgb(0 0 0 / 0.16); } /* 陰影只在滑進滑出時看得到 */
+.page-wash { background-color: var(--page); box-shadow: 0 1.5rem var(--page), 0 0 3rem rgb(0 0 0 / 0.16); } /* 只在滑進滑出時看得到：第一層補住往下落時底下的空隙，第二層是側邊的陰影 */
 .page-fade { background: linear-gradient(var(--page) 20%, transparent); pointer-events: none; }
 /* 標誌：彩色 SVG，各 app 依序指定淺色、深色兩張。兩張一開始就載好，用大小切換，換主題時才不會空一下 */
 .brand-mark { display: block; background: center no-repeat; background-size: contain, 0; }

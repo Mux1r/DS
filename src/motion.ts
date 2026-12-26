@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import type { Transition } from 'motion/react';
 
 // 進出場和換畫面的動畫，按鈕反饋在 motion.css。Rixvia、Pheluna、Vitas 用同一份，Synaphis 是同樣數值的 CSS，改了要四邊一起改。
 // 不閃的三個原則：
@@ -11,8 +12,8 @@ const ease = [0.32, 0.72, 0, 1] as const;
 /** 系統開了「減少動態效果」 */
 export const still = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** 從 start 滑到定點，同時淡入；fades = false 只滑不淡 */
-const enter = (start: string, duration: number, fades = true) => {
+/** 從 start 滑到定點，同時淡入；fades = false 只滑不淡。leave 是關閉的速度 */
+const enter = (start: string, duration: number, fades = true, leave: Transition = { duration: duration * 0.65, ease: 'easeOut' }) => {
   const moves = !!start && !still();
   const at = (opacity: number, transform: string) => ({ ...((fades || !moves) && { opacity }), ...(moves && { transform }) });
   return {
@@ -22,7 +23,7 @@ const enter = (start: string, duration: number, fades = true) => {
       transition: { duration, ease, opacity: { duration: duration * 0.7, ease: 'easeOut' as const } },
       transitionEnd: moves ? { transform: 'none' } : {},
     },
-    exit: { ...at(0, start), transition: { duration: duration * 0.65, ease: 'easeOut' as const } },
+    exit: { ...at(0, start), transition: leave },
   };
 };
 
@@ -34,7 +35,7 @@ export const menu = enter('translateY(-6px)', 0.24); // 下拉選單
 export const menuUp = enter('translateY(6px)', 0.24); // 下面放不下，往上開的選單
 export const rise = enter('translateY(12px)', 0.28); // 從下方浮出：提示、清單項目
 export const sheet = enter('translateY(100%)', 0.45, false); // 從底部整頁滑上來：詳情
-export const shade = enter('translateY(-100%)', 0.45, false); // 設定：像手機的控制中心，從上面整頁拉下來
+export const shade = enter('translateY(-24px)', 0.36, false, { duration: 0.12, ease: 'easeIn' }); // 設定：整頁直接換上，往下落一小段到位。不淡入，新舊文字才不會疊在一起
 export const drawer = enter('translateX(100%)', 0.4, false); // 從右邊滑進來：側欄、有「返回」的頁面
 
 /** 展開收合：高度從 0 長到內容的高度 */
