@@ -191,6 +191,7 @@ export default function App() {
   const [qpDiagnosis, setQpDiagnosis] = useState('');
   const [qpProblems, setQpProblems] = useState<string[]>([]);
   const [qpContent, setQpContent] = useState('');
+  const [qpHandoverOpen, setQpHandoverOpen] = useState(false); // 電話速記按「交班」後選狀態的小彈窗
   const [qpPriority, setQpPriority] = useState<GeneralOrder['priority']>('normal');
   const [qpError, setQpError] = useState('');
 
@@ -499,7 +500,7 @@ export default function App() {
   const [hDiagnosis, setHDiagnosis] = useState('');
   const [hProblems, setHProblems] = useState<string[]>([]);
   const [hNote, setHNote] = useState('');
-  const [hStatus, setHStatus] = useState<HandoverPatient['status']>('unstable');
+  const [hStatus, setHStatus] = useState<HandoverPatient['status']>('stable');
   const [hConsult, setHConsult] = useState(false);
   const [hError, setHError] = useState('');
   
@@ -1291,11 +1292,8 @@ export default function App() {
   };
 
   // 交班、會診的速記內容都存進備註（交班已取消「內容」欄）
-  const dispatchToHandover = (isConsult = false) => {
-    if (!qpBed.trim()) {
-      setQpError('請輸入床號或病歷號！');
-      return;
-    }
+  const openQpHandover = () => (qpBed.trim() ? setQpHandoverOpen(true) : setQpError('請輸入床號或病歷號！'));
+  const dispatchToHandover = () => {
     const newH: HandoverPatient = {
       id: `handover-${Date.now()}`,
       bed: qpBed.trim().toUpperCase(),
@@ -1306,8 +1304,8 @@ export default function App() {
       diagnosis: qpDiagnosis.trim(),
       note: qpContent.trim(),
       attentionPoints: '',
-      status: 'unstable',
-      isConsult,
+      status: hStatus,
+      isConsult: hConsult,
       isHandedOver: false,
       createdAt: new Date().toISOString()
     };
@@ -1326,6 +1324,9 @@ export default function App() {
     setQpProblems([]);
     setQpContent('');
     setQpPriority('normal');
+    setQpHandoverOpen(false);
+    setHStatus('stable');
+    setHConsult(false);
     setQpError('');
     setHisBedHint(null);
     setDetailModalTarget(null);
@@ -1505,7 +1506,7 @@ export default function App() {
     setHDiagnosis('');
     setHProblems([]);
     setHNote('');
-    setHStatus('unstable');
+    setHStatus('stable');
     setHConsult(false);
     setHError('');
     setHisBedHint(null);
@@ -1538,7 +1539,7 @@ export default function App() {
       diagnosis: pDiagnosis.trim(),
       note: '',
       attentionPoints: pNote.trim(),
-      status: 'unstable',
+      status: 'stable',
       isHandedOver: false,
       createdAt: new Date().toISOString()
     });
@@ -1561,12 +1562,12 @@ export default function App() {
       diagnosis: oDiagnosis.trim(),
       note: oNote.trim(),
       attentionPoints: oTask.trim(),
-      status: 'unstable',
+      status: 'stable',
       isHandedOver: false,
       createdAt: new Date().toISOString()
     });
   };
-  const closeHandoverModal = () => { setShowAddHandover(false); setDetailModalTarget(null); setEditingHandoverId(null); setHBed(''); setHName(''); setHMrn(''); setHVs(''); setHProblems([]); setHDiagnosis(''); setHNote(''); setHStatus('unstable'); setHConsult(false); setHError(''); setHisBedHint(null); };
+  const closeHandoverModal = () => { setShowAddHandover(false); setDetailModalTarget(null); setEditingHandoverId(null); setHBed(''); setHName(''); setHMrn(''); setHVs(''); setHProblems([]); setHDiagnosis(''); setHNote(''); setHStatus('stable'); setHConsult(false); setHError(''); setHisBedHint(null); };
 
   // Esc closes whichever edit interface is currently open, most specific first
   useEffect(() => {
@@ -1575,12 +1576,13 @@ export default function App() {
       if (showAddPatient) closePatientModal();
       else if (showAddOrder) closeOrderModal();
       else if (showAddHandover) closeHandoverModal();
+      else if (qpHandoverOpen) setQpHandoverOpen(false);
       else if (showQuickPhoneAdd) { setShowQuickPhoneAdd(false); clearQp(); }
       // 設定頁和它上面的視窗由 Header 處理
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [showAddPatient, showAddOrder, showAddHandover, showQuickPhoneAdd]);
+  }, [showAddPatient, showAddOrder, showAddHandover, showQuickPhoneAdd, qpHandoverOpen]);
 
   // --- Filtering & Searching logic across columns with premium deep-matching ---
 
@@ -1595,6 +1597,25 @@ export default function App() {
       </span>
     );
   };
+
+  // 交班的狀態和會診：新增交班的標題列、電話速記的小彈窗共用
+  const handoverStatus = (
+    <>
+      <StatusPicker value={hStatus} onChange={setHStatus} />
+      {hisEnabled && (
+        <button
+          type="button"
+          aria-label="會診"
+          aria-pressed={hConsult}
+          title="會診"
+          onClick={() => setHConsult(c => !c)}
+          className={`pop-fill w-8 h-8 rounded-full bg-slate-100/60 text-xs font-bold ${hConsult ? 'on-fill' : 'text-violet-600'}`}
+        >
+          會
+        </button>
+      )}
+    </>
+  );
 
   const renderHisBedAssist = (
     bedVal: string,
@@ -2296,21 +2317,31 @@ export default function App() {
               <motion.div {...anim.drop} className="relative w-full max-w-4xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
                 {/* Header: dispatch buttons left, continue+close right */}
                 <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
-                  <div className="flex items-center gap-1.5 max-[340px]:gap-1 max-[340px]:*:px-1.5">
+                  <div className="flex items-center gap-1.5">
                     <button type="button" onClick={dispatchToPatient} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg cursor-pointer">
                       <Plus size={11} className="stroke-[3]" /><span>新病人</span>
                     </button>
                     <button type="button" onClick={dispatchToOrder} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg cursor-pointer">
                       <Plus size={11} className="stroke-[3]" /><span>醫囑</span>
                     </button>
-                    <button type="button" onClick={() => dispatchToHandover()} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-lg cursor-pointer">
-                      <Plus size={11} className="stroke-[3]" /><span>交班</span>
-                    </button>
-                    {hisEnabled && (
-                      <button type="button" onClick={() => dispatchToHandover(true)} aria-label="會診" title="會診" className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-violet-500 hover:bg-violet-600 text-white text-xs font-bold rounded-lg cursor-pointer">
-                        <Plus size={11} className="stroke-[3]" /><span>會</span>
+                    <div className="relative">
+                      <button type="button" onClick={openQpHandover} aria-haspopup="dialog" aria-expanded={qpHandoverOpen} className="flex items-center gap-1 px-2 py-1.5 whitespace-nowrap bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-lg cursor-pointer">
+                        <Plus size={11} className="stroke-[3]" /><span>交班</span>
                       </button>
-                    )}
+                      <AnimatePresence>
+                        {qpHandoverOpen && (
+                          <>
+                            <div className="fixed -inset-[100vmax] z-10" onClick={() => setQpHandoverOpen(false)} /> {/* 玻璃視窗裡的 fixed 只對齊視窗，加大才蓋得到外面 */}
+                            <motion.div {...anim.menu} role="dialog" aria-label="交班狀態" className="absolute -right-3 top-full mt-3 p-2 flex items-center gap-1.5 glass [--tone:color-mix(in_srgb,var(--surface)_94%,transparent)] rounded-full z-20">
+                              {handoverStatus}
+                              <button type="button" onClick={dispatchToHandover} aria-label="加入交班" title="加入交班" className="shrink-0 w-8 h-8 rounded-full grid place-items-center bg-rose-500 hover:bg-rose-600 text-white cursor-pointer">
+                                <Check size={15} className="stroke-[3]" />
+                              </button>
+                            </motion.div>
+                          </>
+                        )}
+                      </AnimatePresence>
+                    </div>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
@@ -2384,7 +2415,7 @@ export default function App() {
                         if (mobileTab === 'new') {
                           dispatchToPatient();
                         } else if (mobileTab === 'handovers') {
-                          dispatchToHandover();
+                          openQpHandover();
                         } else {
                           dispatchToOrder();
                         }
@@ -3304,19 +3335,7 @@ export default function App() {
                       <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
                         <FavoriteButton onClick={() => openFavPrompt(hBed, hDiagnosis, hNote)} justSaved={favJustSaved} />
                         <div className="mx-auto flex items-center gap-1.5">
-                          <StatusPicker value={hStatus} onChange={setHStatus} />
-                          {hisEnabled && (
-                            <button
-                              type="button"
-                              aria-label="會診"
-                              aria-pressed={hConsult}
-                              title="會診"
-                              onClick={() => setHConsult(c => !c)}
-                              className={`pop-fill w-8 h-8 rounded-full bg-slate-100/60 text-xs font-bold ${hConsult ? 'on-fill' : 'text-violet-600'}`}
-                            >
-                              會
-                            </button>
-                          )}
+                          {handoverStatus}
                         </div>
                         <button type="submit" className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white cursor-pointer" title="確認">
                           <Check size={15} className="stroke-[3]" />

@@ -8,23 +8,28 @@ import { playMark, still } from '../motion';
 
 /** 整頁淡掉，標誌飛到頁首的位置。頁首沒有標誌，或正被設定頁蓋住，就只淡掉 */
 async function leave(page: HTMLElement) {
+  if (document.getElementById('splash')) return; // 開場還蓋著就已經自動解鎖：直接收掉，等開場結束換頁首的標誌長出來
   const hero = page.querySelector<HTMLElement>('.pin-hero .brand-mark')!, a = hero.getBoundingClientRect();
   page.style.pointerEvents = 'none';
   page.querySelector<HTMLElement>('.pin-form')!.animate({ opacity: 0 }, { duration: 100, fill: 'forwards' });
-  const fade = page.animate({ opacity: 0 }, { duration: 340, delay: 100, easing: 'ease-out', fill: 'forwards' }).finished; // 字先收掉，主畫面才露出來，兩邊不會疊在一起
+  const fade = page.animate({ opacity: 0 }, { duration: 280, delay: 160, easing: 'ease-out', fill: 'forwards' }).finished; // 字先收掉、標誌快到了，主畫面才露出來，彼此不會疊在一起
   const home = [...document.querySelectorAll<HTMLElement>('.glass-bar .brand-mark')].find(el => {
     const { left, top, width, height } = el.getBoundingClientRect();
     return width && el.parentElement!.contains(document.elementFromPoint(left + width / 2, top + height / 2));
   });
   if (still() || !home) return fade;
+  if (hero.classList.contains('play')) { // 標誌還沒長完就自動解鎖：改由頁首的從頭長，不拿半個去飛
+    playMark(home);
+    return fade;
+  }
   const b = home.getBoundingClientRect(), fly = hero.cloneNode(true) as HTMLElement;
   fly.style.cssText = `position:fixed;z-index:201;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;transform-origin:0 0;pointer-events:none`;
-  fly.classList.remove('play');
+  fly.innerHTML = fly.innerHTML.replace(/(id="|url\(#)/g, '$1fly-'); // 換成自己的編號，不然原本的藏起來，遮罩和漸層會跟著消失
   document.body.append(fly);
   hero.style.visibility = home.style.visibility = 'hidden';
   await fly.animate(
     { transform: ['none', `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width})`] },
-    { duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
+    { duration: 440, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
   ).finished;
   home.style.visibility = '';
   fly.remove();
