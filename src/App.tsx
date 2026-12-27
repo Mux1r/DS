@@ -75,6 +75,7 @@ import {
   Info,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { PhelunaIcon, SeleneIcon } from './components/ModeIcons';
 import * as anim from './motion';
 
 // 本機開發專用預覽：網址加 ?preview 跳過登入、塞假資料。user 維持 null，所有 Firebase 讀寫本來就會跳過。
@@ -117,10 +118,7 @@ export default function App() {
   // Top-level mode: duty board (per shift) vs chart notes (cross-shift)
   const [hisEnabled, setHisEnabled] = useState(() => isHisFeatureEnabled()); // 全部院內功能：只有管理員
   const [bedFillOn, setBedFillOn] = useState(() => isBedFillOn()); // 輸入床號自動帶入：各種身分都可以開
-  const [appMode, setAppMode] = useState<'duty' | 'charts'>(
-    () => (isHisFeatureEnabled() && localStorage.getItem('duty_app_mode') === 'charts' ? 'charts' : 'duty')
-  );
-  useEffect(() => { localStorage.setItem('duty_app_mode', appMode); }, [appMode]);
+  const [appMode, setAppMode] = useState<'duty' | 'charts'>('duty'); // 每次打開都從值班開始，不記上次停在哪
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
@@ -1981,7 +1979,7 @@ export default function App() {
                         {/* ponytail: 透明背景代替 click-outside listener */}
                         <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
                         <motion.div {...anim.menu} role="menu" className="absolute left-0 top-full mt-3 p-1.5 min-w-[200px] glass rounded-[22px] z-50">
-                          {([['duty', 'Pheluna', '值班', Clipboard, 'text-indigo-600'], ['charts', 'Selene', '病歷紀錄', FileText, 'text-amber-600']] as const).map(([m, label, desc, Icon, tone]) => (
+                          {([['duty', 'Pheluna', '值班', PhelunaIcon, 'text-indigo-600'], ['charts', 'Selene', '病歷紀錄', SeleneIcon, 'text-amber-600']] as const).map(([m, label, desc, Icon, tone]) => (
                             <button
                               key={m}
                               type="button"

@@ -5,13 +5,15 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ChartRecord } from '../types';
-import { Plus, Trash2, Check, X, Tag, Pencil, Send, Eye, EyeOff, MessageSquare, ChartBar, Building2, ClipboardList, FileSearch, GraduationCap } from 'lucide-react';
+import { Plus, Trash2, Check, X, Pencil, Send, FileText, MoreVertical, ChartBar, Building2, ClipboardList, FileSearch, GraduationCap } from 'lucide-react';
 import { applyEpaReview, applyTagPatch, buildCaselogPrompt, buildEpaPrompt, buildNewRecords, buildOpeningLine, currentRank, epaCode, hasCaselogTag, hasEpaTag, EmywayForm, NewRecord, TagPatch } from '../emyway';
 import { formatDate } from '../utils';
 import { HisOrImportModal, HisPatientReportModal } from './HisModals';
 import FolderShape from './FolderShape';
 import Segment from './Segment';
-import { AnimatePresence } from 'motion/react';
+import SlideList from './SlideList';
+import { AnimatePresence, motion } from 'motion/react';
+import * as anim from '../motion';
 
 interface ChartsTabProps {
   records: ChartRecord[];
@@ -39,7 +41,7 @@ const PRESET_GROUPS: [string, string[]][] = [
 ];
 const PRESET_TAGS = PRESET_GROUPS.flatMap(([, ts]) => ts);
 
-// Case Log 標籤的 emyway 項目全名，順序照 emyway 下拉選單（OneDrive/emyway-scripts/make_caselog_xlsx.py 的 ITEMS）。
+// Case Log 標籤的 emyway 項目全名，順序照 emyway 下拉選單（emyway/make_caselog_xlsx.py 的 ITEMS）。
 // 刻意只改顯示：紀錄裡存的還是短名，舊資料和 emyway 腳本都不用動。
 const CASELOG_FULL: [string, string][] = [
   ['純音聽力', '純音聽力檢查'], ['鼓室圖', '鼓室圖檢查'], ['內視鏡', '各式內視鏡檢查'], ['鼻填塞', '鼻填塞'],
@@ -56,6 +58,7 @@ const CASELOG_FULL: [string, string][] = [
 // shortcut: emyway 改目標數時要手動更新這裡；EPA 用 20 是從 emyway「一份 = 5%」反推的，不是官方寫明的數字。
 const CASELOG_TARGET = new Map([['純音聽力', 10], ['鼓室圖', 10], ['內視鏡', 10], ['鼻填塞', 5], ['ABR', 5], ['前庭功能', 10], ['眼振圖', 3]]);
 const EPA_TARGET = 20;
+const pct = (n: number, goal: number) => Math.min(100, Math.round((n / goal) * 100));
 const FULL_NAME = new Map(CASELOG_FULL);
 const TAG_ORDER = new Map(CASELOG_FULL.map(([t], i) => [t, i]));
 // EPA 全名照 emyway 表單下拉選單的字樣（長按／hover 顯示用）
@@ -73,6 +76,9 @@ const fullName = (t: string) => FULL_NAME.get(t) ?? t;
 const tagRank = (t: string) => TAG_ORDER.get(t) ?? (epaCode(t) ? 1000 : 2000);
 const byTagOrder = (a: string, b: string) => tagRank(a) - tagRank(b) || a.localeCompare(b);
 
+// 今年的只寫月日，和值班頁的日期一樣
+const shortDate = (iso: string) => formatDate(iso).replace(`${new Date().getFullYear()}-`, '').replaceAll('-', '/');
+
 const EMPTY = { mrn: '', name: '', tags: [] as string[], note: '', memo: '' };
 
 // 沒填病歷號／姓名時，從貼上的病歷內文找「病歷號: 12345678 姓名: OOO」（全形冒號、冒號前後空白都接受）
@@ -87,29 +93,32 @@ const idOf = (r: { mrn: string; name: string; note: string }) => {
   return { mrn: r.mrn.trim() || p.mrn, name: r.name.trim() || p.name };
 };
 
-// Case Log 靛藍、EPA 琥珀 —— 一眼看得出現在在哪一種表單上。
+// Case Log 靛藍、EPA 乾燥玫瑰（標誌中間那顆圓）—— 一眼看得出現在在哪一種表單上。
 // class 必須寫死字面值，Tailwind 不會生成拼接出來的名稱。
 const ACCENT = {
   caselog: {
     text: 'text-[#60788c] dark:text-indigo-600',
     num: 'bg-indigo-150 text-indigo-700',
+    add: 'bg-indigo-150/60 text-indigo-700',
     on: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-150',
     chipOn: 'bg-indigo-600 text-white border-indigo-600',
     btn: 'bg-indigo-600 hover:bg-indigo-700',
+    bar: 'bg-indigo-600',
     card: 'bg-indigo-50/70 border-indigo-300',
     check: 'bg-indigo-600 border-indigo-600 text-white',
     badge: 'text-indigo-700 bg-indigo-50 border-indigo-200',
   },
   epa: {
-    // 跟值班列表的醫囑同一組琥珀色
-    text: 'text-[#82735f] dark:text-amber-600',
-    num: 'bg-amber-150 text-amber-700',
-    on: 'text-amber-700 bg-amber-50 dark:bg-amber-150',
-    chipOn: 'bg-amber-500 text-white border-amber-500',
-    btn: 'bg-amber-500 hover:bg-amber-600',
-    card: 'bg-amber-50/70 border-amber-300',
-    check: 'bg-amber-500 border-amber-500 text-white',
-    badge: 'text-amber-800 bg-amber-50 border-amber-200',
+    text: 'text-rose-500 dark:text-rose-600',
+    num: 'bg-dusty/30 text-rose-700',
+    add: 'bg-dusty/20 text-rose-700',
+    on: 'text-rose-700 bg-dusty/15 dark:bg-dusty/25',
+    chipOn: 'bg-rose-500 text-white border-rose-500',
+    btn: 'bg-rose-500 hover:bg-rose-550',
+    bar: 'bg-dusty',
+    card: 'bg-dusty/10 border-dusty',
+    check: 'bg-rose-500 border-rose-500 text-white',
+    badge: 'text-rose-700 bg-dusty/10 border-dusty/40',
   },
 } as const;
 
@@ -120,7 +129,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   const [showHisOrImport, setShowHisOrImport] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ mrn: string; label?: string; appendToForm?: boolean } | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
-  // 卡片右半邊 = 只看不編輯：展開完整病歷內容（左半邊仍然是進編輯表單）
+  // 卡片右半邊 = 只看不編輯：往下展開病歷內容（左半邊仍然是進編輯表單）
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [manageTags, setManageTags] = useState(false);
   // 開場白複製後短暫換字，比跳 alert 不擾人
@@ -137,6 +146,8 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
     () => (localStorage.getItem('charts_kind') === 'epa' ? 'epa' : 'caselog')
   );
   const isEpaTab = kind === 'epa';
+  const panelRef = useRef<HTMLDivElement>(null);
+  anim.useTurn(panelRef, isEpaTab ? 1 : 0, '[data-turn]'); // 和值班頁換分頁同一種滑動
   const accent = ACCENT[kind];
   // 編輯表單裡的標籤區也分兩邊，開表單時預設停在外層 tab 那一側
   const [formTagKind, setFormTagKind] = useState<'caselog' | 'epa'>(kind);
@@ -176,7 +187,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   });
   const countOf = (t: string) => tagPeople.get(t)?.size ?? 0;
 
-  // ponytail: 給 Claude 用 javascript_tool 讀寫的橋接口，搭配 OneDrive/emyway-scripts/ds_tags.js。
+  // ponytail: 給 Claude 用 javascript_tool 讀寫的橋接口，搭配 emyway/ds_tags.js。
   // 改標籤一律走 onChange，所以照原本的路徑同步到 Firebase，不必另外處理儲存。
   // 只在病歷模式（本元件掛著時）存在，離開就拆掉。
   useEffect(() => {
@@ -200,7 +211,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         if (report.added.length) onChange(next);
         return report;
       },
-      // emyway EPA 表單的審核狀態整批覆寫（emyway-scripts/emyway_status.js 用）
+      // emyway EPA 表單的審核狀態整批覆寫（emyway/emyway_status.js 用）
       setEpaReview: (forms: EmywayForm[]) => {
         const { next, report } = applyEpaReview(records, forms);
         onChange(next);
@@ -440,8 +451,21 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
   };
 
   const renderForm = () => (
-    <div className="flex flex-col gap-2.5 bg-[var(--sheet)] border border-slate-150 rounded-xl p-3">
-      <div className="flex flex-wrap gap-2">
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[calc(env(safe-area-inset-top)+1rem)] px-3 md:pt-8 md:px-6">
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
+      <motion.div {...anim.drop} role="dialog" aria-label={editingId === 'new' ? '新增紀錄' : '編輯紀錄'} className="relative w-full max-w-4xl glass-modal rounded-2xl flex flex-col max-h-[92vh]">
+      <div className="flex items-center justify-end gap-1.5 px-4 py-2 border-b border-[var(--glass-line)] shrink-0">
+        {editingId !== 'new' && (
+          <button type="button" onClick={() => remove(editingId!)} className="flex items-center gap-1 px-2.5 py-1.5 mr-auto text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer">
+            <Trash2 size={12} /> 刪除
+          </button>
+        )}
+        <button type="button" onClick={save} disabled={!idOf(form).mrn && !idOf(form).name} className="w-8 h-8 rounded-full flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 cursor-pointer" title="儲存">
+          <Check size={15} className="stroke-[3]" />
+        </button>
+        <button type="button" onClick={() => { if (confirmDiscard()) setEditingId(null); }} className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center cursor-pointer text-lg font-bold" title="關閉">✕</button>
+      </div>
+      <div className="p-4 md:p-6 flex flex-wrap gap-3 overflow-y-auto">
         {/* 左欄：病歷號、姓名、標籤 */}
         <div className="flex flex-col gap-2 min-w-0 flex-1 basis-64">
           <div className="flex gap-2">
@@ -478,13 +502,11 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           {/* 標籤多選 */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5">
-              <Tag size={11} className="text-slate-400" />
-              <span className="text-xs font-semibold text-slate-500">標籤</span>
-              <span className="text-xs text-slate-400 tabular-nums">已選 {form.tags.length}</span>
+              <span className="text-[11px] text-slate-400 font-medium tabular-nums">標籤 {form.tags.length || ''}</span>
               <button
                 type="button"
                 onClick={() => setManageTags(v => !v)}
-                className={`ml-auto flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full cursor-pointer ${
+                className={`ml-auto flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full cursor-pointer ${
                   manageTags ? 'bg-slate-200 text-slate-700' : 'text-slate-400 hover:bg-slate-100'
                 }`}
               >
@@ -495,20 +517,20 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
             <div className="[&>.seg]:w-full">
               <Segment label="標籤種類" value={formTagKind} onChange={setFormTagKind} options={[
                 { value: 'caselog', label: 'Case Log', tone: 'indigo', content: `Case Log ${form.tags.filter(t => !epaCode(t)).length || ''}` },
-                { value: 'epa', label: 'EPA', tone: 'gold', content: `EPA ${form.tags.filter(t => epaCode(t)).length || ''}` },
+                { value: 'epa', label: 'EPA', tone: 'rose', content: `EPA ${form.tags.filter(t => epaCode(t)).length || ''}` },
               ]} />
             </div>
 
             <div className="flex flex-col gap-2 max-h-52 overflow-y-auto p-2.5 field border rounded-xl">
               {groups.map(([g, ts]) => (
                 <div key={g} className="flex flex-wrap items-center gap-1">
-                  <span className="w-full text-[11px] font-semibold text-slate-400">{g}</span>
+                  <span className="w-full text-[11px] font-medium text-slate-400">{g}</span>
                   {ts.map(t => {
                     const on = form.tags.includes(t);
                     return (
                       <span
                         key={t}
-                        className={`flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full border transition-colors select-none [-webkit-touch-callout:none] ${
+                        className={`flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full border transition-colors select-none [-webkit-touch-callout:none] ${
                           on ? formAccent.chipOn : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
@@ -568,35 +590,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           />
         </div>
       </div>
-
-      <div className="flex items-center justify-between">
-        {editingId && editingId !== 'new' ? (
-          <button
-            type="button"
-            onClick={() => remove(editingId)}
-            className="flex items-center gap-1 px-3 h-8 text-xs text-rose-600 hover:bg-rose-50 rounded-full cursor-pointer"
-          >
-            <Trash2 size={12} /> 刪除
-          </button>
-        ) : <span />}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => { if (confirmDiscard()) setEditingId(null); }}
-            className="flex items-center gap-1 px-3 h-8 text-xs font-semibold text-slate-500 hover:bg-slate-100 rounded-full cursor-pointer"
-          >
-            <X size={12} /> 取消
-          </button>
-          <button
-            type="button"
-            onClick={save}
-            disabled={!idOf(form).mrn && !idOf(form).name}
-            className="btn-main flex items-center gap-1 px-4 h-8 text-xs font-semibold disabled:opacity-40 rounded-full cursor-pointer"
-          >
-            <Check size={12} className="stroke-[3]" /> 儲存
-          </button>
-        </div>
-      </div>
+      </motion.div>
     </div>
   );
 
@@ -610,9 +604,8 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
 
   const renderRecord = (r: ChartRecord) => {
     const id = idOf(r);
-    return editingId === r.id ? (
-            <div key={r.id}>{renderForm()}</div>
-          ) : (
+    const open = previewId === r.id, togglePreview = () => setPreviewId(open ? null : r.id);
+    return (
             <div
               key={r.id}
               onClick={e => {
@@ -622,42 +615,32 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                 if (picking) { togglePick(r.id); return; }
                 const box = e.currentTarget.getBoundingClientRect();
                 // 沒有內容可看的（note 是空的）整張卡都當左半邊處理，免得點了沒反應
-                if (r.note && e.clientX - box.left > box.width / 2) setPreviewId(previewId === r.id ? null : r.id);
+                if (r.note && e.clientX - box.left > box.width / 2) togglePreview();
                 else openEdit(r);
               }}
-              className={`tap flex flex-wrap gap-2 px-2.5 py-2 border rounded-xl ${
+              className={`tap px-2.5 py-1.5 border rounded-xl ${
                 picking?.has(r.id) ? accent.card : 'border-slate-150/80 bg-[var(--sheet)] hover:border-slate-200 hover:shadow-3xs'
               }`}
             >
-              {picking && (
-                <span
-                  role="checkbox"
-                  aria-checked={picking.has(r.id)}
-                  className={`mt-0.5 flex items-center justify-center w-4 h-4 shrink-0 rounded border transition-colors ${
-                    picking.has(r.id) ? accent.check : 'bg-white border-slate-300'
-                  }`}
-                >
-                  <Check size={11} className="check stroke-[3]" />
-                </span>
-              )}
-              <div className="flex flex-col gap-1.5 min-w-0 flex-1 basis-64">
-                <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-1.5">
                   {(id.mrn || id.name) && (
                     <button
                       type="button"
                       title={`點一下複製${id.mrn ? '病歷號' : '姓名'}${(!r.mrn.trim() && id.mrn) || (!r.name.trim() && id.name) ? '（取自病歷內文）' : ''}`}
                       onClick={e => { e.stopPropagation(); if (!picking) copyId(r); else togglePick(r.id); }}
-                      className="flex items-center gap-2 cursor-pointer"
+                      className="flex items-center gap-1.5 min-w-0 cursor-pointer"
                     >
                       {id.mrn && (
                         <span className="font-mono text-sm font-bold px-1.5 py-0.5 bg-indigo-150 text-indigo-700 border border-indigo-100/30 rounded-md dark:text-indigo-950 dark:border-indigo-300/40">
                           {id.mrn}
                         </span>
                       )}
-                      {id.name && <span className="text-sm font-semibold text-slate-800">{id.name}</span>}
-                      {copiedId === r.id && <span className="flex items-center gap-0.5 text-[11px] font-semibold text-emerald-600"><Check size={11} className="stroke-[3]" />已複製</span>}
+                      {id.name && <span className="text-sm font-medium text-slate-700 truncate">{id.name}</span>}
+                      {copiedId === r.id && <span className="flex items-center gap-0.5 text-[11px] font-medium text-emerald-600 shrink-0"><Check size={11} className="stroke-[3]" />已複製</span>}
                     </button>
                   )}
+                  {r.note && <FileText size={12} className="shrink-0 text-[#a9bac9]" />}
                   {/* 已匯出徽章：點一下可取消標記（字級放外層，原因同篩選列） */}
                   <span className="flex items-center gap-1 shrink-0 text-[11px]">
                     {(
@@ -673,33 +656,41 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                             type="button"
                             title={`已匯出到 ${full}，點一下取消標記`}
                             onClick={e => { e.stopPropagation(); unmark(r.id, f); }}
-                            className={`px-2.5 py-1 text-[11px] font-bold leading-none border rounded-full cursor-pointer ${ACCENT[k].badge}`}
+                            className={`px-2 py-1 text-[11px] font-semibold leading-none border rounded-full cursor-pointer ${ACCENT[k].badge}`}
                           >
                             {label}
                           </button>
                         )
                     )}
                   </span>
-                  <span className="ml-auto flex items-center gap-1 shrink-0">
-                    {/* 預覽開關：右半邊點擊之外的另一個入口，鍵盤也按得到 */}
-                    {r.note && (
-                      <button
-                        type="button"
-                        title={previewId === r.id ? '收合病歷內容' : '預覽病歷內容'}
-                        onClick={e => { e.stopPropagation(); setPreviewId(previewId === r.id ? null : r.id); }}
-                        className="flex items-center text-slate-300 hover:text-slate-500 cursor-pointer"
-                      >
-                        {previewId === r.id ? <EyeOff size={12} /> : <Eye size={12} />}
-                      </button>
-                    )}
-                    <span className="text-[11px] text-slate-400 tabular-nums">
-                      {formatDate(r.createdAt)}
+                  <span className="ml-auto text-[11px] text-slate-400 tabular-nums shrink-0" title={formatDate(r.createdAt)}>{shortDate(r.createdAt)}</span>
+                  {/* 最右邊：平常展開病歷內容，匯出時是勾選 */}
+                  {picking ? (
+                    <span
+                      role="checkbox"
+                      aria-checked={picking.has(r.id)}
+                      className={`mx-1.5 flex items-center justify-center w-4 h-4 shrink-0 rounded border transition-colors ${
+                        picking.has(r.id) ? accent.check : 'bg-white border-slate-300'
+                      }`}
+                    >
+                      <Check size={11} className="check stroke-[3]" />
                     </span>
-                  </span>
+                  ) : r.note ? (
+                    <button
+                      type="button"
+                      title={open ? '收合病歷內容' : '展開病歷內容'}
+                      aria-expanded={open}
+                      onClick={e => { e.stopPropagation(); togglePreview(); }}
+                      className="relative w-7 h-7 -my-0.5 -mr-1.5 flex items-center justify-center rounded-lg shrink-0 text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <MoreVertical size={13} className={`absolute ${open ? 'opacity-0 scale-50 rotate-90' : ''}`} />
+                      <X size={12} className={`absolute ${open ? '' : 'opacity-0 scale-50 -rotate-90'}`} />
+                    </button>
+                  ) : <span className="w-7 -mr-1.5 shrink-0" />}
                 </div>
                 {listTab !== 'todo' && r.memo && <p className="text-xs text-slate-500 truncate" title={r.memo}>註記：{r.memo}</p>}
                 {todoOf(r) && !r[doneFlag] && (
-                  <p className="text-xs font-semibold text-rose-600">待補：{todoOf(r)}</p>
+                  <p className="text-xs font-medium text-rose-600">待補：{todoOf(r)}</p>
                 )}
                 {/* 待辦分頁直接在卡片上回覆，寫進註記；Claude 下一輪讀註記補齊，不用逐筆再問 */}
                 {listTab === 'todo' && (
@@ -724,8 +715,8 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                         key={t}
                         {...longPress(t)}
                         title={fullName(t)}
-                        className={`px-1.5 py-0.5 text-[11px] font-semibold rounded-full select-none [-webkit-touch-callout:none] ${
-                          epaCode(t) ? 'text-amber-800 bg-amber-100/70 dark:bg-amber-100' : 'text-slate-600 bg-slate-150/70 dark:bg-slate-150'
+                        className={`px-1.5 py-0.5 text-[11px] font-medium rounded-full select-none [-webkit-touch-callout:none] ${
+                          epaCode(t) ? 'text-rose-700 bg-dusty/20' : 'text-slate-600 bg-slate-150/70 dark:bg-slate-150'
                         }`}
                       >
                         {t}
@@ -734,34 +725,36 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                   </div>
                 )}
               </div>
-              {/* 病歷內容：預設完全不顯示，點開才在右邊攤開；太長的用捲軸，免得把卡片撐爆 */}
-              {previewId === r.id && r.note && (
-                <div className="min-w-0 flex-1 basis-64 max-h-56 overflow-y-auto border-l border-slate-200 pl-2.5">
-                  <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{r.note}</p>
-                </div>
-              )}
+              {/* 病歷內容：和值班卡片一樣往下展開；太長的用捲軸，免得把卡片撐爆 */}
+              <AnimatePresence initial={false}>
+                {open && r.note && (
+                  <motion.div {...anim.fold}>
+                    <p className="mt-2 pt-2 border-t border-slate-100 max-h-56 overflow-y-auto text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{r.note}</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           );
   };
 
+  // 手機放在分頁上面，和值班的電話速記同一排；電腦收進工具列，分頁才會和值班頁一樣高
+  const renderActions = (h: string) => (
+    <>
+      <button type="button" onClick={() => setShowHisOrImport(true)} title="從院內 OR 手術排程匯入" className={`btn-call flex items-center justify-center gap-2 max-md:flex-1 px-4 rounded-full cursor-pointer ${h}`}>
+        <Building2 size={14} className="shrink-0" /><span className="font-medium max-md:tracking-[0.2em]">院內匯入</span>
+      </button>
+      <button type="button" onClick={() => (picking ? setPicking(null) : startPicking())} className={`tile justify-center max-md:flex-1 px-4 rounded-full cursor-pointer ${h}`}>
+        {picking ? <X size={14} className="shrink-0" /> : <Send size={14} className="shrink-0" />}<span className="font-medium">{picking ? '取消匯出' : '匯出'}</span>
+      </button>
+    </>
+  );
+
   return (
     <div id="panel-charts" className="flex-1 min-h-0 flex flex-col gap-2">
-      <div className="flex items-center gap-1.5 shrink-0">
-        <button type="button" onClick={openNew} className="btn-main flex-1 md:flex-none md:px-8 h-9 flex items-center justify-center gap-2 rounded-full cursor-pointer">
-          <Plus size={15} className="stroke-[2.5]" /><span className="text-sm font-medium tracking-[0.1em]">新增紀錄</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowHisOrImport(true)}
-          title="從院內 OR 手術排程匯入"
-          className="tile h-9 px-4 rounded-full cursor-pointer"
-        >
-          <Building2 size={15} className="text-indigo-600" /><span className="text-sm">院內匯入</span>
-        </button>
-      </div>
+      <div className="md:hidden flex items-center gap-1.5 shrink-0">{renderActions('h-9 text-sm')}</div>
 
       {/* 分頁和下方清單，外形和值班列表一樣由 FolderShape 畫 */}
-      <div className="folder flex-1 min-h-0 flex flex-col md:rounded-b-xl">
+      <div ref={panelRef} className="folder flex-1 min-h-0 flex flex-col md:rounded-b-xl">
         <FolderShape active={kind} />
         <div role="tablist" className="flex shrink-0 h-9">
           {([['caselog', 'Case Log', ClipboardList], ['epa', 'EPA', GraduationCap]] as const).map(([k, label, Icon]) => (
@@ -776,72 +769,68 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                 kind === k ? ACCENT[k].text : 'rounded-t-xl text-slate-600 hover:text-slate-800'
               }`}
             >
-              <Icon size={14} className="shrink-0" />
+              <Icon size={14} className="shrink-0 max-[350px]:hidden" />
               {label}
-              <span className={`min-w-[18px] px-1 py-0.5 rounded-md text-[11px] text-center tabular-nums leading-none shrink-0 ${ACCENT[k].num}`}>{openCount(k)}</span>
+              <span key={openCount(k)} className={`tick min-w-[18px] px-1 py-0.5 rounded-md text-[11px] text-center tabular-nums leading-none shrink-0 ${ACCENT[k].num}`}>{openCount(k)}</span>
             </button>
           ))}
         </div>
 
-        {/* 工具列：左邊看哪一段清單，右邊是進度、開場白、匯出 */}
-        <div className="flex items-center gap-0.5 shrink-0 h-8 mx-2.5 mt-2.5 mb-2 text-xs font-semibold">
-          {([['main', '待登', mainList], ['todo', '待辦', todoList], ['done', '已完成', doneList]] as const).map(([k, label, list]) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={listTab === k}
-              onClick={() => setListTab(k)}
-              className={`h-7 px-2 rounded-full whitespace-nowrap cursor-pointer ${listTab === k ? accent.on : 'text-slate-500 hover:text-slate-700'}`}
-            >
-              {label} <span className={`tabular-nums ${k === 'todo' && list.length ? 'text-rose-600' : 'opacity-60'}`}>{list.length}</span>
-            </button>
-          ))}
+        {/* 工具列：和值班頁同一排。左邊看哪一段清單、進度，右邊新增 */}
+        <div className="flex items-center gap-2 h-7 shrink-0 mt-2.5 mb-2 pl-3 pr-2.5">
+          <div className="flex items-center gap-0.5">
+            {([['main', '待登', mainList], ['todo', '待辦', todoList], ['done', '完成', doneList]] as const).map(([k, label, list]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={listTab === k}
+                onClick={() => setListTab(k)}
+                className={`h-6 px-1.5 rounded text-xs font-medium whitespace-nowrap cursor-pointer ${listTab === k ? accent.on : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                {label} <span className={`tabular-nums ${k === 'todo' && list.length ? 'text-rose-600' : 'opacity-60'}`}>{list.length}</span>
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={() => { if (showProgress) setTagFilter(null); localStorage.setItem('charts_progress', showProgress ? 'off' : 'on'); setShowProgress(!showProgress); }}
             aria-expanded={showProgress}
             title="進度（點項目可篩選清單）"
-            aria-label="進度"
-            className={`ml-auto grid place-items-center w-8 h-7 rounded-full cursor-pointer ${showProgress ? accent.on : 'text-slate-500 hover:text-slate-700'}`}
+            className={`tile gap-1 h-8 px-3 max-[350px]:px-2 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer ${showProgress ? accent.on : ''}`}
           >
-            <ChartBar size={15} />
+            <ChartBar size={14} className="shrink-0 max-[350px]:hidden" />進度
           </button>
-          <button
-            type="button"
-            onClick={copyOpening}
-            title={`複製開場白（要跟 Claude 說的那句話，${isEpaTab ? 'EPA' : 'Case Log'}）`}
-            aria-label="複製開場白"
-            className="grid place-items-center w-8 h-7 rounded-full cursor-pointer text-slate-500 hover:text-slate-700"
-          >
-            {copied ? <Check size={15} className="draw stroke-[3]" /> : <MessageSquare size={15} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => (picking ? setPicking(null) : startPicking())}
-            className={`flex items-center gap-1 h-7 px-2.5 rounded-full whitespace-nowrap cursor-pointer ${accent.num}`}
-          >
-            {picking ? <X size={13} className="stroke-[2.5]" /> : <Send size={13} />}{picking ? '取消' : '匯出'}
-          </button>
+          <div className="ml-auto flex items-center gap-1.5">
+            <div className="hidden md:flex items-center gap-1.5">{renderActions('h-8 text-xs')}</div>
+            <button type="button" onClick={openNew} title="新增紀錄" className={`h-8 px-3 rounded-full flex items-center justify-center gap-1 text-xs font-semibold whitespace-nowrap cursor-pointer hover:brightness-95 ${accent.add}`}>
+              <Plus size={14} className="stroke-[3]" /><span>新增</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 px-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+        <SlideList data-turn className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col gap-2 *:shrink-0 px-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
           {/* 匯出模式：把勾選的病歷整理成給 Claude 的指令包，複製到剪貼簿 */}
           {picking && (
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-semibold tabular-nums">已選 {picking.size} 筆</span>
               {isEpaTab && <span className="text-slate-500 tabular-nums">年資 {currentRank()}</span>}
-              <button
-                type="button"
-                onClick={exportTo}
-                disabled={picking.size === 0}
-                className={`ml-auto px-3 h-8 font-semibold ${accent.btn} disabled:opacity-40 text-white rounded-full cursor-pointer`}
-              >
-                複製 {isEpaTab ? 'EPA' : 'Case Log'} 指令包
-              </button>
+              <div className="ml-auto flex items-center gap-1.5">
+                {/* 開場白：Claude 自己從這裡讀資料；指令包：連病歷一起貼過去 */}
+                <button type="button" onClick={copyOpening} title="複製要跟 Claude 說的那句話，資料讓它自己讀" className="tile gap-1 h-8 px-3 rounded-full font-medium cursor-pointer">
+                  {copied && <Check size={12} className="draw stroke-[3]" />}{copied ? '已複製' : '複製開場白'}
+                </button>
+                <button
+                  type="button"
+                  onClick={exportTo}
+                  disabled={picking.size === 0}
+                  title="連病歷內容一起複製，貼給 Claude"
+                  className={`px-3 h-8 font-semibold ${accent.btn} disabled:opacity-40 text-white rounded-full cursor-pointer`}
+                >
+                  複製指令包
+                </button>
+              </div>
             </div>
           )}
-
-          {editingId === 'new' && renderForm()}
 
           {/* 進度面板兼標籤篩選：還缺的排前面，達標的淡化，點一項只看那個標籤 */}
           {showProgress && progress.length > 0 && (
@@ -867,9 +856,12 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                       <span className="tabular-nums text-slate-500">{goal ? `${n}/${goal}` : n}</span>
                     </span>
                     {goal > 0 && (
-                      <span className="flex w-full h-[3px] rounded-full bg-slate-200/70 overflow-hidden" role="progressbar" aria-label={fullName(t)} aria-valuenow={n} aria-valuemax={goal}>
-                        <span className={`h-full ${accent.btn}`} style={{ width: `${Math.min(100, (n / goal) * 100)}%` }} />
-                        <span className={`h-full ${accent.btn} opacity-35`} style={{ width: `${Math.min(100, (wait / goal) * 100)}%` }} />
+                      <span className="flex items-center gap-1.5 w-full">
+                        <span className="flex flex-1 h-[3px] rounded-full bg-slate-200/70 overflow-hidden" role="progressbar" aria-label={fullName(t)} aria-valuenow={n} aria-valuemax={goal}>
+                          <span className={`h-full ${accent.bar}`} style={{ width: `${pct(n, goal)}%` }} />
+                          <span className={`h-full ${accent.bar} opacity-35`} style={{ width: `${pct(wait, goal)}%` }} />
+                        </span>
+                        <span className="w-8 text-right text-[11px] leading-none tabular-nums text-slate-500">{pct(n, goal)}%</span>
                       </span>
                     )}
                   </button>
@@ -879,11 +871,17 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
           )}
 
           {list.map(renderRecord)}
-          {list.length === 0 && editingId !== 'new' && (
-            <p className="text-xs text-slate-500 py-8 text-center">{records.length === 0 ? '還沒有紀錄，按「新增紀錄」開始' : '這裡沒有紀錄'}</p>
+          {list.length === 0 && (
+            <div className="my-auto py-12 text-center flex flex-col items-center justify-center text-slate-400">
+              <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-2.5">
+                <ClipboardList size={18} className="text-slate-300" />
+              </div>
+              <p className="text-xs font-medium">{records.length === 0 ? '還沒有紀錄' : '這裡沒有紀錄'}</p>
+            </div>
           )}
-        </div>
+        </SlideList>
       </div>
+      <AnimatePresence>{editingId && renderForm()}</AnimatePresence>
       {fullTip && (
         <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] z-50 max-w-[90vw] px-3 py-2 rounded-lg bg-[#33332d] text-white text-xs shadow-lg pointer-events-none">
           {fullTip}

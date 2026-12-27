@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+# Emyway 的資料檔有病歷號
+emyway/*.json
+emyway/*.xlsx

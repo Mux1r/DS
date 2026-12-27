@@ -60,7 +60,7 @@ export interface ChartRecord {
   createdAt: string;
   caselogDone?: boolean; // 已匯出到 emyway Case Log
   epaDone?: boolean;     // 已匯出到 emyway EPA 學習評量
-  // emyway 上這筆各 EPA 表單的審核狀態，key 是 EPA 標籤；由 emyway-scripts/emyway_status.js 整批覆寫
+  // emyway 上這筆各 EPA 表單的審核狀態，key 是 EPA 標籤；由 emyway/emyway_status.js 整批覆寫
   epaReview?: Record<string, EpaReview>;
   // 待辦：登錄前還缺什麼（Claude 判斷後用 __ds.setTodo 寫），兩種表單各一句，空字串 = 沒事
   todo?: { caselog?: string; epa?: string };

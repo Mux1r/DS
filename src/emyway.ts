@@ -6,8 +6,8 @@
 import { ChartRecord, EpaReview } from './types';
 import { formatDate } from './utils';
 
-// ponytail: 規則與腳本全文都住在 OneDrive 那份 README，這裡只產生「哪幾筆 + 標籤庫」——
-// 同一套規則兩邊各存一份會慢慢對不上，emyway 或規則改版只要改 OneDrive。
+// ponytail: 腳本在這個 repo 的 emyway/，填寫規則和老師名單只放 OneDrive 那份 README（repo 是公開的）。
+// 這裡只產生「哪幾筆 + 標籤庫」，規則不另外抄一份，免得慢慢對不上。
 // 路徑用 %USERPROFILE% 寫，換一台電腦（使用者名稱不同）也不用改。
 const README = String.raw`%USERPROFILE%\OneDrive\emyway-scripts\README.md`;
 
@@ -99,7 +99,8 @@ const body = (records: ChartRecord[], isEpa: boolean) =>
         head(r, i),
         `目前標籤：${mine.join('、') || '(無)'}`,
         `另一側標籤（不要動，回寫時原樣帶回）：${other.join('、') || '(無)'}`,
-        ...(r.memo ? [`註記（使用者自己的想法／經過，寫心得時參考）：${r.memo}`] : []),
+        ...(r.memo ? [`註記（使用者自己寫的）：${r.memo}`] : []),
+        ...(isEpa ? [r.memo ? '心得裡的想法和小故事只能用上面的註記，不要另外編。' : '沒有註記：心得只寫病歷裡有的，不要編想法或小故事。'] : []),
         `病歷紀錄：\n${r.note.trim() || '(空)'}`,
       ].join('\n');
     })
@@ -121,7 +122,7 @@ const intro = (n: number, what: string) =>
 規則整份看 ${README}，照它的〈標準流程〉做，只有第 0 步「拿資料」改成用下面這份 ——
 資料已經幫你撈好了，不用再跑 ds_tags.js 的讀模式。
 
-DS 分頁如果有拖進你的分頁群組，第 1 步的標籤改動和第 3 步的已匯出徽章照 README 寫回去；
+專屬 Chrome 裡如果開著 DS 的 Selene，第 1 步的標籤改動和第 3 步的已匯出徽章照 README 寫回去；
 沒有的話就把該改的標籤、該標記的筆數列出來，我自己在 DS 上點。`;
 
 const pack = (parts: string[]) => parts.join('\n\n');
@@ -154,10 +155,10 @@ export function buildOpeningLine(
   const tab = kind === 'epa' ? 'EPA' : 'Case Log';   // DS 上分頁鈕的字
   return [
     `照 ${README} 跑一輪 ${what}。`,
-    `DS 已經開在「病歷紀錄」的 ${tab} 分頁，${
+    `DS 已經開在 Selene（病歷紀錄）的 ${tab} 分頁，${
       pickedCount ? `我勾好了 ${pickedCount} 筆` : '我沒有勾選，請取這個分頁底下還沒匯出過的全部'
     }，資料你自己用 ds_tags.js 的讀模式撈。`,
-    kind === 'epa' ? `年資 ${rank}。EPA 的「完成表單」不要按，填完停著等我確認。` : '',
+    kind === 'epa' ? `年資 ${rank}。EPA 的「確定送出」絕對不要按，填完停著等我確認。` : '',
     '開工前先把筆數和病歷號念一遍給我確認。',
   ]
     .filter(Boolean)
@@ -193,6 +194,7 @@ const RANK: Record<EpaReview, number> = { todo: 0, pending: 1, done: 2 };
 /**
  * 用 emyway 表單清單整批重算每筆的 epaReview（舊的全部清掉，免得退回／刪掉的表單殘留）。
  * 對病人：病歷號只比數字（DS 上有打成 '5035572=' 的），對不到再拿表單的病歷號欄或姓名欄比 DS 姓名。
+ * 同一個病人有好幾筆時挑有這個 EPA 標籤的；都有就一份表單配一筆已匯出的，配完了才疊在同一筆。
  * 同一筆同一個 EPA 有多份表單時取最前面的狀態（done > pending > todo）。
  */
 export function applyEpaReview(records: ChartRecord[], forms: EmywayForm[]): { next: ChartRecord[]; report: ReviewReport } {
@@ -204,12 +206,14 @@ export function applyEpaReview(records: ChartRecord[], forms: EmywayForm[]): { n
   for (const f of forms) {
     if (!(f?.status in RANK)) throw new Error(`不認得的狀態：${f?.status}`);
     const d = digits(f.mrn);
-    const r =
-      (d && records.find(x => digits(x.mrn) === d)) ||
-      records.find(x => x.name && (x.name === String(f.mrn).trim() || x.name === String(f.name).trim()));
-    if (!r) { report.unmatched.push(f); continue; }
-    const tag = r.tags.find(t => epaCode(t) === String(f.epa));
-    if (!tag) { report.tagMismatch.push({ ...f, dsTags: r.tags.filter(t => epaCode(t)) }); continue; }
+    let mine = d ? records.filter(x => digits(x.mrn) === d) : [];
+    if (!mine.length) mine = records.filter(x => x.name && (x.name === String(f.mrn).trim() || x.name === String(f.name).trim()));
+    if (!mine.length) { report.unmatched.push(f); continue; }
+    const tagOf = (x: ChartRecord) => x.tags.find(t => epaCode(t) === String(f.epa));
+    const tagged = mine.filter(tagOf), taken = (x: ChartRecord) => tagOf(x)! in (want.get(x.id) ?? {});
+    const r = tagged.find(x => x.epaDone && !taken(x)) ?? tagged.find(taken) ?? tagged[0];
+    if (!r) { report.tagMismatch.push({ ...f, dsTags: mine.flatMap(x => x.tags).filter(t => epaCode(t)) }); continue; }
+    const tag = tagOf(r)!;
     const m = want.get(r.id) ?? {};
     if (!(tag in m) || RANK[f.status] > RANK[m[tag]]) m[tag] = f.status;
     want.set(r.id, m);
