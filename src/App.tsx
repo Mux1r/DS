@@ -28,6 +28,7 @@ import {
   HisOrSurgery,
   HisPinError,
   clearCachedHisInpatients,
+  clearCachedTomorrowOr,
   clearHisAccess,
   fetchBedFillInpatients,
   fetchTomorrowOrSurgeries,
@@ -303,7 +304,10 @@ export default function App() {
   const reloadHisAccess = (refetch = true) => {
     const full = isHisFeatureEnabled();
     setHisEnabled(full);
-    if (!full) setAppMode('duty');
+    if (!full) {
+      setAppMode('duty');
+      clearCachedTomorrowOr();
+    }
     setBedFillOn(isBedFillOn());
     hisCachePromiseRef.current = null;
     lastHisCacheAtRef.current = 0;

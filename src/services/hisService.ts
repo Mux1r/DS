@@ -11,7 +11,11 @@ const HIS_SKIP_KEY = 'ds_his_skip'; // 按過「略過」，不再主動問 PIN
 
 /** PIN 和身分：勾了「記住」存 localStorage，沒勾只留到關掉這個分頁 */
 const readAccess = (key: string) => sessionStorage.getItem(key) ?? localStorage.getItem(key) ?? '';
-export const forgetHisPin = () => [HIS_PIN_KEY, HIS_ROLE_KEY].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
+let accessSeq = 0; // 登出或又確認了一次就加一；還在路上的舊確認回來時不能再寫入
+export const forgetHisPin = () => {
+  accessSeq++;
+  [HIS_PIN_KEY, HIS_ROLE_KEY].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
+};
 export const isHisPinKept = () => !!localStorage.getItem(HIS_PIN_KEY);
 export const skipHisPin = () => localStorage.setItem(HIS_SKIP_KEY, '1');
 /** 這台裝置還不知道身分，也沒按過略過：開啟時要先問 PIN */
@@ -337,8 +341,7 @@ export function clearHisAccess(): void {
   loadHisConfig(); // 舊版的 PIN 先搬出來才清得到
   forgetHisPin();
   localStorage.removeItem(HIS_SKIP_KEY);
-  localStorage.removeItem(TOMORROW_OR_CACHE_KEY);
-  memoryTomorrowOrCache = null;
+  clearCachedTomorrowOr();
   clearCachedHisInpatients();
 }
 
@@ -407,16 +410,20 @@ export async function verifyHisAccess(baseUrl: string, pin = '', keep = true): P
     return role;
   };
   cachedActiveNode = null; // 換 PIN 後，之前選好的節點不一定還能用
+  const seq = ++accessSeq;
+  const checkCurrent = () => { if (seq !== accessSeq) throw new Error('這次確認已經取消'); };
   let role: HisRole;
   try {
     // 身分只認院內節點說的；本機或自訂網址的 Bridge 可能不驗 PIN，誰來都說是管理員
     role = await ask(await resolveHisClusterNode(pin, LOCAL_BRIDGE_NODE));
   } catch (err) {
+    checkCurrent();
     const other = isClusterBaseUrl(baseUrl) ? LOCAL_BRIDGE_NODE : baseUrl;
     if (pin.trim() || !other) throw err;
     await ask(other).catch(() => { throw err; }); // 沒填 PIN 但那邊連得到：可以帶入，算一般身分
     role = 'general';
   }
+  checkCurrent();
   forgetHisPin();
   const store = keep ? localStorage : sessionStorage;
   store.setItem(HIS_ROLE_KEY, role);
@@ -518,6 +525,11 @@ export function getCachedTomorrowOrSurgeries(cfg?: Pick<HisConfig, 'baseUrl' | '
   return [];
 }
 
+export function clearCachedTomorrowOr(): void {
+  memoryTomorrowOrCache = null;
+  localStorage.removeItem(TOMORROW_OR_CACHE_KEY);
+}
+
 export async function fetchTomorrowOrSurgeries(
   baseUrl: string,
   division: string,
@@ -529,6 +541,7 @@ export async function fetchTomorrowOrSurgeries(
     { mode: 'div', q: division.trim() || '330', d1: dateStr, d2: dateStr },
     pin
   );
+  if (!isHisFeatureEnabled()) return []; // 等待期間登出或不再是管理員，不留下來
   const entry: CachedTomorrowOrEntry = {
     baseUrl: baseUrl.trim().replace(/\/+$/, ''),
     division: division.trim() || '330',
