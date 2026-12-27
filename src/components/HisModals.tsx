@@ -36,6 +36,7 @@ import {
   formatOpdNote,
   fetchHisLatestEntOpd,
   getHisRole,
+  hisInpatientsAt,
   isHisFeatureEnabled,
   loadHisConfig,
   saveHisConfig,
@@ -205,6 +206,7 @@ export function HisSettingsModal({
 }) {
   const [cfg, setCfg] = useState<HisConfig>(() => loadHisConfig());
   const role = getHisRole();
+  const listAt = hisInpatientsAt();
 
   // 每個選項改了就存；關閉時（不管怎麼關）才通知外面重新抓一次名單
   const changedRef = useRef(false);
@@ -222,9 +224,10 @@ export function HisSettingsModal({
     <HisModalShell isDarkMode={isDarkMode} title="院內連線" onClose={onClose} maxWidth="max-w-md">
       <div className="space-y-4 text-xs">
         <div className="flex items-center justify-between gap-3">
-          <span className={`flex items-center gap-1 text-sm font-bold ${role ? 'text-emerald-700' : 'opacity-60'}`}>
+          <span className={`flex flex-wrap items-center gap-1 text-sm font-bold ${role ? 'text-emerald-700' : 'opacity-60'}`}>
             {role && <Check size={14} className="stroke-[3]" />}
             {role ? `已連線：${HIS_ROLE_LABEL[role]}` : HIS_ROLE_LABEL['']}
+            {listAt && <small className="ml-1 font-normal opacity-60 whitespace-nowrap">名單 {new Date(listAt).toTimeString().slice(0, 5)} 更新</small>}
           </span>
           {onPin && (
             <button type="button" onClick={onPin} className="shrink-0 h-9 px-4 rounded-full border border-[var(--glass-line)] text-xs font-bold cursor-pointer">
@@ -233,7 +236,7 @@ export function HisSettingsModal({
           )}
         </div>
 
-        {(role || isHisFeatureEnabled()) && (
+        {role && (
           <>
             <button
               type="button"

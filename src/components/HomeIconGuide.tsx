@@ -8,16 +8,15 @@ interface Props {
   platform: InstallPlatform;
   iconStyle: IconStyle;
   iconSrc: string;
-  his: boolean;
   isDarkMode: boolean;
   onClose: () => void;
   onLater: () => void;
 }
 
 // 圖示在安裝時就固定了，系統不允許網頁自己換，只能引導使用者重新安裝。
-export default function HomeIconGuide({ platform, iconStyle, iconSrc, his, isDarkMode, onClose, onLater }: Props) {
+export default function HomeIconGuide({ platform, iconStyle, iconSrc, isDarkMode, onClose, onLater }: Props) {
   const [copied, setCopied] = useState(false);
-  const link = homeIconLink(window.location.href, iconStyle, platform === 'ios' && his);
+  const link = homeIconLink(window.location.href, iconStyle);
 
   const copy = async () => {
     try {

@@ -30,7 +30,7 @@ export default function HisGate({ step, mascot, onStep, onDone }: { step: GateSt
     <UnlockScreen mascot={mascot} title={name}>
       <GoogleButton onClick={login} disabled={isLoading} />
       <div className="pin-error" role="alert">{error}</div>
-      {import.meta.env.DEV && <button type="button" className="pin-skip" onClick={() => { window.location.search = '?preview&his=1'; }}>本機測試帳號（假資料）</button>}
+      {import.meta.env.DEV && <button type="button" className="pin-skip" onClick={() => { window.location.search = '?preview'; }}>本機測試帳號（假資料）</button>}
     </UnlockScreen>
   );
   if (step === 'pin') return (

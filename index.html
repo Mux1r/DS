@@ -45,12 +45,10 @@
             localStorage.setItem(key, saved);
           }
           var mascot = saved === "mascot";
-          // 院內功能開關（?his=1）在 iPhone 也不會跟著進新的 app，靠啟動網址帶過去；standalone 屬性只有 Apple 有
-          var his = params.get("his") === "1" && "standalone" in navigator;
-          if (mascot || his) {
-            document.querySelector('link[rel="manifest"]').href = "./manifest" + (mascot ? "-mascot" : "") + (his ? "-his" : "") + ".json?v=5";
+          if (mascot) {
+            document.querySelector('link[rel="manifest"]').href = "./manifest-mascot.json?v=5";
+            document.querySelector('link[rel="apple-touch-icon"]').href = "./mascot-192.png?v=5";
           }
-          if (mascot) document.querySelector('link[rel="apple-touch-icon"]').href = "./mascot-192.png?v=5";
         } catch (e) {}
       })();
     </script>

@@ -16,7 +16,7 @@ export function installedPlatform(): InstallPlatform | null {
   return standalone ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
 }
 
-/** 專用連結；iPhone 主畫面 app 與 Safari 的設定不共用，圖示與院內功能開關只能靠網址帶過去。 */
-export function homeIconLink(href: string, style: IconStyle, his: boolean): string {
-  return new URL(`./?icon=${style}${his ? '&his=1' : ''}`, href).href;
+/** 專用連結；iPhone 主畫面 app 與 Safari 的設定不共用，圖示只能靠網址帶過去。 */
+export function homeIconLink(href: string, style: IconStyle): string {
+  return new URL(`./?icon=${style}`, href).href;
 }

@@ -20,7 +20,7 @@ import { installedPlatform, type IconStyle } from '../homeIcon';
 import ShiftManager, { shiftLabel } from './ShiftManager';
 import { FavoritesManager } from './Favorites';
 import { HIS_ROLE_LABEL, HisSettingsModal } from './HisModals';
-import { getHisRole, isBedFillOn, isHisFeatureEnabled } from '../services/hisService';
+import { getHisRole, isBedFillOn } from '../services/hisService';
 import { version } from '@/package.json';
 import {
   ClipboardCopy,
@@ -127,7 +127,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isShiftSectionOpen, setIsShiftSectionOpen] = useState(false);
   const [isHisSettingsOpen, setIsHisSettingsOpen] = useState(false);
-  const hisEnabled = isHisFeatureEnabled();
   // 教學講的是值班列表的畫面，病歷紀錄模式不提供
   const startTour = appMode === 'duty' ? () => {
     setIsHelpOpen(false);
@@ -291,7 +290,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
             platform={iconGuidePlatform}
             iconStyle={iconStyle}
             iconSrc={appIconSrc}
-            his={hisEnabled}
             isDarkMode={isDarkMode}
             onClose={() => setIsIconGuideOpen(false)}
             onLater={() => { localStorage.setItem('duty_icon_guide_off', '1'); setIsIconGuideOpen(false); }}

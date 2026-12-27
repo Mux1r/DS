@@ -141,7 +141,7 @@ export default function App() {
     const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
     if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'apple-touch-icon.png?v=4'}`;
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    if (manifest) manifest.href = `${import.meta.env.BASE_URL}manifest${iconStyle === 'mascot' ? '-mascot' : ''}${manifest.href.includes('-his') ? '-his' : ''}.json?v=5`;
+    if (manifest) manifest.href = `${import.meta.env.BASE_URL}manifest${iconStyle === 'mascot' ? '-mascot' : ''}.json?v=5`;
   }, [iconStyle]);
 
   // Density layout switch: true for high-density one-screen overview, false for full expanded card details
@@ -216,11 +216,6 @@ export default function App() {
 
     const task: Promise<HisInpatient[]> = (async () => {
       try {
-        // 舊版設定沒有記身分：先問一次，不是管理員就收起其他院內功能
-        if (!getHisRole()) {
-          await verifyHisAccess(cfg.baseUrl, cfg.pin);
-          setHisEnabled(isHisFeatureEnabled());
-        }
         const [inpatients, orRows] = await Promise.all([
           fetchBedFillInpatients(cfg),
           isHisFeatureEnabled() ? fetchTomorrowOrSurgeries(cfg.baseUrl, cfg.division, cfg.pin).catch(() => null) : null,
@@ -322,16 +317,26 @@ export default function App() {
     if (refetch) syncHisInpatients(true);
   };
 
-  // Background auto-cache of inpatients in the chosen scope & tomorrow OR schedule (manual add only, never auto-adds cards;
-  // automatically updates bed number on existing MRN-linked records if a patient changed beds)
+  // 沒用 PIN 連上的裝置，每次開啟重新確認身分：連不到就維持原樣
+  useEffect(() => {
+    const { baseUrl, pin } = loadHisConfig();
+    const before = getHisRole();
+    if (before && !pin) verifyHisAccess(baseUrl).then(role => { if (role !== before) reloadHisAccess(); }, () => {});
+  }, []);
+
+  // 畫面看得到時在背後更新名單：每分鐘看一次，滿 10 分鐘才真的去抓。
+  // 只更新床號，不會自動加病人；過期的名單先丟掉，免得帶入已經換床的人
   useEffect(() => {
     if (!bedFillOn) return;
-    syncHisInpatients(false);
-    const onVis = () => {
-      if (document.visibilityState === 'visible') syncHisInpatients(false);
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return;
+      setHisInpatients(prev => { const next = getCachedHisInpatients(); return next.length || prev.length ? next : prev; });
+      syncHisInpatients();
     };
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    tick();
+    const timer = setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
   }, [bedFillOn]);
 
   // Toggle for the main search & switcher dashboard panel, default collapsed!

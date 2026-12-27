@@ -5,7 +5,6 @@
 
 import { WARDS, wardOf } from '../utils';
 
-const HIS_ENABLED_KEY = 'ds_his_enabled';
 const HIS_ROLE_KEY = 'ds_his_role';
 const HIS_PIN_KEY = 'ds_his_pin';
 const HIS_SKIP_KEY = 'ds_his_skip'; // 按過「略過」，不再主動問 PIN
@@ -18,7 +17,7 @@ export const skipHisPin = () => localStorage.setItem(HIS_SKIP_KEY, '1');
 /** 這台裝置還不知道身分，也沒按過略過：開啟時要先問 PIN */
 export const needsHisPin = () => !getHisRole() && !localStorage.getItem(HIS_SKIP_KEY);
 
-/** Bridge 依 PIN 回傳的身分（開 Tailscale 直連時不用 PIN，一律是 admin）。空字串＝還沒連過。 */
+/** 院內節點依 PIN 認出的身分（自己的 Tailscale 直連不用 PIN，就是 admin）。空字串＝還沒連過。 */
 export type HisRole = 'admin' | 'ent' | 'general' | '';
 
 export function getHisRole(): HisRole {
@@ -31,27 +30,9 @@ export function getHisRole(): HisRole {
 
 /**
  * 全部院內功能（病歷紀錄、匯入、查報告）只給管理員；其他身分只有新增時的床號帶入。
- * 這裡只決定畫面上看不看得到，能查到什麼仍由 Bridge 依 PIN 把關。
- * 還沒連過時沿用舊的隱藏開關：?his=1 開、?his=0 關（連同身分一起清掉）。
+ * 這裡只決定畫面上看不看得到，能查到什麼仍由 Bridge 把關。
  */
-export function isHisFeatureEnabled(): boolean {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get('his');
-    if (q === '1' || q === 'true') {
-      localStorage.setItem(HIS_ENABLED_KEY, '1');
-    }
-    if (q === '0' || q === 'false') {
-      localStorage.removeItem(HIS_ENABLED_KEY);
-      localStorage.removeItem(HIS_ROLE_KEY);
-      return false;
-    }
-    const role = getHisRole();
-    return role ? role === 'admin' : localStorage.getItem(HIS_ENABLED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
+export const isHisFeatureEnabled = () => getHisRole() === 'admin';
 
 export interface HisConfig {
   baseUrl: string;
@@ -182,7 +163,7 @@ export const HIS_CLUSTER_NODES = MOCK_BRIDGE ? [MOCK_BRIDGE] : [
   'https://wpb265.tail54a813.ts.net',
   'https://wpi018.tail54a813.ts.net',
 ];
-const LOCAL_BRIDGE_NODE = MOCK_BRIDGE || 'http://127.0.0.1:8080';
+const LOCAL_BRIDGE_NODE = MOCK_BRIDGE ? '' : 'http://127.0.0.1:8080'; // 這台電腦上 TDH 內建的 Bridge，不驗 PIN
 
 const SINGLE_NODE_URLS = new Set(HIS_CLUSTER_NODES.map(u => u.toLowerCase()));
 
@@ -198,7 +179,7 @@ export const DEFAULT_HIS_CONFIG: HisConfig = {
 
 /** 連過線、有打開帶入，而且至少選了一個科或病房 */
 export function isBedFillOn(cfg: HisConfig = loadHisConfig()): boolean {
-  return (!!getHisRole() || isHisFeatureEnabled()) && cfg.bedFill && (cfg.depts.length > 0 || cfg.wards.length > 0);
+  return !!getHisRole() && cfg.bedFill && (cfg.depts.length > 0 || cfg.wards.length > 0);
 }
 
 export function isClusterBaseUrl(url: string): boolean {
@@ -255,7 +236,7 @@ function shuffledNodes(exclude?: string): string[] {
     const j = Math.floor(Math.random() * (i + 1));
     [list[i], list[j]] = [list[j], list[i]];
   }
-  if (LOCAL_BRIDGE_NODE !== exclude) list.unshift(LOCAL_BRIDGE_NODE);
+  if (LOCAL_BRIDGE_NODE && LOCAL_BRIDGE_NODE !== exclude) list.unshift(LOCAL_BRIDGE_NODE);
   return list;
 }
 
@@ -288,7 +269,10 @@ export async function resolveHisClusterNode(pin = '', exclude?: string): Promise
     return cachedActiveNode.url;
   }
   const candidates = shuffledNodes(exclude);
-  const winner = await firstResolved(candidates.map(u => probeNode(u, pin, 2500)));
+  const winner = await firstResolved(candidates.map(u => probeNode(u, pin, 2500))).catch(err => {
+    if (err instanceof HisPinError) throw err;
+    throw new Error('無法連線至任一院內節點（wpb005 / wpb128 / wpb265 / wpi018），請確認 Tailscale 已開啟');
+  });
   cachedActiveNode = { url: winner, at: Date.now() };
   return winner;
 }
@@ -399,13 +383,7 @@ async function hisFetch<T>(
   if (!isClusterBaseUrl(cleanBase)) {
     return singleHisFetch<T>(cleanBase, path, pin, timeoutMs);
   }
-  let node: string;
-  try {
-    node = await resolveHisClusterNode(pin);
-  } catch (err) {
-    if (err instanceof HisPinError) throw err;
-    throw new Error('無法連線至任一院內節點（wpb005 / wpb128 / wpb265 / wpi018），請確認 Tailscale 已開啟');
-  }
+  const node = await resolveHisClusterNode(pin);
   try {
     return await singleHisFetch<T>(node, path, pin, timeoutMs);
   } catch (err: any) {
@@ -420,12 +398,24 @@ async function hisFetch<T>(
   }
 }
 
-/** 用這組 PIN 連一次，成功才記下 PIN 和 Bridge 認得的身分。keep = false 只留到關掉分頁 */
+/** 用這組 PIN 連一次，成功才記下 PIN 和身分。keep = false 只留到關掉分頁 */
 export async function verifyHisAccess(baseUrl: string, pin = '', keep = true): Promise<HisRole> {
+  const ask = async (url: string) => {
+    const auth = await hisFetch<{ role?: string }>(url, '/api/auth', pin, 8000);
+    const role = (['admin', 'ent', 'general'] as const).find(r => r === auth.role);
+    if (!role) throw new Error('院內伺服器沒有回傳身分，請確認版本是最新的');
+    return role;
+  };
   cachedActiveNode = null; // 換 PIN 後，之前選好的節點不一定還能用
-  const auth = await hisFetch<{ role?: string }>(baseUrl, '/api/auth', pin, 8000);
-  const role = (['admin', 'ent', 'general'] as const).find(r => r === auth.role);
-  if (!role) throw new Error('院內伺服器沒有回傳身分，請確認版本是最新的');
+  let role: HisRole;
+  try {
+    // 身分只認院內節點說的；本機的 Bridge 不驗 PIN，誰來都說是管理員
+    role = await ask(isClusterBaseUrl(baseUrl) ? await resolveHisClusterNode(pin, LOCAL_BRIDGE_NODE) : baseUrl);
+  } catch (err) {
+    if (pin.trim() || !LOCAL_BRIDGE_NODE || !isClusterBaseUrl(baseUrl)) throw err;
+    await ask(LOCAL_BRIDGE_NODE); // 沒填 PIN 但本機連得到：可以帶入，算一般身分
+    role = 'general';
+  }
   forgetHisPin();
   const store = keep ? localStorage : sessionStorage;
   store.setItem(HIS_ROLE_KEY, role);
@@ -629,6 +619,9 @@ export function getCachedHisInpatients(cfg: HisConfig = loadHisConfig()): HisInp
   }
   return [];
 }
+
+/** 名單最後更新的時間，沒有名單回傳 null */
+export const hisInpatientsAt = () => (getCachedHisInpatients().length ? memoryInpatientsCache!.fetchedAt : null);
 
 export function setCachedHisInpatients(patients: HisInpatient[], cfg: HisConfig): void {
   memoryInpatientsCache = { scope: bedFillScope(cfg), fetchedAt: Date.now(), patients };
