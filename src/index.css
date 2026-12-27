@@ -1,4 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+/* 䪸侰秢譩：院內姓名用得到，但 Noto Sans TC 平常不附這幾個字，要用 text= 另外要，粗細才會和旁邊的字一致 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&text=%E4%AA%B8%E4%BE%B0%E7%A7%A2%E8%AD%A9&display=swap');
 @import "tailwindcss";
 @import "./control-center.css" layer(components);
 @import "./motion.css" layer(components);

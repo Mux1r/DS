@@ -1,6 +1,7 @@
 // 更新項目：右上角「？」會列出來。每次升版都要在最上面加一筆（pre-push 會檢查），
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
+  { version: '3.27.2', date: '2026-12-28', items: ['姓名裡的「䪸」等少見字改成和其他字同一種字型。'] },
   { version: '3.27.1', date: '2026-12-28', items: ['小修正。'] },
   {
     version: '3.27.0',
