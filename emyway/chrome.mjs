@@ -5,7 +5,9 @@
 //   node chrome.mjs open <url>                 開一個分頁（同一個網址已開著就切過去，不會導走別的分頁）
 //   node chrome.mjs run  <網址片段> <腳本.js> [輸入.json|-]   在符合的分頁執行腳本，印出回傳值
 //   node chrome.mjs upload <網址片段> <selector> <檔案>   把本機檔案塞進 file input
+//   node chrome.mjs stop                       用完關掉；還有沒送出的表單時不會關
 //
+// run 和 upload 只准用在 ALLOWED 的網站，免得病歷資料填進別的分頁。
 // 前提：Chrome 要用獨立設定檔開著除錯埠（見 README〈接上 Chrome〉）。
 // ponytail: 腳本會被包進 async IIFE 執行，所以最後要用 return 回傳結果，不是裸表達式。
 
@@ -26,6 +28,8 @@ const api = async (path, method = 'GET') => {
   try { return JSON.parse(text); } catch { return text; }
 };
 
+const ALLOWED = ['https://mux1r.github.io/DS/', 'https://emyway.jct.org.tw/'];
+
 const pages = async () => (await api('/json/list')).filter(t => t.type === 'page');
 
 const findTab = async frag => {
@@ -34,6 +38,7 @@ const findTab = async frag => {
   const list = ts => ts.map(t => `  ${t.id}  ${t.url}`).join('\n') || '  (無)';
   if (!hits.length) throw new Error(`找不到網址含「${frag}」的分頁。目前開著：\n${list(all)}`);
   if (hits.length > 1) throw new Error(`有 ${hits.length} 個分頁都符合「${frag}」，請改用分頁 id：\n${list(hits)}`);
+  if (!ALLOWED.some(a => hits[0].url.startsWith(a))) throw new Error(`只能在 DS 和 emyway 執行，這個分頁是 ${hits[0].url}`);
   return hits[0];
 };
 
@@ -86,7 +91,14 @@ if (cmd === 'start') {
   }
   const v = await api('/json/version');
   console.log(`${v.Browser} 已啟動，設定檔 ${profile}`);
-  console.log('第一次用要在這個視窗登入 Google（DS）和 emyway，之後會一直記著。');
+  console.log('第一次用要在這個視窗登入 Google（DS）和 emyway，之後會一直記著。用完跑 node chrome.mjs stop 關掉。');
+
+} else if (cmd === 'stop') {
+  // 開著的時候，這台電腦上的其他程式也控制得了這個已登入的 Chrome，所以用完就關
+  const open = (await pages()).filter(t => /#\/(fbedit|add|upload)/.test(t.url));
+  if (open.length) throw new Error('還有填寫中的頁面，沒有關閉。確定都送出或不要了，再自己關掉視窗：\n' + open.map(t => '  ' + t.url).join('\n'));
+  await cdp((await api('/json/version')).webSocketDebuggerUrl, s => s('Browser.close'));
+  console.log('已關閉專屬 Chrome');
 
 } else if (cmd === 'tabs') {
   for (const t of await pages()) console.log(t.id + '  ' + t.url);
@@ -138,6 +150,6 @@ if (cmd === 'start') {
   console.log('已把 ' + out + ' 放進 ' + selector + '（送出鍵由使用者自己按）');
 
 } else {
-  console.log('用法：node chrome.mjs start | tabs | open <url> | run <網址片段> <腳本.js> | upload <網址片段> <selector> <檔案>');
+  console.log('用法：node chrome.mjs start | stop | tabs | open <url> | run <網址片段> <腳本.js> | upload <網址片段> <selector> <檔案>');
   process.exit(1);
 }
