@@ -37,6 +37,7 @@ import {
   getCachedHisInpatients,
   getCachedTomorrowOrSurgeries,
   getHisRole,
+  isHisPinKept,
   isBedFillOn,
   isHisFeatureEnabled,
   loadHisConfig,
@@ -287,10 +288,7 @@ export default function App() {
           hisErrorRef.current = err?.message || '無法連線院內系統';
           hisPinBlockedRef.current = err instanceof HisPinError;
           // 一開啟就被拒絕＝記住的 PIN 已經換掉：忘掉它，重新問
-          if (err instanceof HisPinError && !err.locked && !lastHisCacheAtRef.current) {
-            forgetHisPin();
-            if (needsHisPin()) setHisStep('pin');
-          }
+          if (err instanceof HisPinError && !err.locked && !lastHisCacheAtRef.current) dropHisAccess();
         }
         return [];
       } finally {
@@ -317,11 +315,22 @@ export default function App() {
     if (refetch) syncHisInpatients(true);
   };
 
-  // 沒用 PIN 連上的裝置，每次開啟重新確認身分：連不到就維持原樣
+  // 院內節點不認這台裝置了：忘掉 PIN 和身分，重新問
+  const dropHisAccess = () => {
+    forgetHisPin();
+    reloadHisAccess(false);
+    if (needsHisPin()) setHisStep('pin');
+  };
+
+  // 每次開啟都重新確認記住的身分；連不到或暫時鎖定就維持原樣
   useEffect(() => {
     const { baseUrl, pin } = loadHisConfig();
     const before = getHisRole();
-    if (before && !pin) verifyHisAccess(baseUrl).then(role => { if (role !== before) reloadHisAccess(); }, () => {});
+    if (!before) return;
+    verifyHisAccess(baseUrl, pin, !pin || isHisPinKept()).then(
+      role => { if (role !== before) reloadHisAccess(); },
+      err => { if (err instanceof HisPinError && !err.locked) dropHisAccess(); }
+    );
   }, []);
 
   // 畫面看得到時在背後更新名單：每分鐘看一次，滿 10 分鐘才真的去抓。

@@ -409,11 +409,12 @@ export async function verifyHisAccess(baseUrl: string, pin = '', keep = true): P
   cachedActiveNode = null; // 換 PIN 後，之前選好的節點不一定還能用
   let role: HisRole;
   try {
-    // 身分只認院內節點說的；本機的 Bridge 不驗 PIN，誰來都說是管理員
-    role = await ask(isClusterBaseUrl(baseUrl) ? await resolveHisClusterNode(pin, LOCAL_BRIDGE_NODE) : baseUrl);
+    // 身分只認院內節點說的；本機或自訂網址的 Bridge 可能不驗 PIN，誰來都說是管理員
+    role = await ask(await resolveHisClusterNode(pin, LOCAL_BRIDGE_NODE));
   } catch (err) {
-    if (pin.trim() || !LOCAL_BRIDGE_NODE || !isClusterBaseUrl(baseUrl)) throw err;
-    await ask(LOCAL_BRIDGE_NODE); // 沒填 PIN 但本機連得到：可以帶入，算一般身分
+    const other = isClusterBaseUrl(baseUrl) ? LOCAL_BRIDGE_NODE : baseUrl;
+    if (pin.trim() || !other) throw err;
+    await ask(other).catch(() => { throw err; }); // 沒填 PIN 但那邊連得到：可以帶入，算一般身分
     role = 'general';
   }
   forgetHisPin();
