@@ -112,7 +112,7 @@ export function InstallIconPicker({ appName, isDarkMode, iconStyle, icons, hasDe
           <p className="text-xs mt-1 opacity-70">{ready ? `接著安裝 ${appName}` : '安裝後要換圖示，得重新安裝'}</p>
         </div>
         {ready ? (
-          <img src={icons[iconStyle]} alt="" className="w-20 h-20 mx-auto rounded-[22%] shadow-sm" />
+          <img src={icons[iconStyle]} alt="" className="w-24 h-24 mx-auto rounded-[25%] shadow-sm" />
         ) : (
           <div role="radiogroup" aria-labelledby="install-icon-title" className="grid grid-cols-2 gap-3">
             {(['pro', 'mascot'] as const).map((style) => (
@@ -121,11 +121,11 @@ export function InstallIconPicker({ appName, isDarkMode, iconStyle, icons, hasDe
                 type="button"
                 role="radio"
                 aria-checked={pick === style}
+                aria-label={style === 'pro' ? '標誌圖示' : '角色圖示'}
                 onClick={() => setPick(style)}
-                className={`rounded-2xl p-3 flex flex-col items-center gap-2 cursor-pointer bg-black/5 dark:bg-white/5 ${pick === style ? 'ring-2 ring-[#5b7993]' : ''}`}
+                className={`rounded-2xl p-3 flex justify-center cursor-pointer bg-black/5 dark:bg-white/5 ${pick === style ? 'ring-2 ring-[#5b7993]' : ''}`}
               >
-                <img src={icons[style]} alt="" className="w-20 h-20 rounded-[22%] shadow-sm" />
-                <span className="text-xs font-bold">{style === 'pro' ? '專業版' : '醫療姬'}</span>
+                <img src={icons[style]} alt="" className="w-24 h-24 rounded-[25%] shadow-sm" />{/* 角色圖四角有點糊，圓角不能小於 24% */}
               </button>
             ))}
           </div>

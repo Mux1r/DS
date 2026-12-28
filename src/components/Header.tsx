@@ -14,6 +14,7 @@ import BrandName from './BrandName';
 import SettingsCommon from './SettingsCommon';
 import ControlTile from './ControlTile';
 import HomeIconGuide from './HomeIconGuide';
+import HomeIconAsk, { isIconAskOff } from './HomeIconAsk';
 import HelpModal from './HelpModal';
 import InstallPrompt, { InstallGuideModal, InstallIconPicker, isAppStandalone } from './InstallPrompt';
 import { installedPlatform, takeMovedPlatform, type IconStyle } from '../homeIcon';
@@ -117,7 +118,8 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
       window.prompt('請手動複製網址', url);
     }
   };
-  // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新安裝
+  // 已安裝的 app 圖示不會跟著變，切換後先問要不要重新安裝
+  const [isIconAskOpen, setIsIconAskOpen] = useState(false);
   const [isIconGuideOpen, setIsIconGuideOpen] = useState(!!MOVED_PLATFORM);
   const [isMovedGuide, setIsMovedGuide] = useState(!!MOVED_PLATFORM);
   const [iconGuidePlatform] = useState(installedPlatform);
@@ -128,7 +130,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     if (new URLSearchParams(window.location.search).has('icon')) {
       window.history.replaceState(window.history.state, '', window.location.pathname);
     }
-    if (iconGuidePlatform && localStorage.getItem('duty_icon_guide_off') !== '1') setIsIconGuideOpen(true);
+    if (iconGuidePlatform && !isIconAskOff()) setIsIconAskOpen(true);
   };
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isShiftSectionOpen, setIsShiftSectionOpen] = useState(false);
@@ -146,6 +148,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isFeedbackOpen) setIsFeedbackOpen(false);
+      else if (isIconAskOpen) setIsIconAskOpen(false);
       else if (isIconGuideOpen) setIsIconGuideOpen(false);
       else if (isInstallGuideOpen) setIsInstallGuideOpen(false);
       else if (isInstallPickerOpen) setIsInstallPickerOpen(false);
@@ -157,7 +160,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
+  }, [isFeedbackOpen, isIconAskOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
 
   const handleCopyHandover = () => {
     const text = generateHandoverText(state);
@@ -292,6 +295,17 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         )}
       </AnimatePresence>
       <AnimatePresence>
+        {isIconAskOpen && iconGuidePlatform && (
+          <HomeIconAsk
+            platform={iconGuidePlatform}
+            iconSrc={appIconSrc}
+            textClass={isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]'}
+            onShowSteps={() => { setIsIconAskOpen(false); setIsIconGuideOpen(true); }}
+            onClose={() => setIsIconAskOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
         {isIconGuideOpen && (isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform) && (
           <HomeIconGuide
             platform={(isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform)!}
@@ -301,7 +315,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
             isDarkMode={isDarkMode}
             onClose={() => setIsIconGuideOpen(false)}
             onLater={() => {
-              localStorage.setItem(isMovedGuide ? MOVED_LATER_KEY : 'duty_icon_guide_off', isMovedGuide ? String(Date.now()) : '1');
+              localStorage.setItem(MOVED_LATER_KEY, String(Date.now()));
               setIsIconGuideOpen(false);
             }}
           />

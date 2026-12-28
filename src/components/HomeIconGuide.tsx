@@ -79,8 +79,8 @@ export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isD
             ? '上線號碼和院內連線設定不會帶過去，請先記下來。'
             : '解除安裝時不要勾選清除資料，才會保持登入。'}
         </p>
-        <button type="button" onClick={onLater} className="w-full h-10 rounded-full border border-current/15 cursor-pointer">
-          <span className="text-xs font-bold">之後再說</span>
+        <button type="button" onClick={moved ? onLater : onClose} className="w-full h-10 rounded-full border border-current/15 cursor-pointer">
+          <span className="text-xs font-bold">{moved ? '之後再說' : '關閉'}</span>
         </button>
       </motion.div>
     </div>

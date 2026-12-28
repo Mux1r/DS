@@ -134,7 +134,7 @@ export default function App() {
     localStorage.setItem('duty_dark_mode', String(isDarkMode));
   }, [isDarkMode]);
 
-  // Icon style toggle: 'pro' (原始專業圖示) vs 'mascot' (醫療姬)
+  // Icon style toggle: 'pro' (標誌) vs 'mascot' (角色)
   const [iconStyle, setIconStyle] = useState<IconStyle>(() =>
     localStorage.getItem('duty_icon_style') === 'mascot' ? 'mascot' : 'pro'
   );

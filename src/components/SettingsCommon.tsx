@@ -49,8 +49,8 @@ export default function SettingsCommon({ dark, onDark, mascot, onMascot, copied,
             value={mascot ? 'mascot' : 'pro'}
             onChange={style => swapIcon(() => onMascot(style === 'mascot'))}
             options={[
-              { value: 'pro', label: '原始', content: <BrandMark mascot={false} />, tone: 'primary' },
-              { value: 'mascot', label: '醫療姬', content: <BrandMark mascot />, tone: 'primary' },
+              { value: 'pro', label: '標誌圖示', content: <BrandMark mascot={false} />, tone: 'primary' },
+              { value: 'mascot', label: '角色圖示', content: <BrandMark mascot />, tone: 'primary' },
             ]}
           />
         </div>

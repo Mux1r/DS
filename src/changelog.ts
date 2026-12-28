@@ -1,7 +1,8 @@
 // 更新項目：右上角「？」會列出來。每次升版都要在最上面加一筆（pre-push 會檢查），
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
-  { version: '3.30.0', date: '2026-12-28', items: ['第一次用瀏覽器打開時先選桌面圖示（專業版或醫療姬）再安裝；從設定安裝也一樣。'] },
+  { version: '3.31.0', date: '2026-12-28', items: ['切換圖示時會先問要不要也換手機主畫面的圖示，可以選不再提醒。', '安裝選圖示時只顯示圖示，不再顯示名稱。'] },
+  { version: '3.30.0', date: '2026-12-28', items: ['第一次用瀏覽器打開時先選桌面圖示（標誌或角色）再安裝；從設定安裝也一樣。'] },
   {
     version: '3.29.0',
     date: '2026-12-28',
@@ -46,7 +47,7 @@ export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
     version: '3.26.32',
     date: '2026-12-26',
-    items: ['醫療姬的小標誌換成角色的彩色頭像。'],
+    items: ['角色圖示的小標誌換成彩色頭像。'],
   },
   {
     version: '3.26.28',
@@ -80,7 +81,7 @@ export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
     version: '3.23.2',
     date: '2026-12-24',
     items: [
-      '新的開場畫面和圖示，可以在設定切換「原始」或「醫療姬」。',
+      '新的開場畫面和圖示，可以在設定切換。',
       '切換圖示後，會教你怎麼更換主畫面上的圖示。',
       '名稱改為「Pheluna 值班」。',
     ],
