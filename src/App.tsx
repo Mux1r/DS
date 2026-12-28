@@ -24,6 +24,7 @@ import StatsBanner from './components/StatsBanner';
 import StatusPicker from './components/StatusPicker';
 import SlideList from './components/SlideList';
 import ChartsTab from './components/ChartsTab';
+import VoiceMicButton from './components/VoiceMicButton';
 import {
   HisInpatient,
   HisOrSurgery,
@@ -2468,7 +2469,7 @@ export default function App() {
                   {bedFillOn && renderHisBedAssist(qpBed, qpName, setQpName, 'qp')}
   
                   {/* Row 2: Detail Content Input (交代之細節/項目) */}
-                  <div className="flex flex-col gap-1.5 w-full">
+                  <div className="relative flex flex-col gap-1.5 w-full">
                     <textarea
                       ref={qpContentRef}
                       required
@@ -2488,8 +2489,12 @@ export default function App() {
                         }
                       })}
                       placeholder="內容"
-                      className="w-full text-sm text-slate-800 p-4 border rounded-xl focus:outline-hidden focus:ring-4 focus:ring-emerald-100 placeholder-slate-400 font-bold resize-none"
+                      className="w-full text-sm text-slate-800 p-4 pr-10 border rounded-xl focus:outline-hidden focus:ring-4 focus:ring-emerald-100 placeholder-slate-400 font-bold resize-none"
                       title="交代細節/項目 (必填)"
+                    />
+                    <VoiceMicButton
+                      className="absolute right-2.5 bottom-2.5"
+                      onTranscript={(text) => { setQpContent(prev => prev.trim() ? `${prev.trim()}\n${text}` : text); setQpError(''); }}
                     />
                   </div>
   
@@ -2766,7 +2771,10 @@ export default function App() {
                         {/* Merged: note (left, always editable) + orders (right, with add) */}
                         <div className="grid grid-cols-2 gap-2">
                           <div className="flex flex-col gap-1">
-                            <span className="text-[11px] text-slate-400 font-medium">備註</span>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] text-slate-400 font-medium">備註</span>
+                              <VoiceMicButton size={13} onTranscript={(text) => setPNote(prev => prev.trim() ? `${prev.trim()}\n${text}` : text)} />
+                            </div>
                             <textarea
                               ref={pNoteRef}
                               rows={4}
@@ -3156,7 +3164,7 @@ export default function App() {
                         {bedFillOn && renderHisBedAssist(oBed, oName, setOName, 'order')}
   
                         {/* Task Detail (內容) */}
-                        <div className="flex flex-col gap-1.5 w-full">
+                        <div className="relative flex flex-col gap-1.5 w-full">
                           <textarea
                             ref={oTaskRef}
                             required
@@ -3170,15 +3178,22 @@ export default function App() {
                               handleAddOrderSubmit({ preventDefault: () => {} } as React.FormEvent);
                             })}
                             placeholder="內容"
-                            className="w-full text-sm text-slate-800 p-4 border rounded-xl focus:outline-hidden focus:ring-4 focus:ring-amber-100 placeholder-slate-400 font-bold resize-none"
+                            className="w-full text-sm text-slate-800 p-4 pr-10 border rounded-xl focus:outline-hidden focus:ring-4 focus:ring-amber-100 placeholder-slate-400 font-bold resize-none"
                             title="醫囑內容 (必填)"
+                          />
+                          <VoiceMicButton
+                            className="absolute right-2.5 bottom-2.5"
+                            onTranscript={(text) => { setOTask(prev => prev.trim() ? `${prev.trim()}\n${text}` : text); setOError(''); }}
                           />
                         </div>
   
                         {/* Merged: oNote (left) + orders at bed (right, with add) */}
                         <div className="grid grid-cols-2 gap-2">
                           <div className="flex flex-col gap-1">
-                            <span className="text-[11px] text-slate-400 font-medium">備註</span>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] text-slate-400 font-medium">備註</span>
+                              <VoiceMicButton size={13} onTranscript={(text) => setONote(prev => prev.trim() ? `${prev.trim()}\n${text}` : text)} />
+                            </div>
                             <textarea
                               rows={3}
                               value={oNote}
@@ -3460,7 +3475,10 @@ export default function App() {
                         {/* Merged: hNote (left) + orders at bed (right, with add) */}
                         <div className="grid grid-cols-2 gap-2">
                           <div className="flex flex-col gap-1">
-                            <span className="text-[11px] text-slate-400 font-medium">備註</span>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] text-slate-400 font-medium">備註</span>
+                              <VoiceMicButton size={13} onTranscript={(text) => setHNote(prev => prev.trim() ? `${prev.trim()}\n${text}` : text)} />
+                            </div>
                             <textarea
                               ref={hNoteRef}
                               rows={3}

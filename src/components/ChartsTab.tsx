@@ -9,6 +9,7 @@ import { Plus, Trash2, Check, X, Pencil, Send, FileText, MoreVertical, ChartBar,
 import { applyEpaReview, applyTagPatch, buildCaselogPrompt, buildEpaPrompt, buildNewRecords, buildOpeningLine, currentRank, epaCode, hasCaselogTag, hasEpaTag, EmywayForm, NewRecord, TagPatch } from '../emyway';
 import { formatDate } from '../utils';
 import { HisOrImportModal, HisPatientReportModal } from './HisModals';
+import VoiceMicButton from './VoiceMicButton';
 import FolderShape from './FolderShape';
 import Segment from './Segment';
 import SlideList from './SlideList';
@@ -572,22 +573,34 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
         </div>
         {/* 右欄：病歷內容，撐到跟左欄一樣高 */}
         <div className="flex flex-col min-w-0 flex-1 basis-64">
-          <textarea
-            value={form.note}
-            onChange={e => setForm({ ...form, note: e.target.value })}
-            rows={5}
-            placeholder="病歷紀錄…"
-            className="w-full flex-1 min-h-40 text-sm px-2.5 py-2 border rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-none leading-relaxed"
-          />
+          <div className="relative flex-1 flex flex-col">
+            <textarea
+              value={form.note}
+              onChange={e => setForm({ ...form, note: e.target.value })}
+              rows={5}
+              placeholder="病歷紀錄…"
+              className="w-full flex-1 min-h-40 text-sm px-2.5 py-2 pr-9 border rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-none leading-relaxed"
+            />
+            <VoiceMicButton
+              className="absolute right-2 bottom-2"
+              onTranscript={(text) => setForm(prev => ({ ...prev, note: prev.note.trim() ? `${prev.note.trim()}\n${text}` : text }))}
+            />
+          </div>
           {/* 註記：病歷裡沒有的個人想法、特殊經過、自己做了哪一段；Claude 寫 EPA 心得時會用 */}
-          <textarea
-            value={form.memo}
-            onChange={e => setForm({ ...form, memo: e.target.value })}
-            rows={2}
-            aria-label="註記"
-            placeholder="註記：自己的想法、特殊經過、這台我做了哪一段…"
-            className="w-full mt-2 text-sm px-2.5 py-2 border rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed"
-          />
+          <div className="relative mt-2">
+            <textarea
+              value={form.memo}
+              onChange={e => setForm({ ...form, memo: e.target.value })}
+              rows={2}
+              aria-label="註記"
+              placeholder="註記：自己的想法、特殊經過、這台我做了哪一段…"
+              className="w-full text-sm px-2.5 py-2 pr-9 border rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed"
+            />
+            <VoiceMicButton
+              className="absolute right-2 bottom-2.5"
+              onTranscript={(text) => setForm(prev => ({ ...prev, memo: prev.memo.trim() ? `${prev.memo.trim()}\n${text}` : text }))}
+            />
+          </div>
         </div>
       </div>
       </motion.div>
