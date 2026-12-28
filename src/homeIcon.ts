@@ -20,3 +20,16 @@ export function installedPlatform(): InstallPlatform | null {
 export function homeIconLink(href: string, style: IconStyle): string {
   return new URL(`./?icon=${style}`, href).href;
 }
+
+/** 從舊網址的已安裝 app 跳轉過來（跳轉頁會帶 ?moved=app）才要提示重新安裝；讀完就把參數拿掉，按過「之後再說」七天內不再提示。 */
+export function takeMovedPlatform(laterKey: string): InstallPlatform | null {
+  if (typeof window === 'undefined') return null;
+  const url = new URL(window.location.href);
+  const moved = url.searchParams.get('moved');
+  if (moved === null) return null;
+  url.searchParams.delete('moved');
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  if (moved !== 'app') return null;
+  const later = Number(localStorage.getItem(laterKey)) || 0;
+  return Date.now() - later < 7 * 86400000 ? null : installPlatform(navigator.userAgent, navigator.maxTouchPoints);
+}

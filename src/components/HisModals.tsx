@@ -267,6 +267,7 @@ export function HisSettingsModal({
                 <input
                   type="url"
                   defaultValue={cfg.baseUrl}
+                  data-autosave="blur"
                   onBlur={e => { if (e.target.value.trim() !== cfg.baseUrl) save({ baseUrl: e.target.value.trim() || DEFAULT_HIS_CONFIG.baseUrl }); }}
                   placeholder={DEFAULT_HIS_CONFIG.baseUrl}
                   className={`${fieldClass} font-mono`}
@@ -279,6 +280,7 @@ export function HisSettingsModal({
                   type="text"
                   inputMode="numeric"
                   defaultValue={cfg.division}
+                  data-autosave="blur"
                   onBlur={e => { if (e.target.value.trim() !== cfg.division) save({ division: e.target.value.trim() || DEFAULT_HIS_CONFIG.division }); }}
                   className={`${fieldClass} font-mono`}
                 />

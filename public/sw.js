@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nurse-duty-v9'; // 換圖示時要加一，不然已安裝的手機會一直用快取裡的舊圖示
+const CACHE_NAME = 'nurse-duty-v10'; // 換圖示時要加一，不然已安裝的手機會一直用快取裡的舊圖示
 const ASSETS = [
   './',
   './index.html',
@@ -30,7 +30,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key.startsWith('nurse-duty-') && key !== CACHE_NAME) { // 同網域還有其他 app 的快取，只清自己的
             console.log('SW: Clearing old cache', key);
             return caches.delete(key);
           }
@@ -53,9 +53,11 @@ self.addEventListener('fetch', (event) => {
 
   // Skip cross-origin or non-GET requests (Firebase 等外部請求不經過快取)
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // 版本檔一定要問伺服器，不能進快取，否則永遠看不到新版
+  if (url.pathname.endsWith('/version.json')) return;
 
   if (event.request.mode === 'navigate') {
-    const network = fetch(event.request).then((response) => {
+    const network = fetch(new Request(event.request, { cache: 'no-store' })).then((response) => {
       if (response.ok) {
         const responseClone = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', responseClone));

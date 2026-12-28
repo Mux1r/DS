@@ -16,7 +16,7 @@ import ControlTile from './ControlTile';
 import HomeIconGuide from './HomeIconGuide';
 import HelpModal from './HelpModal';
 import InstallPrompt, { InstallGuideModal, isAppStandalone } from './InstallPrompt';
-import { installedPlatform, type IconStyle } from '../homeIcon';
+import { installedPlatform, takeMovedPlatform, type IconStyle } from '../homeIcon';
 import ShiftManager, { shiftLabel } from './ShiftManager';
 import { FavoritesManager } from './Favorites';
 import { HIS_ROLE_LABEL, HisSettingsModal } from './HisModals';
@@ -70,6 +70,9 @@ const TOUR_STEPS: TourStep[] = [
   { target: 'settings', title: '設定', body: '值班管理、收藏病人、院內連線、主題、圖示和更新紀錄都在這裡。' },
 ];
 
+const MOVED_LATER_KEY = 'duty_moved_later';
+const MOVED_PLATFORM = takeMovedPlatform(MOVED_LATER_KEY); // 從舊網址 /DS/ 跳轉過來的已安裝 app
+
 export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onChangeDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, onHisPin, isHelpOpen, setIsHelpOpen }: HeaderProps) {
   const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'icon-192.png?v=4'}`;
   const [copiedHandover, setCopiedHandover] = useState(false);
@@ -114,10 +117,12 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     }
   };
   // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新安裝
-  const [isIconGuideOpen, setIsIconGuideOpen] = useState(false);
+  const [isIconGuideOpen, setIsIconGuideOpen] = useState(!!MOVED_PLATFORM);
+  const [isMovedGuide, setIsMovedGuide] = useState(!!MOVED_PLATFORM);
   const [iconGuidePlatform] = useState(installedPlatform);
   const chooseIconStyle = (style: IconStyle) => {
     onChangeIconStyle(style);
+    setIsMovedGuide(false);
     // 拿掉專用連結的參數，不然重新整理會蓋掉剛選的
     if (new URLSearchParams(window.location.search).has('icon')) {
       window.history.replaceState(window.history.state, '', window.location.pathname);
@@ -285,14 +290,18 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {isIconGuideOpen && iconGuidePlatform && (
+        {isIconGuideOpen && (isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform) && (
           <HomeIconGuide
-            platform={iconGuidePlatform}
+            platform={(isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform)!}
+            moved={isMovedGuide}
             iconStyle={iconStyle}
             iconSrc={appIconSrc}
             isDarkMode={isDarkMode}
             onClose={() => setIsIconGuideOpen(false)}
-            onLater={() => { localStorage.setItem('duty_icon_guide_off', '1'); setIsIconGuideOpen(false); }}
+            onLater={() => {
+              localStorage.setItem(isMovedGuide ? MOVED_LATER_KEY : 'duty_icon_guide_off', isMovedGuide ? String(Date.now()) : '1');
+              setIsIconGuideOpen(false);
+            }}
           />
         )}
       </AnimatePresence>

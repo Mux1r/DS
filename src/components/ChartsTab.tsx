@@ -696,6 +696,7 @@ export default function ChartsTab({ records, onChange, tags, onTagsChange, searc
                 {listTab === 'todo' && (
                   <textarea
                     key={r.memo ?? ''}
+                    data-autosave="blur"
                     defaultValue={r.memo ?? ''}
                     onClick={e => e.stopPropagation()}
                     onBlur={e => {

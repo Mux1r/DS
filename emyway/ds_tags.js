@@ -1,4 +1,4 @@
-// DS 病歷讀寫  (https://mux1r.github.io/DS/ → 左上角標誌 → Selene)
+// DS 病歷讀寫  (https://mux1r.github.io/pheluna/ → 左上角標誌 → Selene)
 // 用途：讀出這批要處理的病歷，以及把重新判斷過的標籤寫回去。
 // 用法：不給資料先跑一次拿病歷 → 判斷完把標籤存成 JSON，當第三個參數再跑一次寫入，結尾會讀回驗證。
 // 由 chrome.mjs 執行（node chrome.mjs run <網址片段> <這支>），腳本被包進 async 函式，所以結尾用 return。

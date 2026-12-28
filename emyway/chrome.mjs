@@ -28,7 +28,7 @@ const api = async (path, method = 'GET') => {
   try { return JSON.parse(text); } catch { return text; }
 };
 
-const ALLOWED = ['https://mux1r.github.io/DS/', 'https://emyway.jct.org.tw/'];
+const ALLOWED = ['https://mux1r.github.io/pheluna/', 'https://emyway.jct.org.tw/'];
 
 const pages = async () => (await api('/json/list')).filter(t => t.type === 'page');
 

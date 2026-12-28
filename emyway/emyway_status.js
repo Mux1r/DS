@@ -1,6 +1,6 @@
 // emyway EPA 表單審核狀態 → DS（DS 進度面板的「老師評完／呈送中／待處理」就是看這份）
 // 用法（一行跑完，資料直接 pipe 過去不落地）：
-//   node chrome.mjs run "webform/#/list" emyway_status.js | node chrome.mjs run mux1r.github.io/DS emyway_status.js -
+//   node chrome.mjs run "webform/#/list" emyway_status.js | node chrome.mjs run mux1r.github.io/pheluna emyway_status.js -
 // 前半段在 emyway 學習評量清單頁讀所有表單，後半段在 DS（Selene 病歷紀錄）整批覆寫 epaReview。
 // Git Bash 下網址片段含 #/ 要加 MSYS_NO_PATHCONV=1，不然會被當成路徑改掉。
 // ponytail: 同一支腳本靠 INPUT 有沒有值分兩種模式，免得兩支檔案各自要記用法。

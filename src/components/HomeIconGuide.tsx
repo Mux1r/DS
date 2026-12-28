@@ -6,6 +6,7 @@ import * as anim from '../motion';
 
 interface Props {
   platform: InstallPlatform;
+  moved: boolean;
   iconStyle: IconStyle;
   iconSrc: string;
   isDarkMode: boolean;
@@ -14,7 +15,7 @@ interface Props {
 }
 
 // 圖示在安裝時就固定了，系統不允許網頁自己換，只能引導使用者重新安裝。
-export default function HomeIconGuide({ platform, iconStyle, iconSrc, isDarkMode, onClose, onLater }: Props) {
+export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isDarkMode, onClose, onLater }: Props) {
   const [copied, setCopied] = useState(false);
   const link = homeIconLink(window.location.href, iconStyle);
 
@@ -57,8 +58,12 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, isDarkMode
         <div className="flex items-center gap-3">
           <img src={iconSrc} alt="" className="w-14 h-14 rounded-[22%] shadow-sm shrink-0" />
           <div>
-            <h3 id="home-icon-title" className="text-base font-bold">{platform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</h3>
-            {platform === 'windows' && <p className="text-xs mt-0.5 opacity-70">視窗上方有更新提示的話，按更新就好。</p>}
+            <h3 id="home-icon-title" className="text-base font-bold">{moved ? '網址換了，請重新安裝' : platform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</h3>
+            {moved ? (
+              <p className="text-xs mt-0.5 opacity-70">舊圖示暫時還能用，重新安裝後開啟會更快。</p>
+            ) : (
+              platform === 'windows' && <p className="text-xs mt-0.5 opacity-70">視窗上方有更新提示的話，按更新就好。</p>
+            )}
           </div>
         </div>
         <ol className="space-y-3 text-sm leading-relaxed">

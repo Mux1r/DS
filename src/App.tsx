@@ -2280,6 +2280,7 @@ export default function App() {
                     type="tel"
                     inputMode="tel"
                     autoComplete="off"
+                    data-autosave="live"
                     value={onlineNumber}
                     onChange={e => updateOnlineNumber(e.target.value)}
                     placeholder="號碼"
@@ -2298,6 +2299,7 @@ export default function App() {
                 <input
                   type="text"
                   autoComplete="off"
+                  data-autosave="live"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="搜尋"
@@ -2316,6 +2318,7 @@ export default function App() {
                   id="search-input-box"
                   type="text"
                   autoComplete="off"
+                  data-autosave="live"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="搜尋"
@@ -2490,6 +2493,7 @@ export default function App() {
                           <span className="text-[11px] text-slate-400 font-medium">備註</span>
                           {patientForBed ? (
                             <textarea
+                              data-autosave="live"
                               value={patientForBed.note}
                               onChange={e => updatePatient(patientForBed.id, { note: e.target.value })}
                               rows={3}
@@ -2563,6 +2567,7 @@ export default function App() {
               type="tel"
               inputMode="tel"
               autoComplete="off"
+              data-autosave="live"
               value={onlineNumber}
               onChange={e => updateOnlineNumber(e.target.value)}
               placeholder="號碼"
@@ -2980,6 +2985,7 @@ export default function App() {
                           <div className="flex flex-col gap-1">
                             <span className="text-[11px] text-slate-400 font-medium">備註</span>
                             <textarea
+                              data-autosave="live"
                               value={p.note || ''}
                               onChange={e => updatePatient(p.id, { note: e.target.value })}
                               rows={3}
