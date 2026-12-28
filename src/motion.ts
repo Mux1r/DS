@@ -116,4 +116,61 @@ export function pressFeedback() {
   // 開場收掉後標誌長出來；之後點標誌或名稱再播一次
   addEventListener('splashend', () => playMark(document.querySelector('.pin-overlay.show .brand-mark') ?? document.querySelector('.glass-bar .brand-mark')));
   document.addEventListener('click', e => playMark((e.target as Element).closest(':has(> .brand-mark):not(body, .seg *)')?.querySelector('.brand-mark')));
+
+  // 彈窗開啟時，擋住視窗外或捲到底後的捲動穿透到背後頁面（含 iOS Safari 短清單與桌面滾輪）
+  const hasActiveModal = () => {
+    const els = document.querySelectorAll<HTMLElement>('.scrim, [aria-modal="true"]');
+    for (let i = 0; i < els.length; i++) {
+      const s = getComputedStyle(els[i]);
+      if (s.display !== 'none' && s.visibility !== 'hidden') return true;
+    }
+    return false;
+  };
+  const findScrollable = (target: Element | null, boundary: HTMLElement | null, horiz: boolean) => {
+    for (let el = target as HTMLElement | null; el && el !== boundary?.parentElement; el = el.parentElement) {
+      const s = getComputedStyle(el);
+      if (horiz) {
+        if ((s.overflowX === 'auto' || s.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1) return el;
+      } else {
+        if ((s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) return el;
+      }
+      if (el === boundary) break;
+    }
+    return null;
+  };
+  let mTouchX = 0, mTouchY = 0;
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) { mTouchX = e.touches[0].clientX; mTouchY = e.touches[0].clientY; }
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (e.touches.length !== 1 || !hasActiveModal()) return;
+    const t = e.target as Element | null;
+    if (t?.closest('input[type="range"], .touch-none')) return;
+    if (t?.closest('.scrim')) { e.preventDefault(); return; }
+    const dx = e.touches[0].clientX - mTouchX, dy = e.touches[0].clientY - mTouchY;
+    const horiz = Math.abs(dx) > Math.abs(dy);
+    const dlg = t?.closest<HTMLElement>('[aria-modal="true"], .scrim ~ *') ?? null;
+    const scroller = dlg ? findScrollable(t, dlg, horiz) : null;
+    if (!scroller) { e.preventDefault(); return; }
+    if (!horiz) {
+      if ((scroller.scrollTop <= 0 && dy > 0) || (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1 && dy < 0)) {
+        e.preventDefault();
+      }
+    }
+  }, { passive: false });
+  document.addEventListener('wheel', e => {
+    if (e.ctrlKey || !hasActiveModal()) return;
+    const t = e.target as Element | null;
+    if (t?.closest('.touch-none')) return;
+    if (t?.closest('.scrim')) { e.preventDefault(); return; }
+    const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    const dlg = t?.closest<HTMLElement>('[aria-modal="true"], .scrim ~ *') ?? null;
+    const scroller = dlg ? findScrollable(t, dlg, horiz) : null;
+    if (!scroller) { e.preventDefault(); return; }
+    if (!horiz) {
+      if ((scroller.scrollTop <= 0 && e.deltaY < 0) || (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1 && e.deltaY > 0)) {
+        e.preventDefault();
+      }
+    }
+  }, { passive: false });
 }

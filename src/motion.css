@@ -82,6 +82,9 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 ::view-transition-new(root) { animation: reveal 0.45s ease; mix-blend-mode: normal; }
 @keyframes reveal { from { clip-path: circle(0 at var(--at)); } to { clip-path: circle(var(--r) at var(--at)); } }
 :active-view-transition *, :active-view-transition ::before, :active-view-transition ::after { transition: none !important; }
+/* 彈窗開啟時，視窗內滑到底或視窗外滑動都不帶動背後捲動 */
+.scrim { touch-action: none; overscroll-behavior: contain; }
+:is([aria-modal="true"], .scrim ~ *), :is([aria-modal="true"], .scrim ~ *) * { overscroll-behavior: contain; }
 /* 系統開了「減少動態效果」：留顏色和淡入淡出，位移全部關掉；轉圈的等待圖示照轉 */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-property: color, background-color, border-color, opacity !important; }
