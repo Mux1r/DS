@@ -4,10 +4,33 @@ import {
   resolveHisClusterNode,
 } from './hisService';
 
+const FLAG_KEY = 'enable_speechlab';
 const TOKEN_KEY = 'ds_speech_token';
 const REFRESH_KEY = 'ds_speech_refresh';
 const USER_KEY = 'ds_speech_user';
 const DEVICE_KEY = 'ds_speech_device_id';
+
+function syncSpeechLabFlagFromUrl(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    const q = url.searchParams.get('speech');
+    if (q === '1' || q === 'true') {
+      localStorage.setItem(FLAG_KEY, '1');
+      url.searchParams.delete('speech');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } else if (q === '0' || q === 'false') {
+      localStorage.removeItem(FLAG_KEY);
+      url.searchParams.delete('speech');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+  } catch { /* ignore */ }
+}
+syncSpeechLabFlagFromUrl();
+
+export function isSpeechLabEnabled(): boolean {
+  try { return localStorage.getItem(FLAG_KEY) === '1'; } catch { return false; }
+}
 
 export interface SpeechLabUser {
   id?: string;

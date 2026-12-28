@@ -5,6 +5,7 @@ import {
   SpeechAuthError,
   clearSpeechLabAuth,
   getSpeechLabUser,
+  isSpeechLabEnabled,
   isSpeechLabLoggedIn,
   loginSpeechLab,
   pickSupportedAudioMime,
@@ -48,6 +49,8 @@ export default function VoiceMicButton({
   };
 
   useEffect(() => () => { cleanup(); }, []);
+
+  if (!isSpeechLabEnabled()) return null;
 
   const startRecording = async () => {
     setError('');
