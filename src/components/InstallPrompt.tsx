@@ -334,6 +334,13 @@ export function InstallBeforeLogin({ appName, isDarkMode, iconStyle, icons }: Be
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   const install = () => {
     if (!prompt) {
       setOpen('guide');
