@@ -341,7 +341,7 @@ export function clearHisAccess(): void {
   loadHisConfig(); // 舊版的 PIN 先搬出來才清得到
   forgetHisPin();
   localStorage.removeItem(HIS_SKIP_KEY);
-  clearCachedTomorrowOr();
+  clearCachedStayOr();
   clearCachedHisInpatients();
 }
 
@@ -462,7 +462,8 @@ export async function fetchHisOrSurgeries(
 
 const INPATIENTS_CACHE_KEY = 'ds_his_inpatients_cache';
 const INPATIENTS_CACHE_TTL_MS = 15 * 60 * 1000;
-const TOMORROW_OR_CACHE_KEY = 'ds_his_tomorrow_or_cache';
+const STAY_OR_CACHE_KEY = 'ds_his_stay_or_cache';
+const OR_CACHE_DAYS = 45; // 刀表往前抓幾天。shortcut: 住院超過 45 天的，更早的手術看不到，常遇到再改照入院日抓
 
 interface CachedInpatientsEntry {
   scope: string;
@@ -470,7 +471,7 @@ interface CachedInpatientsEntry {
   patients: HisInpatient[];
 }
 
-interface CachedTomorrowOrEntry {
+interface CachedStayOrEntry {
   baseUrl: string;
   division: string;
   dateStr: string;
@@ -479,35 +480,33 @@ interface CachedTomorrowOrEntry {
 }
 
 let memoryInpatientsCache: CachedInpatientsEntry | null = null;
-let memoryTomorrowOrCache: CachedTomorrowOrEntry | null = null;
+let memoryStayOrCache: CachedStayOrEntry | null = null;
+
+const slashDate = (d: Date) => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
 
 export function getTomorrowSlashDate(now = new Date()): string {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}/${m}/${day}`;
+  return slashDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
 }
 
-export function getCachedTomorrowOrSurgeries(cfg?: Pick<HisConfig, 'baseUrl' | 'division'>): HisOrSurgery[] {
+export function getCachedStayOrSurgeries(cfg?: Pick<HisConfig, 'baseUrl' | 'division'>): HisOrSurgery[] {
   const target = cfg || loadHisConfig();
   const base = target.baseUrl.trim().replace(/\/+$/, '');
   const div = target.division.trim() || '330';
   const dateStr = getTomorrowSlashDate();
   const now = Date.now();
   if (
-    memoryTomorrowOrCache &&
-    memoryTomorrowOrCache.baseUrl === base &&
-    memoryTomorrowOrCache.division === div &&
-    memoryTomorrowOrCache.dateStr === dateStr &&
-    now - memoryTomorrowOrCache.fetchedAt < INPATIENTS_CACHE_TTL_MS
+    memoryStayOrCache &&
+    memoryStayOrCache.baseUrl === base &&
+    memoryStayOrCache.division === div &&
+    memoryStayOrCache.dateStr === dateStr &&
+    now - memoryStayOrCache.fetchedAt < INPATIENTS_CACHE_TTL_MS
   ) {
-    return memoryTomorrowOrCache.rows;
+    return memoryStayOrCache.rows;
   }
   try {
-    const raw = localStorage.getItem(TOMORROW_OR_CACHE_KEY);
+    const raw = localStorage.getItem(STAY_OR_CACHE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as CachedTomorrowOrEntry;
+    const parsed = JSON.parse(raw) as CachedStayOrEntry;
     if (
       parsed &&
       parsed.baseUrl === base &&
@@ -516,7 +515,7 @@ export function getCachedTomorrowOrSurgeries(cfg?: Pick<HisConfig, 'baseUrl' | '
       Array.isArray(parsed.rows) &&
       now - parsed.fetchedAt < INPATIENTS_CACHE_TTL_MS
     ) {
-      memoryTomorrowOrCache = parsed;
+      memoryStayOrCache = parsed;
       return parsed.rows;
     }
   } catch {
@@ -525,59 +524,68 @@ export function getCachedTomorrowOrSurgeries(cfg?: Pick<HisConfig, 'baseUrl' | '
   return [];
 }
 
-export function clearCachedTomorrowOr(): void {
-  memoryTomorrowOrCache = null;
-  localStorage.removeItem(TOMORROW_OR_CACHE_KEY);
+export function clearCachedStayOr(): void {
+  memoryStayOrCache = null;
+  localStorage.removeItem(STAY_OR_CACHE_KEY);
 }
 
-export async function fetchTomorrowOrSurgeries(
+export async function fetchStayOrSurgeries(
   baseUrl: string,
   division: string,
   pin = ''
 ): Promise<HisOrSurgery[]> {
   const dateStr = getTomorrowSlashDate();
-  const rows = await fetchHisOrSurgeries(
+  const all = await fetchHisOrSurgeries(
     baseUrl,
-    { mode: 'div', q: division.trim() || '330', d1: dateStr, d2: dateStr },
+    { mode: 'div', q: division.trim() || '330', d1: slashDate(new Date(Date.now() - OR_CACHE_DAYS * 86400000)), d2: dateStr },
     pin
   );
   if (!isHisFeatureEnabled()) return []; // 等待期間登出或不再是管理員，不留下來
-  const entry: CachedTomorrowOrEntry = {
+  const entry: CachedStayOrEntry = {
     baseUrl: baseUrl.trim().replace(/\/+$/, ''),
     division: division.trim() || '330',
     dateStr,
     fetchedAt: Date.now(),
-    rows,
+    // 一個月的刀表很大，只留對病人和顯示用得到的欄位
+    rows: all.map(({ opr_dat, chart, status, sub, obj }) => ({ opr_dat, chart, status, sub, obj }) as HisOrSurgery),
   };
-  memoryTomorrowOrCache = entry;
+  memoryStayOrCache = entry;
   try {
-    localStorage.setItem(TOMORROW_OR_CACHE_KEY, JSON.stringify(entry));
+    localStorage.setItem(STAY_OR_CACHE_KEY, JSON.stringify(entry));
   } catch {
     // ignore storage quota errors
   }
-  return rows;
+  return entry.rows;
 }
 
-export function findTomorrowSurgeryForPatient(
-  surgeries: HisOrSurgery[],
-  chartNumber?: string,
-  bed?: string
-): HisOrSurgery | undefined {
-  if (!surgeries.length) return undefined;
-  const targetMrn = cleanMrnDigits(chartNumber || '');
-  if (targetMrn) {
-    const byMrn = surgeries.find(s => cleanMrnDigits(s.chart) === targetMrn);
-    if (byMrn) return byMrn;
-  }
-  const targetBed = normalizeBedKey(bed || '');
-  if (targetBed) {
-    const byBed = surgeries.find(s => {
-      const w = normalizeBedKey(s.ward || '');
-      return !!w && (w === targetBed || w.endsWith(targetBed) || targetBed.endsWith(w));
-    });
-    if (byBed) return byBed;
-  }
-  return undefined;
+// 這次住院（入院日到明天）的手術，舊到新。取消的、日子過了還停在「開立」（沒開成）的不算
+export function findStaySurgeries(rows: HisOrSurgery[], chartNumber: string, admissionDate: string, now = new Date()): HisOrSurgery[] {
+  const mrn = cleanMrnDigits(chartNumber);
+  const since = (admissionDate || '').replace(/-/g, '/');
+  if (!mrn || !since) return [];
+  const today = slashDate(now);
+  const seen = new Set<string>();
+  return rows
+    .filter(r => cleanMrnDigits(r.chart) === mrn && r.opr_dat >= since && r.status !== '取消'
+      && !(isPlanned(r) && r.opr_dat < today) && !!surgeryName(r))
+    .filter(r => {
+      const k = `${r.opr_dat}|${surgeryName(r)}`;
+      return seen.has(k) ? false : (seen.add(k), true);
+    })
+    .sort((a, b) => a.opr_dat.localeCompare(b.opr_dat));
+}
+
+const isPlanned = (r: HisOrSurgery) => r.status === '開立' || r.status === '等候手術';
+export const surgeryName = (r: HisOrSurgery) => (r.obj || r.sub || '').trim();
+
+// 病患詳情用：12/24 FESS；還沒開的標（預定）
+export const surgeryLabel = (r: HisOrSurgery) => `${r.opr_dat.slice(5)} ${surgeryName(r)}${isPlanned(r) ? '（預定）' : ''}`;
+
+// 備註用：明日OP／今日OP／OP 12/24
+export function surgeryNoteLine(r: HisOrSurgery, now = new Date()): string {
+  const today = slashDate(now);
+  const when = r.opr_dat > today ? '明日OP' : isPlanned(r) ? '今日OP' : `OP ${r.opr_dat.slice(5)}`;
+  return `${when}: ${surgeryName(r)}`;
 }
 
 export function cleanMrnDigits(mrn: string): string {

@@ -28,15 +28,19 @@ import {
   HisOrSurgery,
   HisPinError,
   clearCachedHisInpatients,
-  clearCachedTomorrowOr,
+  clearCachedStayOr,
   clearHisAccess,
   fetchBedFillInpatients,
-  fetchTomorrowOrSurgeries,
+  fetchStayOrSurgeries,
   filterByWards,
   filterHisInpatientsByBedPrefix,
-  findTomorrowSurgeryForPatient,
+  findStaySurgeries,
+  cleanMrnDigits,
+  surgeryLabel,
+  surgeryName,
+  surgeryNoteLine,
   getCachedHisInpatients,
-  getCachedTomorrowOrSurgeries,
+  getCachedStayOrSurgeries,
   getHisRole,
   isHisPinKept,
   isBedFillOn,
@@ -193,9 +197,9 @@ export default function App() {
   const [qpPriority, setQpPriority] = useState<GeneralOrder['priority']>('normal');
   const [qpError, setQpError] = useState('');
 
-  // HIS inpatient & tomorrow OR cache for bed -> diagnosis / surgery note autofill
+  // HIS inpatient & this-stay OR cache for bed -> diagnosis / surgery note autofill
   const [hisInpatients, setHisInpatients] = useState<HisInpatient[]>(() => getCachedHisInpatients());
-  const [tomorrowOrSurgeries, setTomorrowOrSurgeries] = useState<HisOrSurgery[]>(() => getCachedTomorrowOrSurgeries());
+  const [staySurgeries, setStaySurgeries] = useState<HisOrSurgery[]>(() => getCachedStayOrSurgeries());
   const lastHisCacheAtRef = useRef<number>(0);
   const lastHisFailAtRef = useRef<number>(0);
   const hisCachePromiseRef = useRef<Promise<HisInpatient[]> | null>(null);
@@ -219,11 +223,11 @@ export default function App() {
       try {
         const [inpatients, orRows] = await Promise.all([
           fetchBedFillInpatients(cfg),
-          isHisFeatureEnabled() ? fetchTomorrowOrSurgeries(cfg.baseUrl, cfg.division, cfg.pin).catch(() => null) : null,
+          isHisFeatureEnabled() ? fetchStayOrSurgeries(cfg.baseUrl, cfg.division, cfg.pin).catch(() => null) : null,
         ]);
         if (hisCachePromiseRef.current !== task) return []; // 等待期間換了設定，這份作廢
         if (orRows) {
-          setTomorrowOrSurgeries(orRows);
+          setStaySurgeries(orRows);
         }
         lastHisCacheAtRef.current = Date.now();
         lastHisFailAtRef.current = 0;
@@ -305,7 +309,7 @@ export default function App() {
     setHisEnabled(full);
     if (!full) {
       setAppMode('duty');
-      clearCachedTomorrowOr();
+      clearCachedStayOr();
     }
     setBedFillOn(isBedFillOn());
     hisCachePromiseRef.current = null;
@@ -314,7 +318,7 @@ export default function App() {
     hisPinBlockedRef.current = false;
     clearCachedHisInpatients();
     setHisInpatients([]);
-    setTomorrowOrSurgeries(getCachedTomorrowOrSurgeries());
+    setStaySurgeries(getCachedStayOrSurgeries());
     if (refetch) syncHisInpatients(true);
   };
 
@@ -1059,6 +1063,36 @@ export default function App() {
     }
   };
 
+  // 這次住院的手術：在院名單查得到這個病歷號才有
+  const staySurgeriesOf = (mrn: string, pt?: HisInpatient): HisOrSurgery[] => {
+    const key = cleanMrnDigits(mrn);
+    const patients = hisInpatients.length > 0 ? hisInpatients : getCachedHisInpatients();
+    const found = pt ?? (key ? patients.find(p => cleanMrnDigits(p.chartNumber) === key) : undefined);
+    if (!found) return [];
+    const rows = staySurgeries.length > 0 ? staySurgeries : getCachedStayOrSurgeries();
+    return findStaySurgeries(rows, found.chartNumber, found.admissionDate);
+  };
+
+  // 存檔和病患詳情用；名單查不到（別科、已出院）就沿用那筆原本存的，換了病人才丟掉
+  const surgeryLabelsFor = (mrn: string, saved?: { mrn?: string; surgeries?: string[] }): string[] | undefined => {
+    const now = staySurgeriesOf(mrn).map(surgeryLabel);
+    if (now.length > 0) return now;
+    return saved?.surgeries?.length && cleanMrnDigits(saved.mrn || '') === cleanMrnDigits(mrn) ? saved.surgeries : undefined;
+  };
+
+  // 把手術術式加到備註最後，已經寫過的不重複
+  const withSurgeryNote = (note: string, ops: HisOrSurgery[]) =>
+    [note.trim(), ...ops.filter(op => !note.includes(surgeryName(op))).map(op => surgeryNoteLine(op))].filter(Boolean).join('\n');
+
+  const filledSurgeryNoteRef = useRef<Record<string, string[]>>({});
+  const fillSurgeryNote = (target: string, setNote: React.Dispatch<React.SetStateAction<string>>, pt: HisInpatient) => {
+    const ops = staySurgeriesOf(pt.chartNumber, pt);
+    const old = filledSurgeryNoteRef.current[target] || []; // 床號改了、換成別人：上一位自動帶的手術要拿掉
+    filledSurgeryNoteRef.current[target] = ops.map(op => surgeryNoteLine(op));
+    if (old.length === 0 && ops.length === 0) return;
+    setNote(prev => withSurgeryNote(prev.split('\n').filter(line => !old.includes(line)).join('\n'), ops));
+  };
+
   const applyHisInpatientToForm = (
     pt: HisInpatient,
     target: 'patient' | 'order' | 'handover' | 'qp',
@@ -1079,18 +1113,7 @@ export default function App() {
       if (cleanVs) setPVs(cleanVs);
       if (primaryDx) setPDiagnosis(primaryDx);
       if (problemList.length > 0) setPProblems(problemList);
-      const orList = tomorrowOrSurgeries.length > 0 ? tomorrowOrSurgeries : getCachedTomorrowOrSurgeries();
-      const tmrOp = findTomorrowSurgeryForPatient(orList, cleanMrn, cleanBed);
-      const proc = (tmrOp?.obj || tmrOp?.sub || '').trim();
-      if (proc) {
-        const opLine = `明日OP: ${proc}`;
-        setPNote(prev => {
-          const cur = prev.trim();
-          if (!cur) return opLine;
-          if (cur.includes(proc)) return prev;
-          return `${cur}\n${opLine}`;
-        });
-      }
+      fillSurgeryNote('patient', setPNote, pt);
     } else if (target === 'order') {
       if (opts?.updateBed && cleanBed) setOBed(cleanBed);
       if (cleanName) setOName(cleanName);
@@ -1098,6 +1121,7 @@ export default function App() {
       if (cleanVs) setOVs(cleanVs);
       if (primaryDx) setODiagnosis(primaryDx);
       if (problemList.length > 0) setOProblems(problemList);
+      fillSurgeryNote('order', setONote, pt);
     } else if (target === 'handover') {
       if (opts?.updateBed && cleanBed) setHBed(cleanBed);
       if (cleanName) setHName(cleanName);
@@ -1105,6 +1129,7 @@ export default function App() {
       if (cleanVs) setHVs(cleanVs);
       if (primaryDx) setHDiagnosis(primaryDx);
       if (problemList.length > 0) setHProblems(problemList);
+      fillSurgeryNote('handover', setHNote, pt);
     } else if (target === 'qp') {
       if (opts?.updateBed && cleanBed) setQpBed(cleanBed);
       if (cleanName) setQpName(cleanName);
@@ -1252,7 +1277,8 @@ export default function App() {
       problems: qpProblems.length > 0 ? qpProblems : undefined,
       name: qpName.trim(),
       diagnosis: qpDiagnosis.trim(),
-      note: qpContent.trim(),
+      note: withSurgeryNote(qpContent, staySurgeriesOf(qpMrn)),
+      surgeries: surgeryLabelsFor(qpMrn),
       orderDone: false,
       visited: false,
       chartDone: false,
@@ -1278,7 +1304,8 @@ export default function App() {
       name: qpName.trim(),
       diagnosis: qpDiagnosis.trim(),
       orderTask: qpContent.trim(),
-      note: '',
+      note: withSurgeryNote('', staySurgeriesOf(qpMrn)),
+      surgeries: surgeryLabelsFor(qpMrn),
       isCompleted: false,
       priority: qpPriority,
       createdAt: new Date().toISOString()
@@ -1300,7 +1327,8 @@ export default function App() {
       problems: qpProblems.length > 0 ? qpProblems : undefined,
       name: qpName.trim(),
       diagnosis: qpDiagnosis.trim(),
-      note: qpContent.trim(),
+      note: withSurgeryNote(qpContent, staySurgeriesOf(qpMrn)),
+      surgeries: surgeryLabelsFor(qpMrn),
       attentionPoints: '',
       status: hStatus,
       isConsult: hConsult,
@@ -1348,7 +1376,8 @@ export default function App() {
         problems: pProblems.length > 0 ? pProblems : undefined,
         name: pName.trim(),
         diagnosis: pDiagnosis.trim(),
-        note: pNote.trim()
+        note: pNote.trim(),
+        surgeries: surgeryLabelsFor(pMrn, newPatients.find(p => p.id === editingPatientId))
       });
       setEditingPatientId(null);
     } else {
@@ -1369,6 +1398,7 @@ export default function App() {
         name: pName.trim(),
         diagnosis: pDiagnosis.trim(),
         note: pNote.trim(),
+        surgeries: surgeryLabelsFor(pMrn),
         orderDone: false,
         visited: false,
         chartDone: false,
@@ -1414,6 +1444,7 @@ export default function App() {
         orderTask: oTask.trim(),
         diagnosis: oDiagnosis.trim(),
         note: oNote.trim(),
+        surgeries: surgeryLabelsFor(oMrn, generalOrders.find(o => o.id === editingOrderId)),
         priority: oPriority
       });
       setEditingOrderId(null);
@@ -1429,6 +1460,7 @@ export default function App() {
         diagnosis: oDiagnosis.trim(),
         orderTask: oTask.trim(),
         note: oNote.trim(),
+        surgeries: surgeryLabelsFor(oMrn),
         isCompleted: false,
         priority: oPriority,
         createdAt: new Date().toISOString()
@@ -1473,7 +1505,8 @@ export default function App() {
         attentionPoints: '', // 內容欄已取消，舊內容開編輯時已併進備註
         status: hStatus,
         isConsult: hConsult,
-        note: hNote.trim()
+        note: hNote.trim(),
+        surgeries: surgeryLabelsFor(hMrn, handoverPatients.find(h => h.id === editingHandoverId))
       });
       setEditingHandoverId(null);
     } else {
@@ -1487,6 +1520,7 @@ export default function App() {
         name: handoverName,
         diagnosis: hDiagnosis.trim(),
         note: hNote.trim(),
+        surgeries: surgeryLabelsFor(hMrn),
         attentionPoints: '', // 內容欄已取消，舊內容開編輯時已併進備註
         status: hStatus,
         isConsult: hConsult,
@@ -1686,9 +1720,13 @@ export default function App() {
       : cachedMatch?.fallbackDiagnosis
         ? splitDiagnosisProblems(cachedMatch.fallbackDiagnosis)
         : splitDiagnosisProblems(curDx);
+    const saved = isP ? newPatients.find(p => p.id === editingPatientId)
+      : isO ? generalOrders.find(o => o.id === editingOrderId)
+      : isH ? handoverPatients.find(h => h.id === editingHandoverId) : undefined;
+    const surgeries = surgeryLabelsFor(displayMrn, saved) || [];
 
     const isOpen = detailModalTarget === target;
-    const hasMeta = allProblems.length > 1 || !!displayMrn || !!displayName || !!displayVs;
+    const hasMeta = allProblems.length > 1 || surgeries.length > 0 || !!displayMrn || !!displayName || !!displayVs;
 
     const btnHover =
       accent === 'emerald' ? 'hover:bg-emerald-50 hover:text-emerald-600' :
@@ -1793,6 +1831,23 @@ export default function App() {
                         {copiedDetailKey === 'all-problems' ? '已複製' : '複製全部'}
                       </button>
                     )}
+                  </div>
+                )}
+
+                {surgeries.length > 0 && (
+                  <div className="mt-1.5 pt-1.5 border-t border-slate-100">
+                    <p className="px-1.5 text-[10px] text-slate-400">本次住院手術</p>
+                    {surgeries.map((op, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => copyDetailText(`op-${idx}`, op)}
+                        className="w-full text-left py-1 px-1.5 rounded-md hover:bg-slate-50 cursor-pointer leading-snug text-slate-700 break-words"
+                      >
+                        <span>{op}</span>
+                        {copiedTag(`op-${idx}`)}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
