@@ -16,6 +16,7 @@ import { FavoriteButton, FavoritePrompt, addFavorite } from './components/Favori
 // Import UI components
 import Header from './components/Header';
 import type { IconStyle } from './homeIcon';
+import { InstallBeforeLogin } from './components/InstallPrompt';
 import BrandMark from './components/BrandMark';
 import BrandName from './components/BrandName';
 import FolderShape from './components/FolderShape';
@@ -1943,7 +1944,17 @@ export default function App() {
       {step && <HisGate key="gate" step={step} mascot={iconStyle === 'mascot'} onStep={setHisStep} onDone={() => { setHisStep(null); reloadHisAccess(); }} />}
     </AnimatePresence>
   );
-  if (step === 'login') return <>{gate}</>;
+  if (step === 'login') return (
+    <>
+      {gate}
+      <InstallBeforeLogin
+        appName="Pheluna"
+        isDarkMode={isDarkMode}
+        iconStyle={iconStyle}
+        icons={{ pro: `${import.meta.env.BASE_URL}icon-192.png?v=4`, mascot: `${import.meta.env.BASE_URL}mascot-192.png?v=5` }}
+      />
+    </>
+  );
 
   const handleSignOut = () => {
     clearHisAccess();

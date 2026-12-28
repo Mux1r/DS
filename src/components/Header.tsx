@@ -15,7 +15,7 @@ import SettingsCommon from './SettingsCommon';
 import ControlTile from './ControlTile';
 import HomeIconGuide from './HomeIconGuide';
 import HelpModal from './HelpModal';
-import InstallPrompt, { InstallGuideModal, isAppStandalone } from './InstallPrompt';
+import InstallPrompt, { InstallGuideModal, InstallIconPicker, isAppStandalone } from './InstallPrompt';
 import { installedPlatform, takeMovedPlatform, type IconStyle } from '../homeIcon';
 import ShiftManager, { shiftLabel } from './ShiftManager';
 import { FavoritesManager } from './Favorites';
@@ -81,6 +81,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [isStandalone] = useState(isAppStandalone);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
   const [isInstallGuideOpen, setIsInstallGuideOpen] = useState(false);
+  const [isInstallPickerOpen, setIsInstallPickerOpen] = useState(false);
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -147,6 +148,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
       if (isFeedbackOpen) setIsFeedbackOpen(false);
       else if (isIconGuideOpen) setIsIconGuideOpen(false);
       else if (isInstallGuideOpen) setIsInstallGuideOpen(false);
+      else if (isInstallPickerOpen) setIsInstallPickerOpen(false);
       else if (isHelpOpen) setIsHelpOpen(false);
       else if (isHisSettingsOpen) setIsHisSettingsOpen(false);
       else if (isFavoritesOpen) setIsFavoritesOpen(false);
@@ -155,7 +157,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
+  }, [isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
 
   const handleCopyHandover = () => {
     const text = generateHandoverText(state);
@@ -239,7 +241,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   copied={copiedLink}
                   onShare={shareApp}
                   installed={!!iconGuidePlatform}
-                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : handleInstallApp())}
+                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : setIsInstallPickerOpen(true))}
                   onTour={startTour}
                   onChangelog={() => setIsHelpOpen(true)}
                   onFeedback={() => setIsFeedbackOpen(true)}
@@ -325,8 +327,22 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         isDarkMode={isDarkMode}
         isStandalone={isStandalone}
         hasDeferredPrompt={!!deferredPrompt}
-        onInstall={handleInstallApp}
+        onInstall={() => setIsInstallPickerOpen(true)}
+        onPickIcon={() => setIsInstallPickerOpen(true)}
       />
+      <AnimatePresence>
+        {isInstallPickerOpen && (
+          <InstallIconPicker
+            appName="Pheluna"
+            isDarkMode={isDarkMode}
+            iconStyle={iconStyle}
+            icons={{ pro: `${import.meta.env.BASE_URL}icon-192.png?v=4`, mascot: `${import.meta.env.BASE_URL}mascot-192.png?v=5` }}
+            hasDeferredPrompt={!!deferredPrompt}
+            onInstall={handleInstallApp}
+            onClose={() => setIsInstallPickerOpen(false)}
+          />
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {isInstallGuideOpen && (
           <InstallGuideModal

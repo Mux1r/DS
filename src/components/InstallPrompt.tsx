@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { IconStyle } from '../homeIcon';
 import { Download, Share, Smartphone, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import * as anim from '../motion';
@@ -42,7 +43,108 @@ function dismissInstallBanner(): void {
   }
 }
 
+// 圖示在安裝時就固定了，所以安裝前先選。iPhone 只在頁面載入時讀圖示，換了要帶 ?icon= 重新載入再繼續。
+// Rixvia、Pheluna、Vitas 同一份，Synaphis 是 his-bridge/web/index.html 的對應版本，要一起改。
+const PICKED_KEY = 'pheluna_install_icon_picked';
+const CONTINUE_KEY = 'pheluna_install_continue';
+
+function readFlag(store: () => Storage, key: string): boolean {
+  try { return store().getItem(key) !== null; } catch { return false; }
+}
+
+/** 還沒選過、也不是從帶 ?icon= 的專用連結進來。 */
+function needsIconPick(): boolean {
+  return !readFlag(() => localStorage, PICKED_KEY) && !new URLSearchParams(window.location.search).has('icon');
+}
+
+interface PickerProps {
+  appName: string;
+  isDarkMode: boolean;
+  iconStyle: IconStyle;
+  icons: Record<IconStyle, string>;
+  hasDeferredPrompt: boolean;
+  onInstall: () => void;
+  onClose: () => void;
+}
+
+export function InstallIconPicker({ appName, isDarkMode, iconStyle, icons, hasDeferredPrompt, onInstall, onClose }: PickerProps) {
+  const [ready] = useState(() => readFlag(() => sessionStorage, CONTINUE_KEY)); // 選好圖示、重新載入後回來
+  const [pick, setPick] = useState(iconStyle);
+
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(CONTINUE_KEY);
+      localStorage.setItem(PICKED_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const close = () => {
+    dismissInstallBanner();
+    onClose();
+  };
+  const next = () => {
+    if (pick !== iconStyle) {
+      try {
+        sessionStorage.setItem(CONTINUE_KEY, '1');
+      } catch {
+        // 存不了就只換圖示，重新載入後由安裝提醒接手
+      }
+      window.location.replace(new URL(`./?icon=${pick}`, window.location.href).href);
+      return;
+    }
+    close();
+    onInstall();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+9vh)]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="install-icon-title"
+    >
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={close} />
+      <motion.div {...anim.modal} className={`relative w-full max-w-sm rounded-3xl glass-modal p-5 space-y-4 text-center ${isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]'}`}>
+        <div>
+          <h3 id="install-icon-title" className="text-base font-bold">{ready ? '圖示選好了' : '選桌面圖示'}</h3>
+          <p className="text-xs mt-1 opacity-70">{ready ? `接著安裝 ${appName}` : '安裝後要換圖示，得重新安裝'}</p>
+        </div>
+        {ready ? (
+          <img src={icons[iconStyle]} alt="" className="w-20 h-20 mx-auto rounded-[22%] shadow-sm" />
+        ) : (
+          <div role="radiogroup" aria-labelledby="install-icon-title" className="grid grid-cols-2 gap-3">
+            {(['pro', 'mascot'] as const).map((style) => (
+              <button
+                key={style}
+                type="button"
+                role="radio"
+                aria-checked={pick === style}
+                onClick={() => setPick(style)}
+                className={`rounded-2xl p-3 flex flex-col items-center gap-2 cursor-pointer bg-black/5 dark:bg-white/5 ${pick === style ? 'ring-2 ring-[#5b7993]' : ''}`}
+              >
+                <img src={icons[style]} alt="" className="w-20 h-20 rounded-[22%] shadow-sm" />
+                <span className="text-xs font-bold">{style === 'pro' ? '專業版' : '醫療姬'}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="space-y-2">
+          <button type="button" onClick={next} className="w-full h-10 rounded-full cursor-pointer bg-[#5b7993] text-white hover:brightness-110">
+            <span className="text-xs font-bold">{!ready ? '用這個圖示安裝' : hasDeferredPrompt ? '安裝' : '看安裝步驟'}</span>
+          </button>
+          <button type="button" onClick={close} className="w-full h-9 rounded-full cursor-pointer opacity-70">
+            <span className="text-xs font-bold">先用網頁版</span>
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 interface BannerProps {
+  onPickIcon: () => void;
   appName: string;
   isDarkMode: boolean;
   isStandalone: boolean;
@@ -51,6 +153,7 @@ interface BannerProps {
 }
 
 export default function InstallPrompt({
+  onPickIcon,
   appName,
   isDarkMode,
   isStandalone,
@@ -63,12 +166,12 @@ export default function InstallPrompt({
   useEffect(() => {
     let inIframe = false;
     try { inIframe = window.self !== window.top; } catch { inIframe = true; }
-    if (isStandalone || inIframe || isDismissedRecently()) {
+    if (isStandalone || inIframe || (isDismissedRecently() && !readFlag(() => sessionStorage, CONTINUE_KEY))) {
       setVisible(false);
       return;
     }
     if (os === 'ios' || os === 'android' || hasDeferredPrompt) {
-      const t = window.setTimeout(() => setVisible(true), os === 'android' && !hasDeferredPrompt ? 4000 : 800); // Android 先等安裝視窗準備好，等不到才教手動步驟
+      const t = window.setTimeout(() => (needsIconPick() || readFlag(() => sessionStorage, CONTINUE_KEY) ? onPickIcon() : setVisible(true)), os === 'android' && !hasDeferredPrompt ? 4000 : 800); // Android 先等安裝視窗準備好，等不到才教手動步驟
       return () => window.clearTimeout(t);
     }
   }, [isStandalone, os, hasDeferredPrompt]);
@@ -98,11 +201,8 @@ export default function InstallPrompt({
           <button
             type="button"
             onClick={() => {
+              setVisible(false);
               onInstall();
-              if (hasDeferredPrompt) {
-                dismissInstallBanner();
-                setVisible(false);
-              }
             }}
             className="shrink-0 h-8 px-3 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer hover:brightness-110"
           >
@@ -209,6 +309,58 @@ export function InstallGuideModal({ appName, isDarkMode, onClose }: GuideProps) 
           <span className="text-xs font-bold">知道了</span>
         </button>
       </motion.div>
+    </div>
+  );
+}
+
+interface BeforeLoginProps {
+  appName: string;
+  isDarkMode: boolean;
+  iconStyle: IconStyle;
+  icons: Record<IconStyle, string>;
+}
+
+/** 登入畫面就能先選圖示並安裝；iPhone 的網頁版和主畫面 app 不共用登入，先裝才不用登入兩次。 */
+export function InstallBeforeLogin({ appName, isDarkMode, iconStyle, icons }: BeforeLoginProps) {
+  const [prompt, setPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
+  const [open, setOpen] = useState<'picker' | 'guide' | null>(null);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+
+  const install = () => {
+    if (!prompt) {
+      setOpen('guide');
+      return;
+    }
+    prompt.prompt();
+    // 安裝視窗一次只能開一次，登入後的畫面也不能再用這一個
+    (window as any).__installPrompt = null;
+    setPrompt(null);
+  };
+
+  return (
+    <div className="relative z-[210]">{/* 要蓋過登入畫面 */}
+      <InstallPrompt
+        appName={appName}
+        isDarkMode={isDarkMode}
+        isStandalone={isAppStandalone()}
+        hasDeferredPrompt={!!prompt}
+        onInstall={() => setOpen('picker')}
+        onPickIcon={() => setOpen('picker')}
+      />
+      <AnimatePresence>
+        {open === 'picker' && (
+          <InstallIconPicker appName={appName} isDarkMode={isDarkMode} iconStyle={iconStyle} icons={icons} hasDeferredPrompt={!!prompt} onInstall={install} onClose={() => setOpen(null)} />
+        )}
+        {open === 'guide' && <InstallGuideModal appName={appName} isDarkMode={isDarkMode} onClose={() => setOpen(null)} />}
+      </AnimatePresence>
     </div>
   );
 }
