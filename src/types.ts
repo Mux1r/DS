@@ -8,6 +8,7 @@ export interface NewPatient {
   mrn?: string; // 病歷號（供院內同步與換床追蹤，避免床號變動出錯）
   vs?: string;  // 主治醫師 (VS)
   problems?: string[]; // 完整問題清單（診斷欄僅顯示第一項，其餘顯示於詳細資料）
+  surgeries?: string[]; // 這次住院的手術，顯示於詳細資料（在院名單查得到時以名單為準）
   bed: string;
   name: string;
   diagnosis: string;
@@ -23,6 +24,7 @@ export interface GeneralOrder {
   mrn?: string;
   vs?: string;
   problems?: string[];
+  surgeries?: string[];
   bed: string;
   name: string;
   diagnosis: string;
@@ -38,6 +40,7 @@ export interface HandoverPatient {
   mrn?: string;
   vs?: string;
   problems?: string[];
+  surgeries?: string[];
   bed: string;
   name: string;
   diagnosis: string;
