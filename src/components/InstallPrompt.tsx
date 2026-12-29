@@ -4,10 +4,7 @@ import HomeIconGuide from './HomeIconGuide';
 import { Download, Share, Smartphone, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import * as anim from '../motion';
-import OffCheck from './OffCheck';
 import { INSTALL_OFF_KEY, isInstallOff, useInstalled } from '../installState';
-
-let closedNow = false; // 這次打開已經關掉或選過；下次打開還沒裝就再提醒
 
 export function detectInstallOs(): 'ios' | 'android' | 'desktop' {
   const ua = navigator.userAgent;
@@ -18,18 +15,11 @@ export function detectInstallOs(): 'ios' | 'android' | 'desktop' {
   return 'desktop';
 }
 
-// 圖示在安裝時就固定了，所以安裝前先選。iPhone 只在頁面載入時讀圖示，換了要帶 ?icon= 重新載入再繼續。
-// Rixvia、Pheluna、Vitas 同一份，Synaphis 是 his-bridge/web/index.html 的對應版本，要一起改。
-const PICKED_KEY = 'pheluna_install_icon_picked';
+// 精簡安裝流程（方案 B）：不主動彈出選圖示視窗；只在手動按「安裝 App」時於同一張視窗選好圖示並安裝。
 const CONTINUE_KEY = 'pheluna_install_continue';
 
 function readFlag(store: () => Storage, key: string): boolean {
   try { return store().getItem(key) !== null; } catch { return false; }
-}
-
-/** 還沒選過、也不是從帶 ?icon= 的專用連結進來。 */
-function needsIconPick(): boolean {
-  return !readFlag(() => localStorage, PICKED_KEY) && !new URLSearchParams(window.location.search).has('icon');
 }
 
 interface PickerProps {
@@ -45,19 +35,24 @@ interface PickerProps {
 export function InstallIconPicker({ appName, isDarkMode, iconStyle, icons, hasDeferredPrompt, onInstall, onClose }: PickerProps) {
   const [ready] = useState(() => readFlag(() => sessionStorage, CONTINUE_KEY)); // 選好圖示、重新載入後回來
   const [pick, setPick] = useState(iconStyle);
+  const os = detectInstallOs();
 
   useEffect(() => {
-    closedNow = true;
     try {
       sessionStorage.removeItem(CONTINUE_KEY);
-      localStorage.setItem(PICKED_KEY, '1');
     } catch {
       // ignore storage errors
     }
+    if (ready && !hasDeferredPrompt && os !== 'desktop') {
+      onClose();
+      onInstall();
+    }
   }, []);
 
+  if (ready && !hasDeferredPrompt && os !== 'desktop') return null;
+
   const next = () => {
-    if (pick !== iconStyle) {
+    if (!ready && pick !== iconStyle) {
       try {
         sessionStorage.setItem(CONTINUE_KEY, '1');
       } catch {
@@ -70,6 +65,12 @@ export function InstallIconPicker({ appName, isDarkMode, iconStyle, icons, hasDe
     onInstall();
   };
 
+  const actionLabel = ready
+    ? (hasDeferredPrompt ? '安裝' : '看安裝步驟')
+    : pick !== iconStyle
+      ? '套用圖示並安裝'
+      : (hasDeferredPrompt ? '安裝' : '看安裝步驟');
+
   return (
     <div
       className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+9vh)]"
@@ -80,8 +81,8 @@ export function InstallIconPicker({ appName, isDarkMode, iconStyle, icons, hasDe
       <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
       <motion.div {...anim.modal} className={`relative w-full max-w-sm rounded-3xl glass-modal p-5 space-y-4 text-center ${isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]'}`}>
         <div>
-          <h3 id="install-icon-title" className="text-base font-bold">{ready ? '圖示選好了' : '選桌面圖示'}</h3>
-          <p className="text-xs mt-1 opacity-70">{ready ? `接著安裝 ${appName}` : '安裝後要換圖示，得重新安裝'}</p>
+          <h3 id="install-icon-title" className="text-base font-bold">{ready ? '圖示已準備好' : `安裝 ${appName}`}</h3>
+          <p className="text-xs mt-1 opacity-70">{ready ? '點下方按鈕完成安裝' : '選擇桌面圖示後即可安裝'}</p>
         </div>
         {ready ? (
           <img src={icons[iconStyle]} alt="" className="w-24 h-24 mx-auto rounded-[25%] shadow-sm" />
@@ -104,12 +105,11 @@ export function InstallIconPicker({ appName, isDarkMode, iconStyle, icons, hasDe
         )}
         <div className="space-y-2">
           <button type="button" onClick={next} className="w-full h-10 rounded-full cursor-pointer bg-[#5b7993] text-white hover:brightness-110">
-            <span className="text-xs font-bold">{!ready ? '用這個圖示安裝' : hasDeferredPrompt ? '安裝' : '看安裝步驟'}</span>
+            <span className="text-xs font-bold">{actionLabel}</span>
           </button>
           <button type="button" onClick={onClose} className="w-full h-9 rounded-full cursor-pointer opacity-70">
-            <span className="text-xs font-bold">先用網頁版</span>
+            <span className="text-xs font-bold">取消</span>
           </button>
-          {!ready && <OffCheck offKey={INSTALL_OFF_KEY} />}
         </div>
       </motion.div>
     </div>
@@ -140,15 +140,13 @@ export default function InstallPrompt({
     let inIframe = false;
     try { inIframe = window.self !== window.top; } catch { inIframe = true; }
     const goOn = readFlag(() => sessionStorage, CONTINUE_KEY); // 選好圖示、重新載入回來，接著裝
-    // 只要沒安裝，每次打開都提醒，選了「不再提醒」才停；從舊圖示過來的有自己的重新安裝步驟
-    if (inIframe || (!goOn && (installed || closedNow || (isInstallOff() && !ASKED_INSTALL) || MOVED_PLATFORM))) {
+    if (inIframe || (!goOn && (installed || (isInstallOff() && !ASKED_INSTALL) || MOVED_PLATFORM))) {
       setVisible(false);
       return;
     }
     if (os === 'ios' || os === 'android' || hasDeferredPrompt || MOVED_INSTALL) {
-      // Android 先等安裝視窗準備好，等不到才教手動步驟；從舊網址按過來的已經在等了，直接選圖示
       const wait = os === 'android' && !hasDeferredPrompt && !MOVED_INSTALL && !goOn ? 4000 : 800;
-      const t = window.setTimeout(() => (MOVED_INSTALL || goOn || needsIconPick() ? onPickIcon() : setVisible(true)), wait);
+      const t = window.setTimeout(() => (MOVED_INSTALL || goOn ? onPickIcon() : setVisible(true)), wait);
       return () => window.clearTimeout(t);
     }
   }, [installed, os, hasDeferredPrompt]);
@@ -174,17 +172,6 @@ export default function InstallPrompt({
           <div className="flex-1 min-w-0">
             <p className="text-xs font-bold leading-tight">安裝 {appName}</p>
             <p className="text-[11px] mt-0.5 leading-snug opacity-70">{subtitle}</p>
-            {/* 橫條空間小，直接按就停，不另外打勾 */}
-            <button
-              type="button"
-              onClick={() => {
-                try { localStorage.setItem(INSTALL_OFF_KEY, '1'); } catch { /* 存不了就下次再問 */ }
-                setVisible(false);
-              }}
-              className="-ml-2 px-2 h-7 rounded-full text-[11px] underline underline-offset-2 opacity-70 cursor-pointer"
-            >
-              不再提醒
-            </button>
           </div>
           <button
             type="button"
@@ -201,7 +188,7 @@ export default function InstallPrompt({
             type="button"
             aria-label="關閉安裝提醒"
             onClick={() => {
-              closedNow = true;
+              try { localStorage.setItem(INSTALL_OFF_KEY, '1'); } catch { /* ignore */ }
               setVisible(false);
             }}
             className="p-1 rounded-full shrink-0 opacity-60 hover:opacity-100 cursor-pointer"

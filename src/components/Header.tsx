@@ -15,7 +15,6 @@ import BrandName from './BrandName';
 import SettingsCommon from './SettingsCommon';
 import ControlTile from './ControlTile';
 import HomeIconGuide from './HomeIconGuide';
-import HomeIconAsk, { isIconAskOff } from './HomeIconAsk';
 import HelpModal from './HelpModal';
 import InstallPrompt, { InstallGuideModal, InstallIconPicker } from './InstallPrompt';
 import { installPlatform, JUST_MOVED, MOVED_PLATFORM, movedGuide, type IconStyle } from '../homeIcon';
@@ -120,8 +119,7 @@ export default function Header({ state, syncStatus, isLocked, isSidebarOpen, set
       window.prompt('請手動複製網址', url);
     }
   };
-  // 已安裝的 app 圖示不會跟著變，切換後先問要不要重新安裝
-  const [isIconAskOpen, setIsIconAskOpen] = useState(false);
+  // 已安裝的 app 圖示不會跟著變；切換時靜默更新 App 內圖示，需要換主畫面時由設定「更換圖示」進入步驟
   const [isIconGuideOpen, setIsIconGuideOpen] = useState(JUST_MOVED && !!MOVED_PLATFORM && !movedGuide.seen && !isInstallOff());
   const [isMovedGuide, setIsMovedGuide] = useState(isIconGuideOpen);
   useEffect(() => { movedGuide.seen = true; }, []);
@@ -139,7 +137,6 @@ export default function Header({ state, syncStatus, isLocked, isSidebarOpen, set
     if (new URLSearchParams(window.location.search).has('icon')) {
       window.history.replaceState(window.history.state, '', window.location.pathname);
     }
-    if (iconGuidePlatform && !isIconAskOff()) setIsIconAskOpen(true);
   };
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isShiftSectionOpen, setIsShiftSectionOpen] = useState(false);
@@ -157,7 +154,6 @@ export default function Header({ state, syncStatus, isLocked, isSidebarOpen, set
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isFeedbackOpen) setIsFeedbackOpen(false);
-      else if (isIconAskOpen) setIsIconAskOpen(false);
       else if (isIconGuideOpen) setIsIconGuideOpen(false);
       else if (isInstallGuideOpen) setIsInstallGuideOpen(false);
       else if (isInstallPickerOpen) setIsInstallPickerOpen(false);
@@ -169,7 +165,7 @@ export default function Header({ state, syncStatus, isLocked, isSidebarOpen, set
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isFeedbackOpen, isIconAskOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
+  }, [isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, setIsHelpOpen, isHisSettingsOpen, isFavoritesOpen, isShiftSectionOpen, isSidebarOpen, isTourOpen, setIsSidebarOpen]);
 
   const handleCopyHandover = () => {
     const text = generateHandoverText(state);
@@ -300,17 +296,6 @@ export default function Header({ state, syncStatus, isLocked, isSidebarOpen, set
             onClose={() => setIsHisSettingsOpen(false)}
             onSaved={onHisSettingsChange}
             onPin={() => { setIsHisSettingsOpen(false); onHisPin(); }}
-          />
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {isIconAskOpen && iconGuidePlatform && (
-          <HomeIconAsk
-            platform={iconGuidePlatform}
-            iconSrc={appIconSrc}
-            textClass={isDarkMode ? 'text-[#eaeade]' : 'text-[#33332d]'}
-            onShowSteps={() => { setIsIconAskOpen(false); setIsIconGuideOpen(true); }}
-            onClose={() => setIsIconAskOpen(false)}
           />
         )}
       </AnimatePresence>
