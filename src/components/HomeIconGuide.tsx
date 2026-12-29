@@ -96,7 +96,7 @@ export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isD
           </button>
         ) : (
           <div className="space-y-2 text-center">
-            <a href="./?moved=web" target="_blank" rel="noopener" className="w-full h-10 rounded-full flex items-center justify-center btn-main">
+            <a href="./?moved=install" target="_blank" rel="noopener" className="w-full h-10 rounded-full flex items-center justify-center btn-main">
               <span className="text-xs font-bold">用瀏覽器安裝</span>
             </a>
             {platform === 'android' && <p className="text-xs opacity-70">沒有跳到瀏覽器的話，按右上角「⋮」→「在 Chrome 中開啟」</p>}

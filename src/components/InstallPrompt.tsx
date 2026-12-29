@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { JUST_MOVED, MOVED_INSTALL, MOVED_PLATFORM, movedGuide, type IconStyle } from '../homeIcon';
+import { JUST_MOVED, ASKED_INSTALL, MOVED_INSTALL, MOVED_PLATFORM, movedGuide, type IconStyle } from '../homeIcon';
 import HomeIconGuide from './HomeIconGuide';
 import { Download, Share, Smartphone, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -141,7 +141,7 @@ export default function InstallPrompt({
     try { inIframe = window.self !== window.top; } catch { inIframe = true; }
     const goOn = readFlag(() => sessionStorage, CONTINUE_KEY); // 選好圖示、重新載入回來，接著裝
     // 只要沒安裝，每次打開都提醒，選了「不再提醒」才停；從舊圖示過來的有自己的重新安裝步驟
-    if (installed || inIframe || (!goOn && (closedNow || isInstallOff() || MOVED_PLATFORM))) {
+    if (installed || inIframe || (!goOn && (closedNow || (isInstallOff() && !ASKED_INSTALL) || MOVED_PLATFORM))) {
       setVisible(false);
       return;
     }
