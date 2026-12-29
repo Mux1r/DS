@@ -38,7 +38,8 @@
 /* 展開：箭頭轉半圈，內容長出來 */
 :where([aria-expanded="true"], details[open] > summary) :where(.lucide-chevron-down) { rotate: 180deg; }
 :where([aria-expanded="true"]) :where(.lucide-chevron-right) { rotate: 90deg; }
-details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 0.22s var(--ease), opacity 0.22s, content-visibility 0.22s allow-discrete; }
+/* flow-root：內容的上下外距算進高度一起收，不然收到最後會跳一下 */
+details::details-content { display: flow-root; block-size: 0; overflow: clip; opacity: 0; transition: block-size 0.22s var(--ease), opacity 0.22s, content-visibility 0.22s allow-discrete; }
 details[open]::details-content { block-size: auto; opacity: 1; }
 /* 打勾：勾是畫出來的。check：勾一直都在，外面的按鈕要有 aria-checked；draw：出現時畫一次 */
 .check path, .draw path { stroke-dasharray: 23; }

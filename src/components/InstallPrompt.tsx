@@ -357,7 +357,7 @@ export function InstallBeforeLogin({ appName, isDarkMode, iconStyle, icons }: Be
           <InstallIconPicker appName={appName} isDarkMode={isDarkMode} iconStyle={iconStyle} icons={icons} hasDeferredPrompt={!!prompt} onInstall={install} onClose={() => setOpen(null)} />
         )}
         {open === 'guide' && <InstallGuideModal appName={appName} isDarkMode={isDarkMode} onClose={() => setOpen(null)} />}
-        {open === 'moved' && <HomeIconGuide platform={MOVED_PLATFORM!} moved iconStyle={iconStyle} iconSrc={icons[iconStyle]} isDarkMode={isDarkMode} hasDeferredPrompt={!!prompt} onInstall={() => { setOpen(null); install(); }} onClose={() => setOpen(null)} />}
+        {open === 'moved' && <HomeIconGuide platform={MOVED_PLATFORM!} moved iconStyle={iconStyle} iconSrc={icons[iconStyle]} isDarkMode={isDarkMode} hasDeferredPrompt={!!prompt} onInstall={() => setOpen('picker')} onClose={() => setOpen(null)} />}
       </AnimatePresence>
     </div>
   );

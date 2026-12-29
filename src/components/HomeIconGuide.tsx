@@ -50,7 +50,7 @@ export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isD
   const steps: ReactNode[] =
     reinstall
       ? [
-          hasDeferredPrompt ? '按下面的「安裝 Pheluna」' : '按下面的「用瀏覽器安裝」，再按「用這個圖示安裝」',
+          hasDeferredPrompt ? '按下面的「安裝 Pheluna」，再按「用這個圖示安裝」' : '按下面的「用瀏覽器安裝」，再按「用這個圖示安裝」',
           '打開新的 Pheluna，確認沒問題',
           platform === 'windows' ? '在「開始」選單對舊的 Pheluna 按右鍵，選「解除安裝」' : '長按舊的 Pheluna 圖示，選「解除安裝」',
         ]

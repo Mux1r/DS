@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { createPortal } from 'react-dom';
 import React, { useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
 import { DutyState, SyncStatus, Shift, FavoritePatient, LostShift } from '../types';
@@ -38,6 +39,8 @@ import * as anim from '../motion';
 interface HeaderProps {
   state: DutyState;
   syncStatus: SyncStatus;
+  /** PIN 畫面蓋著 */
+  isLocked: boolean;
   isSidebarOpen: boolean;
   setIsSidebarOpen: (open: boolean) => void;
   isDarkMode: boolean;
@@ -73,7 +76,7 @@ const TOUR_STEPS: TourStep[] = [
 ];
 
 
-export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onChangeDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, onHisPin, isHelpOpen, setIsHelpOpen }: HeaderProps) {
+export default function Header({ state, syncStatus, isLocked, isSidebarOpen, setIsSidebarOpen, isDarkMode, onChangeDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, onHisPin, isHelpOpen, setIsHelpOpen }: HeaderProps) {
   const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'icon-192.png?v=4'}`;
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
@@ -312,20 +315,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {isIconGuideOpen && (isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform) && (
-          <HomeIconGuide
-            platform={(isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform)!}
-            moved={isMovedGuide}
-            hasDeferredPrompt={!!deferredPrompt}
-            onInstall={() => { setIsIconGuideOpen(false); handleInstallApp(); }}
-            iconStyle={iconStyle}
-            iconSrc={appIconSrc}
-            isDarkMode={isDarkMode}
-            onClose={() => setIsIconGuideOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
         {isFeedbackOpen && <Feedback user={user} isDarkMode={isDarkMode} onClose={() => setIsFeedbackOpen(false)} />}
       </AnimatePresence>
       <AnimatePresence>
@@ -340,36 +329,56 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
       <AnimatePresence>
         {isTourOpen && <Tour steps={TOUR_STEPS} className="text-slate-800" onClose={() => setIsTourOpen(false)} />}
       </AnimatePresence>
-      <InstallPrompt
-        appName="Pheluna"
-        isDarkMode={isDarkMode}
-        installed={installed}
-        hasDeferredPrompt={!!deferredPrompt}
-        onInstall={() => setIsInstallPickerOpen(true)}
-        onPickIcon={() => setIsInstallPickerOpen(true)}
-      />
-      <AnimatePresence>
-        {isInstallPickerOpen && (
-          <InstallIconPicker
+      {/* PIN 畫面會鎖住主畫面，安裝視窗放到外面，還沒輸入也能先安裝 */}
+      {createPortal(
+        <div className={isLocked ? 'relative z-[210]' : undefined}>
+          <AnimatePresence>
+            {isIconGuideOpen && (isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform) && (
+              <HomeIconGuide
+                platform={(isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform)!}
+                moved={isMovedGuide}
+                hasDeferredPrompt={!!deferredPrompt}
+                onInstall={() => { setIsIconGuideOpen(false); setIsInstallPickerOpen(true); }}
+                iconStyle={iconStyle}
+                iconSrc={appIconSrc}
+                isDarkMode={isDarkMode}
+                onClose={() => setIsIconGuideOpen(false)}
+              />
+            )}
+          </AnimatePresence>
+          <InstallPrompt
             appName="Pheluna"
             isDarkMode={isDarkMode}
-            iconStyle={iconStyle}
-            icons={{ pro: `${import.meta.env.BASE_URL}icon-192.png?v=4`, mascot: `${import.meta.env.BASE_URL}mascot-192.png?v=5` }}
+            installed={installed}
             hasDeferredPrompt={!!deferredPrompt}
-            onInstall={handleInstallApp}
-            onClose={() => setIsInstallPickerOpen(false)}
+            onInstall={() => setIsInstallPickerOpen(true)}
+            onPickIcon={() => setIsInstallPickerOpen(true)}
           />
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {isInstallGuideOpen && (
-          <InstallGuideModal
-            appName="Pheluna"
-            isDarkMode={isDarkMode}
-            onClose={() => setIsInstallGuideOpen(false)}
-          />
-        )}
-      </AnimatePresence>
+          <AnimatePresence>
+            {isInstallPickerOpen && (
+              <InstallIconPicker
+                appName="Pheluna"
+                isDarkMode={isDarkMode}
+                iconStyle={iconStyle}
+                icons={{ pro: `${import.meta.env.BASE_URL}icon-192.png?v=4`, mascot: `${import.meta.env.BASE_URL}mascot-192.png?v=5` }}
+                hasDeferredPrompt={!!deferredPrompt}
+                onInstall={handleInstallApp}
+                onClose={() => setIsInstallPickerOpen(false)}
+              />
+            )}
+          </AnimatePresence>
+          <AnimatePresence>
+            {isInstallGuideOpen && (
+              <InstallGuideModal
+                appName="Pheluna"
+                isDarkMode={isDarkMode}
+                onClose={() => setIsInstallGuideOpen(false)}
+              />
+            )}
+          </AnimatePresence>
+        </div>,
+        document.body,
+      )}
     </>
   );
 }

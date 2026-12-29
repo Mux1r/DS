@@ -1975,6 +1975,7 @@ export default function App() {
       <Header
         state={currentDutyState}
         syncStatus={syncStatus}
+        isLocked={!!step}
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
         isDarkMode={isDarkMode}
