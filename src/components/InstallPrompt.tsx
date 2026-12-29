@@ -141,13 +141,13 @@ export default function InstallPrompt({
     try { inIframe = window.self !== window.top; } catch { inIframe = true; }
     const goOn = readFlag(() => sessionStorage, CONTINUE_KEY); // 選好圖示、重新載入回來，接著裝
     // 只要沒安裝，每次打開都提醒，選了「不再提醒」才停；從舊圖示過來的有自己的重新安裝步驟
-    if (installed || inIframe || (!goOn && (closedNow || (isInstallOff() && !ASKED_INSTALL) || MOVED_PLATFORM))) {
+    if (inIframe || (!goOn && (installed || closedNow || (isInstallOff() && !ASKED_INSTALL) || MOVED_PLATFORM))) {
       setVisible(false);
       return;
     }
     if (os === 'ios' || os === 'android' || hasDeferredPrompt || MOVED_INSTALL) {
       // Android 先等安裝視窗準備好，等不到才教手動步驟；從舊網址按過來的已經在等了，直接選圖示
-      const wait = os === 'android' && !hasDeferredPrompt && !MOVED_INSTALL ? 4000 : 800;
+      const wait = os === 'android' && !hasDeferredPrompt && !MOVED_INSTALL && !goOn ? 4000 : 800;
       const t = window.setTimeout(() => (MOVED_INSTALL || goOn || needsIconPick() ? onPickIcon() : setVisible(true)), wait);
       return () => window.clearTimeout(t);
     }
@@ -232,8 +232,8 @@ export function InstallGuideModal({ appName, isDarkMode, onClose }: GuideProps) 
         ]
       : os === 'android'
       ? [
-          '用 Chrome 開啟此網頁，點擊右上角「⋮」選單。',
-          '選擇「安裝應用程式」或「加到主畫面」。',
+          '點擊右上角「⋮」選單；下一步的選項沒出現的話，先選「使用 Chrome 瀏覽器開啟」。',
+          '選擇「安裝並建立捷徑」（有些手機是「安裝應用程式」或「加到主畫面」）。',
           '確認安裝後，即可從主畫面全螢幕開啟 ' + appName + '。',
         ]
       : [

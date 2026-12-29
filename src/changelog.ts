@@ -1,6 +1,7 @@
 // 更新項目：右上角「？」會列出來。每次升版都要在最上面加一筆（pre-push 會檢查），
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
+  { version: '3.34.2', date: '2026-12-29', items: ['從舊圖示重新安裝時，一定會先選圖示，並教你在同一個視窗裝好。'] },
   { version: '3.34.1', date: '2026-12-29', items: ['從舊圖示重新安裝時，會先選圖示再安裝；還沒輸入 PIN 也看得到安裝視窗。'] },
   {
     version: '3.34.0',

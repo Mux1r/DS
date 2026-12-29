@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import { MOVED_PLATFORM } from './homeIcon';
+import { JUST_MOVED, MOVED_PLATFORM } from './homeIcon';
 
 // 有沒有裝成 app，設定按鈕和安裝提醒都看這裡。Rixvia、Pheluna、Vitas 同一份，Synaphis 在 his-bridge/web/index.html，要一起改。
 const standalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
 
-let installed = typeof window !== 'undefined' && !MOVED_PLATFORM && standalone(); // 從舊圖示過來的視窗也是 standalone，但新網址還沒裝
+let installed = typeof window !== 'undefined' && !JUST_MOVED && !MOVED_PLATFORM && standalone(); // 從舊圖示過來的視窗（包含裡面再開的）也是 standalone，但新網址還沒裝
 const listeners = new Set<() => void>();
 const set = (value: boolean) => {
   installed = value;

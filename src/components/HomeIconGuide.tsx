@@ -45,12 +45,13 @@ export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isD
     </>
   );
 
-  // 舊 app 的視窗通常叫不出安裝，要到瀏覽器裝；瀏覽器給得出安裝視窗時就直接裝
+  // Android 從舊圖示過來是 app 裡的 Chrome 視窗，連結跳不出去，但「⋮」裡就能裝，所以留在這裡先選圖示；Windows 才另開瀏覽器
+  const installHere = hasDeferredPrompt || platform === 'android';
   const reinstall = moved && platform !== 'ios';
   const steps: ReactNode[] =
     reinstall
       ? [
-          hasDeferredPrompt ? '按下面的「安裝 Pheluna」，再按「用這個圖示安裝」' : '按下面的「用瀏覽器安裝」，再按「用這個圖示安裝」',
+          installHere ? '按下面的「安裝 Pheluna」，再按「用這個圖示安裝」' : '按下面的「用瀏覽器安裝」，再按「用這個圖示安裝」',
           '打開新的 Pheluna，確認沒問題',
           platform === 'windows' ? '在「開始」選單對舊的 Pheluna 按右鍵，選「解除安裝」' : '長按舊的 Pheluna 圖示，選「解除安裝」',
         ]
@@ -90,17 +91,14 @@ export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isD
             ? '上線號碼和院內連線設定不會帶過去，請先記下來。'
             : '解除安裝時不要勾選清除資料，才會保持登入。'}
         </p>
-        {reinstall && (hasDeferredPrompt ? (
+        {reinstall && (installHere ? (
           <button type="button" onClick={onInstall} className="w-full h-10 rounded-full cursor-pointer btn-main">
             <span className="text-xs font-bold">安裝 Pheluna</span>
           </button>
         ) : (
-          <div className="space-y-2 text-center">
-            <a href="./?moved=install" target="_blank" rel="noopener" className="w-full h-10 rounded-full flex items-center justify-center btn-main">
-              <span className="text-xs font-bold">用瀏覽器安裝</span>
-            </a>
-            {platform === 'android' && <p className="text-xs opacity-70">沒有跳到瀏覽器的話，按右上角「⋮」→「在 Chrome 中開啟」</p>}
-          </div>
+          <a href="./?moved=install" target="_blank" rel="noopener" className="w-full h-10 rounded-full flex items-center justify-center btn-main">
+            <span className="text-xs font-bold">用瀏覽器安裝</span>
+          </a>
         ))}
         {moved && <OffCheck offKey={INSTALL_OFF_KEY} />}
         <button type="button" onClick={onClose} className="w-full h-10 rounded-full border border-current/15 cursor-pointer">
