@@ -16,8 +16,9 @@ import ControlTile from './ControlTile';
 import HomeIconGuide from './HomeIconGuide';
 import HomeIconAsk, { isIconAskOff } from './HomeIconAsk';
 import HelpModal from './HelpModal';
-import InstallPrompt, { InstallGuideModal, InstallIconPicker, isAppStandalone } from './InstallPrompt';
-import { installedPlatform, MOVED_PLATFORM, movedGuide, type IconStyle } from '../homeIcon';
+import InstallPrompt, { InstallGuideModal, InstallIconPicker } from './InstallPrompt';
+import { installPlatform, JUST_MOVED, MOVED_PLATFORM, movedGuide, type IconStyle } from '../homeIcon';
+import { isInstallOff, useInstalled } from '../installState';
 import ShiftManager, { shiftLabel } from './ShiftManager';
 import { FavoritesManager } from './Favorites';
 import { HIS_ROLE_LABEL, HisSettingsModal } from './HisModals';
@@ -77,7 +78,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   const [copiedHandover, setCopiedHandover] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-  const [isStandalone] = useState(isAppStandalone);
+  const installed = useInstalled();
   const [deferredPrompt, setDeferredPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
   const [isInstallGuideOpen, setIsInstallGuideOpen] = useState(false);
   const [isInstallPickerOpen, setIsInstallPickerOpen] = useState(false);
@@ -118,10 +119,16 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   };
   // 已安裝的 app 圖示不會跟著變，切換後先問要不要重新安裝
   const [isIconAskOpen, setIsIconAskOpen] = useState(false);
-  const [isIconGuideOpen, setIsIconGuideOpen] = useState(!!MOVED_PLATFORM && !movedGuide.seen);
+  const [isIconGuideOpen, setIsIconGuideOpen] = useState(JUST_MOVED && !!MOVED_PLATFORM && !movedGuide.seen && !isInstallOff());
   const [isMovedGuide, setIsMovedGuide] = useState(isIconGuideOpen);
   useEffect(() => { movedGuide.seen = true; }, []);
-  const [iconGuidePlatform] = useState(installedPlatform);
+  const iconGuidePlatform = installed ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
+  // 設定的同一顆按鈕：裝好了是更換圖示，還沒裝是安裝；舊圖示開的視窗要到瀏覽器才裝得了
+  const openInstall = () => {
+    setIsMovedGuide(!iconGuidePlatform);
+    if (iconGuidePlatform ?? MOVED_PLATFORM) setIsIconGuideOpen(true);
+    else setIsInstallPickerOpen(true);
+  };
   const chooseIconStyle = (style: IconStyle) => {
     onChangeIconStyle(style);
     setIsMovedGuide(false);
@@ -243,7 +250,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
                   copied={copiedLink}
                   onShare={shareApp}
                   installed={!!iconGuidePlatform}
-                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : setIsInstallPickerOpen(true))}
+                  onInstall={openInstall}
                   onTour={startTour}
                   onChangelog={() => setIsHelpOpen(true)}
                   onFeedback={() => setIsFeedbackOpen(true)}
@@ -309,6 +316,8 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
           <HomeIconGuide
             platform={(isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform)!}
             moved={isMovedGuide}
+            hasDeferredPrompt={!!deferredPrompt}
+            onInstall={() => { setIsIconGuideOpen(false); handleInstallApp(); }}
             iconStyle={iconStyle}
             iconSrc={appIconSrc}
             isDarkMode={isDarkMode}
@@ -334,7 +343,7 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
       <InstallPrompt
         appName="Pheluna"
         isDarkMode={isDarkMode}
-        isStandalone={isStandalone}
+        installed={installed}
         hasDeferredPrompt={!!deferredPrompt}
         onInstall={() => setIsInstallPickerOpen(true)}
         onPickIcon={() => setIsInstallPickerOpen(true)}

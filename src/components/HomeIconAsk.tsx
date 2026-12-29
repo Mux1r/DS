@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Check } from 'lucide-react';
+import OffCheck from './OffCheck';
 import * as anim from '../motion';
 import type { InstallPlatform } from '../homeIcon';
 
@@ -20,17 +19,7 @@ interface Props {
 
 /** 在已安裝的 app 裡切換圖示後先問一聲，要換主畫面圖示才打開教學。Synaphis 的 #iconAskModal 是同一套，要一起改。 */
 export default function HomeIconAsk({ platform, iconSrc, textClass, onShowSteps, onClose }: Props) {
-  const [off, setOff] = useState(isIconAskOff);
   const windows = platform === 'windows';
-  const toggleOff = (next: boolean) => {
-    setOff(next);
-    try {
-      if (next) localStorage.setItem(OFF_KEY, '1');
-      else localStorage.removeItem(OFF_KEY);
-    } catch {
-      // 存不了就下次再問
-    }
-  };
 
   return (
     <div className="fixed inset-0 z-[180] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+7vh)]" role="dialog" aria-modal="true" aria-labelledby="icon-ask-title">
@@ -92,12 +81,7 @@ export default function HomeIconAsk({ platform, iconSrc, textClass, onShowSteps,
             <span className="text-sm font-bold">是</span>
           </button>
         </div>
-        <button type="button" role="checkbox" aria-checked={off} onClick={() => toggleOff(!off)} className="mx-auto h-9 px-3 rounded-full flex items-center gap-2 cursor-pointer">
-          <span className={`w-[18px] h-[18px] rounded-md border shrink-0 flex items-center justify-center transition-colors ${off ? 'bg-[var(--main)] border-[var(--main)]' : 'bg-white border-slate-300'}`}>
-            <Check className="check w-3 h-3 text-white" strokeWidth={3} />
-          </span>
-          <span className="text-xs">不再提醒</span>
-        </button>
+        <OffCheck offKey={OFF_KEY} />
       </motion.div>
     </div>
   );
