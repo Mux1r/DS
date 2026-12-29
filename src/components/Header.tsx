@@ -17,7 +17,7 @@ import HomeIconGuide from './HomeIconGuide';
 import HomeIconAsk, { isIconAskOff } from './HomeIconAsk';
 import HelpModal from './HelpModal';
 import InstallPrompt, { InstallGuideModal, InstallIconPicker, isAppStandalone } from './InstallPrompt';
-import { installedPlatform, takeMovedPlatform, type IconStyle } from '../homeIcon';
+import { installedPlatform, MOVED_PLATFORM, movedGuide, type IconStyle } from '../homeIcon';
 import ShiftManager, { shiftLabel } from './ShiftManager';
 import { FavoritesManager } from './Favorites';
 import { HIS_ROLE_LABEL, HisSettingsModal } from './HisModals';
@@ -71,8 +71,6 @@ const TOUR_STEPS: TourStep[] = [
   { target: 'settings', title: '設定', body: '值班管理、收藏病人、院內連線、主題、圖示和更新紀錄都在這裡。' },
 ];
 
-const MOVED_LATER_KEY = 'duty_moved_later';
-const MOVED_PLATFORM = takeMovedPlatform(MOVED_LATER_KEY); // 從舊網址 /DS/ 跳轉過來的已安裝 app
 
 export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarOpen, isDarkMode, onChangeDarkMode, iconStyle, onChangeIconStyle, user, onSignOut, availableShifts = [], selectedShiftId = '', onSelectShift, onEditShift, onDeleteShift, onFindLostShifts, onRestoreShifts, favorites, onFavoritesChange, appMode, onHisSettingsChange, onHisPin, isHelpOpen, setIsHelpOpen }: HeaderProps) {
   const appIconSrc = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'icon-192.png?v=4'}`;
@@ -120,8 +118,9 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
   };
   // 已安裝的 app 圖示不會跟著變，切換後先問要不要重新安裝
   const [isIconAskOpen, setIsIconAskOpen] = useState(false);
-  const [isIconGuideOpen, setIsIconGuideOpen] = useState(!!MOVED_PLATFORM);
-  const [isMovedGuide, setIsMovedGuide] = useState(!!MOVED_PLATFORM);
+  const [isIconGuideOpen, setIsIconGuideOpen] = useState(!!MOVED_PLATFORM && !movedGuide.seen);
+  const [isMovedGuide, setIsMovedGuide] = useState(isIconGuideOpen);
+  useEffect(() => { movedGuide.seen = true; }, []);
   const [iconGuidePlatform] = useState(installedPlatform);
   const chooseIconStyle = (style: IconStyle) => {
     onChangeIconStyle(style);
@@ -314,10 +313,6 @@ export default function Header({ state, syncStatus, isSidebarOpen, setIsSidebarO
             iconSrc={appIconSrc}
             isDarkMode={isDarkMode}
             onClose={() => setIsIconGuideOpen(false)}
-            onLater={() => {
-              localStorage.setItem(MOVED_LATER_KEY, String(Date.now()));
-              setIsIconGuideOpen(false);
-            }}
           />
         )}
       </AnimatePresence>

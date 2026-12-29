@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { IconStyle } from '../homeIcon';
+import { MOVED_INSTALL, MOVED_PLATFORM, movedGuide, type IconStyle } from '../homeIcon';
+import HomeIconGuide from './HomeIconGuide';
 import { Download, Share, Smartphone, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import * as anim from '../motion';
@@ -51,6 +52,8 @@ const CONTINUE_KEY = 'pheluna_install_continue';
 function readFlag(store: () => Storage, key: string): boolean {
   try { return store().getItem(key) !== null; } catch { return false; }
 }
+
+let movedInstallShown = false; // 從舊網址過來的只帶一次
 
 /** 還沒選過、也不是從帶 ?icon= 的專用連結進來。 */
 function needsIconPick(): boolean {
@@ -166,9 +169,18 @@ export default function InstallPrompt({
   useEffect(() => {
     let inIframe = false;
     try { inIframe = window.self !== window.top; } catch { inIframe = true; }
-    if (isStandalone || inIframe || (isDismissedRecently() && !readFlag(() => sessionStorage, CONTINUE_KEY))) {
+    // 從舊網址過來的：舊 app 有自己的重新安裝步驟；其他人一定帶他安裝，之前關過提醒也一樣
+    const skip = MOVED_INSTALL ? movedInstallShown : !!MOVED_PLATFORM || isStandalone || (isDismissedRecently() && !readFlag(() => sessionStorage, CONTINUE_KEY));
+    if (inIframe || skip) {
       setVisible(false);
       return;
+    }
+    if (MOVED_INSTALL) {
+      const t = window.setTimeout(() => {
+        movedInstallShown = true;
+        onPickIcon();
+      }, 800);
+      return () => window.clearTimeout(t);
     }
     if (os === 'ios' || os === 'android' || hasDeferredPrompt) {
       const t = window.setTimeout(() => (needsIconPick() || readFlag(() => sessionStorage, CONTINUE_KEY) ? onPickIcon() : setVisible(true)), os === 'android' && !hasDeferredPrompt ? 4000 : 800); // Android 先等安裝視窗準備好，等不到才教手動步驟
@@ -323,7 +335,9 @@ interface BeforeLoginProps {
 /** 登入畫面就能先選圖示並安裝；iPhone 的網頁版和主畫面 app 不共用登入，先裝才不用登入兩次。 */
 export function InstallBeforeLogin({ appName, isDarkMode, iconStyle, icons }: BeforeLoginProps) {
   const [prompt, setPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
-  const [open, setOpen] = useState<'picker' | 'guide' | null>(null);
+  const [open, setOpen] = useState<'picker' | 'guide' | 'moved' | null>(MOVED_PLATFORM && !movedGuide.seen ? 'moved' : null);
+
+  useEffect(() => { movedGuide.seen = true; }, []);
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -367,6 +381,7 @@ export function InstallBeforeLogin({ appName, isDarkMode, iconStyle, icons }: Be
           <InstallIconPicker appName={appName} isDarkMode={isDarkMode} iconStyle={iconStyle} icons={icons} hasDeferredPrompt={!!prompt} onInstall={install} onClose={() => setOpen(null)} />
         )}
         {open === 'guide' && <InstallGuideModal appName={appName} isDarkMode={isDarkMode} onClose={() => setOpen(null)} />}
+        {open === 'moved' && <HomeIconGuide platform={MOVED_PLATFORM!} moved iconStyle={iconStyle} iconSrc={icons[iconStyle]} isDarkMode={isDarkMode} onClose={() => setOpen(null)} />}
       </AnimatePresence>
     </div>
   );

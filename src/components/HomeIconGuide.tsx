@@ -11,11 +11,10 @@ interface Props {
   iconSrc: string;
   isDarkMode: boolean;
   onClose: () => void;
-  onLater: () => void;
 }
 
 // 圖示在安裝時就固定了，系統不允許網頁自己換，只能引導使用者重新安裝。
-export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isDarkMode, onClose, onLater }: Props) {
+export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isDarkMode, onClose }: Props) {
   const [copied, setCopied] = useState(false);
   const link = homeIconLink(window.location.href, iconStyle);
 
@@ -60,7 +59,7 @@ export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isD
           <div>
             <h3 id="home-icon-title" className="text-base font-bold">{moved ? '網址換了，請重新安裝' : platform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</h3>
             {moved ? (
-              <p className="text-xs mt-0.5 opacity-70">舊圖示暫時還能用，重新安裝後開啟會更快。</p>
+              <p className="text-xs mt-0.5 opacity-70">舊圖示每次都要多按一下，重新安裝後就能直接打開。</p>
             ) : (
               platform === 'windows' && <p className="text-xs mt-0.5 opacity-70">視窗上方有更新提示的話，按更新就好。</p>
             )}
@@ -79,7 +78,7 @@ export default function HomeIconGuide({ platform, moved, iconStyle, iconSrc, isD
             ? '上線號碼和院內連線設定不會帶過去，請先記下來。'
             : '解除安裝時不要勾選清除資料，才會保持登入。'}
         </p>
-        <button type="button" onClick={moved ? onLater : onClose} className="w-full h-10 rounded-full border border-current/15 cursor-pointer">
+        <button type="button" onClick={onClose} className="w-full h-10 rounded-full border border-current/15 cursor-pointer">
           <span className="text-xs font-bold">{moved ? '之後再說' : '關閉'}</span>
         </button>
       </motion.div>
