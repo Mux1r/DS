@@ -57,7 +57,12 @@ function showUpdatePill(latest: string, onApply: () => Promise<void>, onDismiss:
   wrap.id = id;
   wrap.setAttribute("role", "status");
   wrap.setAttribute("aria-live", "polite");
-  const dark = isDark();
+  const applyThemeStyle = () => {
+    const dark = isDark();
+    wrap.style.background = dark ? "rgba(28, 32, 38, 0.86)" : "rgba(255, 255, 255, 0.88)";
+    wrap.style.border = dark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(15,23,42,0.1)";
+    wrap.style.color = dark ? "#f1f5f9" : "#1e293b";
+  };
   Object.assign(wrap.style, {
     position: "fixed",
     right: "16px",
@@ -68,16 +73,23 @@ function showUpdatePill(latest: string, onApply: () => Promise<void>, onDismiss:
     gap: "8px",
     padding: "6px 8px 6px 14px",
     borderRadius: "999px",
-    background: dark ? "rgba(28, 32, 38, 0.86)" : "rgba(255, 255, 255, 0.88)",
     backdropFilter: "blur(18px) saturate(1.4)",
     WebkitBackdropFilter: "blur(18px) saturate(1.4)",
-    border: dark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(15,23,42,0.1)",
     boxShadow: "0 8px 28px rgba(0, 0, 0, 0.16)",
-    color: dark ? "#f1f5f9" : "#1e293b",
     fontSize: "12px",
     fontWeight: "600",
     fontFamily: "inherit",
+    transition: "background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease",
   });
+  applyThemeStyle();
+  const themeObserver = new MutationObserver(() => {
+    if (!wrap.isConnected) {
+      themeObserver.disconnect();
+      return;
+    }
+    applyThemeStyle();
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
 
   const label = document.createElement("span");
   label.textContent = "有新版本";
@@ -122,6 +134,7 @@ function showUpdatePill(latest: string, onApply: () => Promise<void>, onDismiss:
     placeItems: "center",
   });
   close.addEventListener("click", () => {
+    themeObserver.disconnect();
     wrap.remove();
     onDismiss();
   });
