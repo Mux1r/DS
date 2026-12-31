@@ -1,6 +1,6 @@
 // 不打斷自動更新提示（方案 A）。Rix、Luna、Vitas 共用同一份，Syn 是 web/index.html 裡的對應版本。
 // - 絕不自動強制 location.reload()、也不因離開 30 分鐘就踢回開場畫面
-// - 偵測到新版本時背景預先啟用新 Service Worker，並在右下角顯示輕量「有新版本 [更新]」膠囊由使用者決定何時套用
+// - 偵測到新版本時背景預先啟用新 Service Worker，並在頂部中央以動態島風格跳出「有新版本 [立即更新]」通知膠囊由使用者決定何時套用
 
 const JUST_UPDATED = "app_just_updated";
 const CHECK_COOLDOWN_MS = 60_000;
@@ -45,70 +45,126 @@ async function activateLatestWorker() {
   }
 }
 
+function ensureIslandStyles() {
+  const styleId = "mediva-update-pill-style";
+  if (document.getElementById(styleId)) return;
+  const st = document.createElement("style");
+  st.id = styleId;
+  st.textContent = `
+@keyframes mediva-island-in {
+  0% { opacity: 0; transform: translate(-50%, -22px) scale(0.72); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes mediva-island-out {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -16px) scale(0.84); }
+}
+@keyframes mediva-island-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
+  50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+}
+#mediva-update-pill {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, 0);
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 7px 8px 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 20, 28, 0.94);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  border: 1px solid rgba(136, 202, 221, 0.36);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  animation: mediva-island-in 0.42s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+#mediva-update-pill.closing {
+  animation: mediva-island-out 0.18s ease-in forwards;
+  pointer-events: none;
+}
+#mediva-update-pill .mediva-island-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #38bdf8;
+  flex-shrink: 0;
+  animation: mediva-island-pulse 2s ease-in-out infinite;
+}
+#mediva-update-pill .mediva-island-label {
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+#mediva-update-pill .mediva-island-btn {
+  height: 30px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--main, var(--primary, #128098));
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#mediva-update-pill .mediva-island-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+#mediva-update-pill .mediva-island-close {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(248, 250, 252, 0.78);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #mediva-update-pill, #mediva-update-pill.closing, #mediva-update-pill .mediva-island-dot {
+    animation: none;
+  }
+}
+`;
+  document.head.appendChild(st);
+}
+
 function showUpdatePill(latest: string, onApply: () => Promise<void>, onDismiss: () => void) {
   const id = "mediva-update-pill";
   if (document.getElementById(id)) return;
-
-  const isDark = () =>
-    document.documentElement.dataset.theme === "dark" ||
-    document.documentElement.classList.contains("dark");
+  ensureIslandStyles();
 
   const wrap = document.createElement("div");
   wrap.id = id;
   wrap.setAttribute("role", "status");
   wrap.setAttribute("aria-live", "polite");
-  const applyThemeStyle = () => {
-    const dark = isDark();
-    wrap.style.background = dark ? "rgba(28, 32, 38, 0.86)" : "rgba(255, 255, 255, 0.88)";
-    wrap.style.border = dark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(15,23,42,0.1)";
-    wrap.style.color = dark ? "#f1f5f9" : "#1e293b";
-  };
-  Object.assign(wrap.style, {
-    position: "fixed",
-    right: "16px",
-    bottom: "calc(16px + env(safe-area-inset-bottom))",
-    zIndex: "160",
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "8px",
-    padding: "6px 8px 6px 14px",
-    borderRadius: "999px",
-    backdropFilter: "blur(18px) saturate(1.4)",
-    WebkitBackdropFilter: "blur(18px) saturate(1.4)",
-    boxShadow: "0 8px 28px rgba(0, 0, 0, 0.16)",
-    fontSize: "12px",
-    fontWeight: "600",
-    fontFamily: "inherit",
-    transition: "background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease",
-  });
-  applyThemeStyle();
-  const themeObserver = new MutationObserver(() => {
-    if (!wrap.isConnected) {
-      themeObserver.disconnect();
-      return;
-    }
-    applyThemeStyle();
-  });
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
+
+  const dot = document.createElement("span");
+  dot.className = "mediva-island-dot";
+  dot.setAttribute("aria-hidden", "true");
 
   const label = document.createElement("span");
+  label.className = "mediva-island-label";
   label.textContent = "有新版本";
 
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.textContent = "更新";
-  Object.assign(btn.style, {
-    height: "28px",
-    padding: "0 12px",
-    border: "none",
-    borderRadius: "999px",
-    background: "var(--main, var(--primary, #128098))",
-    color: "#ffffff",
-    fontSize: "12px",
-    fontWeight: "700",
-    cursor: "pointer",
-    fontFamily: "inherit",
-  });
+  btn.className = "mediva-island-btn";
+  btn.textContent = "立即更新";
   btn.addEventListener("click", async () => {
     btn.disabled = true;
     btn.textContent = "更新中…";
@@ -117,29 +173,16 @@ function showUpdatePill(latest: string, onApply: () => Promise<void>, onDismiss:
 
   const close = document.createElement("button");
   close.type = "button";
+  close.className = "mediva-island-close";
   close.setAttribute("aria-label", "關閉更新提示");
   close.textContent = "×";
-  Object.assign(close.style, {
-    width: "26px",
-    height: "26px",
-    border: "none",
-    borderRadius: "999px",
-    background: "transparent",
-    color: "inherit",
-    opacity: "0.65",
-    fontSize: "16px",
-    lineHeight: "1",
-    cursor: "pointer",
-    display: "grid",
-    placeItems: "center",
-  });
   close.addEventListener("click", () => {
-    themeObserver.disconnect();
-    wrap.remove();
+    wrap.classList.add("closing");
+    setTimeout(() => wrap.remove(), 180);
     onDismiss();
   });
 
-  wrap.append(label, btn, close);
+  wrap.append(dot, label, btn, close);
   wrap.dataset.ver = latest;
   document.body.appendChild(wrap);
 }
