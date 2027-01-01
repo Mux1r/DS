@@ -416,15 +416,24 @@ body {
 html { overscroll-behavior: none; touch-action: pan-x pan-y; }
 body { overscroll-behavior: none; }
 
-/* 頂部動態島更新膠囊微動畫（與 Rixvia / Vitas 同步） */
+/* 頂部動態島更新膠囊微動畫（與 Rixvia / Vitas 同步，跟隨 Pheluna 霧藍主色） */
+:root { --island-tone: #5b7993; }
+.dark { --island-tone: #93add0; }
 @keyframes island-sheen-sweep {
   0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
   35% { opacity: 0.55; }
   100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
 }
 @keyframes island-radar {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
-  50% { box-shadow: 0 0 0 5px rgba(52, 211, 153, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--island-tone) 65%, transparent); }
+  50% { box-shadow: 0 0 0 5px transparent; }
+}
+.island-update {
+  background: color-mix(in srgb, var(--island-tone) 17%, transparent);
+  border: 1px solid color-mix(in srgb, var(--island-tone) 44%, transparent);
+  box-shadow: 0 4px 16px -4px color-mix(in srgb, var(--island-tone) 26%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 .island-sheen {
   pointer-events: none;
@@ -438,7 +447,7 @@ body { overscroll-behavior: none; }
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: #34d399;
+  background: var(--island-tone);
   flex-shrink: 0;
   animation: island-radar 2s ease-in-out infinite;
 }

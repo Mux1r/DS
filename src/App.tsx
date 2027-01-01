@@ -2045,7 +2045,7 @@ export default function App() {
                   }}
                   role="status"
                   aria-live="polite"
-                  className="relative overflow-hidden h-8 rounded-full inline-flex items-center whitespace-nowrap bg-emerald-500/15 border border-emerald-500/40 backdrop-blur-md text-emerald-950 dark:text-emerald-50 pl-2.5 pr-1 gap-1.5 shadow-sm ml-1"
+                  className="relative overflow-hidden h-8 rounded-full inline-flex items-center whitespace-nowrap island-update text-slate-900 dark:text-white pl-2.5 pr-1 gap-1.5 ml-1"
                 >
                   <span className="island-sheen" aria-hidden="true" />
                   <button
