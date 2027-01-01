@@ -187,6 +187,32 @@ function showUpdatePill(latest: string, onApply: () => Promise<void>, onDismiss:
   document.body.appendChild(wrap);
 }
 
+export interface PendingAppUpdate {
+  latest: string;
+  apply: () => Promise<void>;
+  dismiss: () => void;
+}
+
+type UpdateListener = (update: PendingAppUpdate | null) => void;
+const updateListeners = new Set<UpdateListener>();
+let currentPendingUpdate: PendingAppUpdate | null = null;
+
+function setPendingUpdate(next: PendingAppUpdate | null) {
+  currentPendingUpdate = next;
+  for (const fn of updateListeners) fn(next);
+}
+
+/** 訂閱新版本狀態：有訂閱者時交由 App 內建 top bar 融合膠囊呈現，不再另外疊加懸浮島。 */
+export function subscribeAppUpdate(listener: UpdateListener): () => void {
+  updateListeners.add(listener);
+  // 若先前的 DOM 備援膠囊已出現，立即移除改由 top bar 動態島接手
+  document.getElementById("mediva-update-pill")?.remove();
+  listener(currentPendingUpdate);
+  return () => {
+    updateListeners.delete(listener);
+  };
+}
+
 /** settle：點「更新」時先等雲端寫入完成再重新載入。 */
 export function setupAutoUpdate(settle?: () => Promise<unknown>) {
   if (import.meta.env.DEV) return;
@@ -202,24 +228,29 @@ export function setupAutoUpdate(settle?: () => Promise<unknown>) {
       const latest = await latestBuild();
       if (!latest || latest === __BUILD_ID__ || latest === dismissedBuild) return;
       await activateLatestWorker();
-      showUpdatePill(
-        latest,
-        async () => {
-          try {
-            await Promise.race([
-              Promise.resolve(settle?.()),
-              sleep(8000),
-            ]);
-          } catch {
-            // ignore settle error on explicit user reload
-          }
-          try { sessionStorage.setItem(JUST_UPDATED, latest); } catch { /* ignore */ }
-          window.location.reload();
-        },
-        () => {
-          dismissedBuild = latest;
-        },
-      );
+      const apply = async () => {
+        try {
+          await Promise.race([
+            Promise.resolve(settle?.()),
+            sleep(8000),
+          ]);
+        } catch {
+          // ignore settle error on explicit user reload
+        }
+        try { sessionStorage.setItem(JUST_UPDATED, latest); } catch { /* ignore */ }
+        window.location.reload();
+      };
+      const dismiss = () => {
+        dismissedBuild = latest;
+        setPendingUpdate(null);
+      };
+      setPendingUpdate({ latest, apply, dismiss });
+      // 等待 React 掛載訂閱；若 500ms 後仍無訂閱者（如其他共用此檔的 App）才退回獨立 DOM 膠囊
+      setTimeout(() => {
+        if (updateListeners.size === 0 && currentPendingUpdate?.latest === latest) {
+          showUpdatePill(latest, apply, dismiss);
+        }
+      }, 500);
     } finally {
       running = false;
     }

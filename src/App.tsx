@@ -81,6 +81,7 @@ import {
   Info,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { subscribeAppUpdate, type PendingAppUpdate } from './appUpdate';
 import { PhelunaIcon, SeleneIcon } from './components/ModeIcons';
 import * as anim from './motion';
 
@@ -126,6 +127,12 @@ export default function App() {
   const [bedFillOn, setBedFillOn] = useState(() => isBedFillOn()); // 輸入床號自動帶入：各種身分都可以開
   const [appMode, setAppMode] = useState<'duty' | 'charts'>('duty'); // 每次打開都從值班開始，不記上次停在哪
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false);
+  const [pendingUpdate, setPendingUpdate] = useState<PendingAppUpdate | null>(null);
+  const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
+  useEffect(() => subscribeAppUpdate((u) => {
+    setPendingUpdate(u);
+    if (u) setIsModeMenuOpen(false);
+  }), []);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // Side-effect to apply the dark theme class to the document node
@@ -2027,8 +2034,47 @@ export default function App() {
 
             {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
             <div className={`items-center gap-1 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
+              {pendingUpdate && (
+                <motion.div
+                  layout
+                  initial={{ opacity: 0, scale: 0.82 }}
+                  animate={{ opacity: 1, scale: [1, 1.07, 0.97, 1] }}
+                  transition={{
+                    layout: { type: 'spring', stiffness: 520, damping: 28, mass: 0.72 },
+                    scale: { duration: 0.46, ease: [0.22, 1.28, 0.36, 1] },
+                  }}
+                  role="status"
+                  aria-live="polite"
+                  className="relative overflow-hidden h-8 rounded-full inline-flex items-center whitespace-nowrap bg-emerald-500/15 border border-emerald-500/40 backdrop-blur-md text-emerald-950 dark:text-emerald-50 pl-2.5 pr-1 gap-1.5 shadow-sm ml-1"
+                >
+                  <span className="island-sheen" aria-hidden="true" />
+                  <button
+                    type="button"
+                    disabled={isApplyingUpdate}
+                    onClick={async () => {
+                      if (isApplyingUpdate) return;
+                      setIsApplyingUpdate(true);
+                      await pendingUpdate.apply();
+                    }}
+                    className="relative z-10 inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wide disabled:opacity-75 cursor-pointer"
+                  >
+                    <span className="island-radar-dot" aria-hidden="true" />
+                    <span>{isApplyingUpdate ? '更新中…' : '立即更新'}</span>
+                  </button>
+                  {!isApplyingUpdate && (
+                    <button
+                      type="button"
+                      onClick={() => pendingUpdate.dismiss()}
+                      aria-label="稍後更新"
+                      className="relative z-10 w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/15 opacity-75 hover:opacity-100 transition-colors cursor-pointer"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </motion.div>
+              )}
               {/* 標誌＋全名：有院內權限時是隱藏按鈕，點擊切到 Selene（病歷紀錄；Selene 是 Luna 的希臘名） */}
-              {hisEnabled ? (
+              {!pendingUpdate && (hisEnabled ? (
                 <div className="relative shrink-0" onKeyDown={e => { if (e.key === 'Escape') setIsModeMenuOpen(false); }}>
                   <button
                     type="button"
@@ -2073,7 +2119,7 @@ export default function App() {
                   <BrandMark mascot={iconStyle === 'mascot'} className="w-7 h-7 -m-0.5 shrink-0 max-[340px]:hidden" />
                   <span className="text-[14px] font-bold"><BrandName /></span>
                 </span>
-              )}
+              ))}
               {/* 病歷不綁值班日期，charts 模式整段收起來 */}
               <div ref={shiftRef}>
               {appMode === 'duty' && (

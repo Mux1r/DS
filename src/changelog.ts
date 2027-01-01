@@ -1,6 +1,7 @@
 // 更新項目：右上角「？」會列出來。每次升版都要在最上面加一筆（pre-push 會檢查），
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
+  { version: '3.36.4', date: '2027-01-01', items: ['將 PWA manifest theme_color 改為深色底（#111318），消除 Android 獨立視窗最底部出現藍色手勢列邊條的問題。', '將新版本「立即更新」提示融合進頂部玻璃列動態島，以彈性變形與掃光動畫呈現。'] },
   { version: '3.36.3', date: '2027-01-01', items: ['更新提示膠囊升級為頂部中央動態島風格，跳出更顯眼。'] },
   { version: '3.36.2', date: '2026-12-30', items: ['桌面與瀏覽器圖示全面升級為向量標誌版（保留角色版切換），開場載入畫面改為直接播放向量標誌動態繪製動畫。'] },
   { version: '3.36.1', date: '2026-12-30', items: ['右下角「有新版本」膠囊支援切換深／淺色主題即時同步配色。'] },
@@ -27,6 +28,11 @@ export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
       '網址改成 mux1r.github.io/pheluna/，舊網址會自動跳過來。已經裝成 app 的會提示重新安裝。',
       '打開或切回來時會自動換成新版；離開超過 30 分鐘再回來也會重新整理。有打到一半的內容時會先保留，不會重整。',
     ],
+  },
+  {
+    version: '3.28.1',
+    date: '2027-01-01',
+    items: ['將 PWA manifest theme_color 改為深色底（#111318），消除 Android 獨立視窗最底部出現藍色手勢列邊條的問題。'],
   },
   {
     version: '3.28.0',
