@@ -57,9 +57,9 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 [aria-checked="true"] > .switch::before { translate: 15px; }
 :active > .switch::before { width: 23px; }
 [aria-checked="true"]:active > .switch::before { translate: 11px; }
-/* 點了會複製的文字：按下立刻亮，放開慢慢退 */
-:where(.copy) { transition: box-shadow 0.8s, opacity 0.2s, scale 0.25s var(--ease); }
-.copy:active { box-shadow: inset 0 0 0 9em color-mix(in srgb, var(--tone-primary) 26%, transparent); transition-duration: 0s, 0.07s; }
+/* 點了會複製的文字：按下立刻亮，放開均勻淡退（固定 spread，避免寬／多行區塊中間出現空心斷層） */
+:where(.copy) { box-shadow: inset 0 0 0 999px transparent; transition: box-shadow 0.55s ease-out, opacity 0.2s, scale 0.25s var(--ease); }
+.copy:active { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--tone-primary) 24%, transparent); transition-duration: 0s, 0.07s; }
 /* 編輯鈕從 0 寬長出來 */
 .widen { transition: width 0.2s var(--ease), opacity 0.2s, color 0.15s, background-color 0.15s, scale 0.25s var(--ease); }
 /* 登入前後換整個畫面：淡入 */
