@@ -2123,8 +2123,8 @@ export default function App() {
                   <span className="text-[14px] font-bold"><BrandName /></span>
                 </span>
               ))}
-              {/* 病歷不綁值班日期，charts 模式整段收起來 */}
-              <div ref={shiftRef}>
+              {/* 病歷不綁值班日期，charts 模式或更新膠囊顯示時收起來 */}
+              <div ref={shiftRef} className={pendingUpdate ? 'opacity-0 pointer-events-none' : ''}>
               {appMode === 'duty' && (
               <div ref={dateDropdownRef} className="relative flex items-center">
                 {/* Dropdown toggle */}
