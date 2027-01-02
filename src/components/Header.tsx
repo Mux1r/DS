@@ -345,7 +345,7 @@ export default function Header({ state, syncStatus, isLocked, isSidebarOpen, set
                 appName="Pheluna"
                 isDarkMode={isDarkMode}
                 iconStyle={iconStyle}
-                icons={{ pro: `${import.meta.env.BASE_URL}icon-192.png?v=4`, mascot: `${import.meta.env.BASE_URL}mascot-192.png?v=5` }}
+                icons={{ pro: `${import.meta.env.BASE_URL}icon-192.png?v=6`, 'pro-light': `${import.meta.env.BASE_URL}icon-light-192.png?v=1`, mascot: `${import.meta.env.BASE_URL}mascot-192.png?v=6` }}
                 hasDeferredPrompt={!!deferredPrompt}
                 onInstall={handleInstallApp}
                 onClose={() => setIsInstallPickerOpen(false)}

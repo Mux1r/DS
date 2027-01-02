@@ -40,14 +40,17 @@
           var asked = params.get("icon");
           var saved = localStorage.getItem(key);
           var standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-          if ((asked === "pro" || asked === "mascot") && !(standalone && saved)) {
+          if ((asked === "pro" || asked === "pro-light" || asked === "mascot") && !(standalone && saved)) {
             saved = asked;
             localStorage.setItem(key, saved);
           }
-          var mascot = saved === "mascot";
-          if (mascot) {
+          if (saved === "mascot") {
             document.querySelector('link[rel="manifest"]').href = "./manifest-mascot.json?v=5";
             document.querySelector('link[rel="apple-touch-icon"]').href = "./mascot-192.png?v=5";
+          } else if (saved === "pro-light") {
+            document.querySelector('link[rel="manifest"]').href = "./manifest-light.json?v=1";
+            document.querySelector('link[rel="icon"]').href = "./favicon-light.png?v=1";
+            document.querySelector('link[rel="apple-touch-icon"]').href = "./apple-touch-icon-light.png?v=1";
           }
         } catch (e) {}
       })();

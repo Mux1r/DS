@@ -34,7 +34,9 @@ interface PickerProps {
 
 export function InstallIconPicker({ appName, isDarkMode, iconStyle, icons, hasDeferredPrompt, onInstall, onClose }: PickerProps) {
   const [ready] = useState(() => readFlag(() => sessionStorage, CONTINUE_KEY)); // 選好圖示、重新載入後回來
-  const [pick, setPick] = useState(iconStyle);
+  const [pick, setPick] = useState<IconStyle>(() =>
+    iconStyle === 'mascot' ? 'mascot' : (iconStyle === 'pro-light' ? 'pro-light' : (isDarkMode ? 'pro' : 'pro-light')),
+  );
   const os = detectInstallOs();
 
   useEffect(() => {
@@ -87,18 +89,23 @@ export function InstallIconPicker({ appName, isDarkMode, iconStyle, icons, hasDe
         {ready ? (
           <img src={icons[iconStyle]} alt="" className="w-24 h-24 mx-auto rounded-[25%] shadow-sm" />
         ) : (
-          <div role="radiogroup" aria-labelledby="install-icon-title" className="grid grid-cols-2 gap-3">
-            {(['pro', 'mascot'] as const).map((style) => (
+          <div role="radiogroup" aria-labelledby="install-icon-title" className="grid grid-cols-3 gap-2.5">
+            {([
+              ['pro', '深色標誌'],
+              ['pro-light', '淺色標誌'],
+              ['mascot', '角色圖示'],
+            ] as const).map(([style, label]) => (
               <button
                 key={style}
                 type="button"
                 role="radio"
                 aria-checked={pick === style}
-                aria-label={style === 'pro' ? '標誌圖示' : '角色圖示'}
+                aria-label={label}
                 onClick={() => setPick(style)}
-                className={`rounded-2xl p-3 flex justify-center cursor-pointer bg-black/5 dark:bg-white/5 ${pick === style ? 'ring-2 ring-[#5b7993]' : ''}`}
+                className={`rounded-2xl p-2 flex flex-col items-center gap-1.5 cursor-pointer bg-black/5 dark:bg-white/5 ${pick === style ? 'ring-2 ring-[#5b7993]' : ''}`}
               >
-                <img src={icons[style]} alt="" className="w-24 h-24 rounded-[25%] shadow-sm" />{/* 角色圖四角有點糊，圓角不能小於 24% */}
+                <img src={icons[style]} alt="" className="w-16 h-16 rounded-[24%] shadow-sm" />
+                <span className="text-[11px] font-medium opacity-80">{label}</span>
               </button>
             ))}
           </div>

@@ -143,18 +143,19 @@ export default function App() {
   }, [isDarkMode]);
 
   // Icon style toggle: 'pro' (標誌) vs 'mascot' (角色)
-  const [iconStyle, setIconStyle] = useState<IconStyle>(() =>
-    localStorage.getItem('duty_icon_style') === 'mascot' ? 'mascot' : 'pro'
-  );
+  const [iconStyle, setIconStyle] = useState<IconStyle>(() => {
+    const s = localStorage.getItem('duty_icon_style');
+    return s === 'mascot' ? 'mascot' : s === 'pro-light' ? 'pro-light' : 'pro';
+  });
 
   useEffect(() => {
     localStorage.setItem('duty_icon_style', iconStyle);
     const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (fav) fav.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-favicon.png?v=5' : 'favicon.png?v=4'}`;
+    if (fav) fav.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-favicon.png?v=6' : iconStyle === 'pro-light' ? 'favicon-light.png?v=1' : 'favicon.png?v=6'}`;
     const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
-    if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=5' : 'apple-touch-icon.png?v=4'}`;
+    if (apple) apple.href = `${import.meta.env.BASE_URL}${iconStyle === 'mascot' ? 'mascot-192.png?v=6' : iconStyle === 'pro-light' ? 'apple-touch-icon-light.png?v=1' : 'apple-touch-icon.png?v=6'}`;
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    if (manifest) manifest.href = `${import.meta.env.BASE_URL}manifest${iconStyle === 'mascot' ? '-mascot' : ''}.json?v=5`;
+    if (manifest) manifest.href = `${import.meta.env.BASE_URL}manifest${iconStyle === 'mascot' ? '-mascot' : iconStyle === 'pro-light' ? '-light' : ''}.json?v=7`;
   }, [iconStyle]);
 
   // Density layout switch: true for high-density one-screen overview, false for full expanded card details
@@ -1959,7 +1960,7 @@ export default function App() {
         appName="Pheluna"
         isDarkMode={isDarkMode}
         iconStyle={iconStyle}
-        icons={{ pro: `${import.meta.env.BASE_URL}icon-192.png?v=4`, mascot: `${import.meta.env.BASE_URL}mascot-192.png?v=5` }}
+        icons={{ pro: `${import.meta.env.BASE_URL}icon-192.png?v=6`, 'pro-light': `${import.meta.env.BASE_URL}icon-light-192.png?v=1`, mascot: `${import.meta.env.BASE_URL}mascot-192.png?v=6` }}
       />
     </>
   );

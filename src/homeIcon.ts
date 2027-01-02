@@ -1,4 +1,4 @@
-export type IconStyle = 'pro' | 'mascot';
+export type IconStyle = 'pro' | 'pro-light' | 'mascot';
 export type InstallPlatform = 'ios' | 'android' | 'windows';
 
 /** 決定顯示哪一套重新安裝步驟；其他系統（Mac、Linux）沒有準備步驟，回傳 null。 */
