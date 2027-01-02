@@ -2030,11 +2030,10 @@ export default function App() {
         {/* Compact, tightly-spaced control ribbon replacing bulky header */}
         <div className="relative z-30 flex flex-col gap-2 mb-2 shrink-0 text-xs" id="inline-sys-controls">
           {/* Row 1: single top bar (mobile + desktop) */}
-          <div className="flex flex-row items-center gap-1 h-12 glass-bar z-30 px-2 rounded-full w-full select-none">
+          <div className="relative flex flex-row items-center gap-1 h-12 glass-bar z-30 px-2 rounded-full w-full select-none">
 
-            {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
-            <div className={`items-center gap-1 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
-              {pendingUpdate && (
+            {pendingUpdate && (
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
                 <motion.div
                   layout
                   initial={{ opacity: 0, scale: 0.82 }}
@@ -2045,7 +2044,7 @@ export default function App() {
                   }}
                   role="status"
                   aria-live="polite"
-                  className="relative overflow-hidden h-8 rounded-full inline-flex items-center whitespace-nowrap island-update text-slate-900 dark:text-white pl-2.5 pr-1 gap-1.5 ml-1"
+                  className="relative overflow-hidden h-8 rounded-full inline-flex items-center whitespace-nowrap island-update text-slate-900 dark:text-white pl-2.5 pr-1 gap-1.5"
                 >
                   <span className="island-sheen" aria-hidden="true" />
                   <button
@@ -2072,9 +2071,13 @@ export default function App() {
                     </button>
                   )}
                 </motion.div>
-              )}
+              </div>
+            )}
+
+            {/* LEFT: wordmark + date — hidden on mobile when search is expanded */}
+            <div className={`items-center gap-1 shrink-0 ${isMobileSearchOpen ? 'hidden md:flex' : 'flex'}`}>
               {/* 標誌＋全名：有院內權限時是隱藏按鈕，點擊切到 Selene（病歷紀錄；Selene 是 Luna 的希臘名） */}
-              {!pendingUpdate && (hisEnabled ? (
+              {(hisEnabled ? (
                 <div className="relative shrink-0" onKeyDown={e => { if (e.key === 'Escape') setIsModeMenuOpen(false); }}>
                   <button
                     type="button"
