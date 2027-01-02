@@ -2123,8 +2123,8 @@ export default function App() {
                   <span className="text-[14px] font-bold"><BrandName /></span>
                 </span>
               ))}
-              {/* 病歷不綁值班日期，charts 模式或更新膠囊顯示時收起來 */}
-              <div ref={shiftRef} className={pendingUpdate ? 'opacity-0 pointer-events-none' : ''}>
+              {/* 病歷不綁值班日期，charts 模式或更新膠囊顯示時收起來；手機版置中於頂部列正中央 */}
+              <div ref={shiftRef} className={`max-md:absolute max-md:left-1/2 max-md:top-1/2 max-md:-translate-x-1/2 max-md:-translate-y-1/2 max-md:z-10 ${pendingUpdate ? 'opacity-0 pointer-events-none' : ''}`}>
               {appMode === 'duty' && (
               <div ref={dateDropdownRef} className="relative flex items-center">
                 {/* Dropdown toggle */}
@@ -2132,7 +2132,7 @@ export default function App() {
                   type="button"
                   onClick={() => { setIsDateDropdownOpen(o => !o); setShowAddShiftForm(false); }}
                   data-tour="shift"
-                  className="bar-btn flex items-center gap-1.5 max-[350px]:gap-0.5 ml-1.5 max-[380px]:ml-0.5 pl-3 pr-2 max-[350px]:pl-2 max-[350px]:pr-1 text-[13px] max-[350px]:text-xs font-semibold tabular-nums whitespace-nowrap text-slate-700 cursor-pointer"
+                  className="bar-btn flex items-center gap-1.5 max-[350px]:gap-0.5 md:ml-1.5 pl-3 pr-2 max-[350px]:pl-2 max-[350px]:pr-1 text-[13px] max-[350px]:text-xs font-semibold tabular-nums whitespace-nowrap text-slate-700 cursor-pointer"
                   title="選擇值班區間"
                   aria-expanded={isDateDropdownOpen}
                 >
